@@ -1,0 +1,23 @@
+/* Shared presentation for Private Suite app chrome (Teal #0f766e domain, light-only). */
+@import url('/shared/shell-base.css?v=1');
+
+.private-project {
+  --project-accent: #0f766e;
+  --project-accent-hover: #115e59;
+  --project-accent-soft: #f0fdfa;
+  --project-shell-z: 40;
+}
+
+.private-project .project-shell-bar .project-shell-member {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 28px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 9999px;
+  background: var(--project-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--project-accent) 28%, transparent);
+  color: var(--project-accent);
+  font: 700 12px/1 var(--project-font-ui);
+}

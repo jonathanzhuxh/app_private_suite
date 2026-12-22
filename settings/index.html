@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0f766e">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>系统管理 · Private Suite</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/private-icon.svg">
+  <link rel="apple-touch-icon" href="/assets/private-icon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/home.css?v=1">
+  <link rel="stylesheet" href="/shared/style.css?v=1">
+  <link rel="stylesheet" href="/shared/private-shell.css?v=1">
+  <script type="module" src="/shared/settings.js?v=1"></script>
+</head>
+<body class="private-project private-theme">
+  <p id="settings-loading" class="private-loading project-shell-loading" role="status">加载中</p>
+  <header id="settings-header" class="project-shell-bar" hidden>
+    <div class="project-shell-identity">
+      <a class="project-shell-home project-shell-action" href="/" title="返回 Private Suite" aria-label="返回 Private Suite">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/>
+          <path d="M9 21v-7h6v7"/>
+        </svg>
+      </a>
+      <h1 class="project-shell-title"><b id="settings-section-title">系统管理</b></h1>
+    </div>
+    <div class="project-shell-tools">
+      <span id="member-badge" class="project-shell-member"></span>
+    </div>
+  </header>
+
+  <main class="outer settings-main">
+    <p id="status" class="feedback" role="status" hidden></p>
+    <noscript>请启用 JavaScript，再前往<a href="/login/?next=settings">登录</a>。</noscript>
+
+    <section id="settings" class="section-group" hidden>
+      <div id="panel-security" role="tabpanel">
+        <div id="security-vault-notice" class="vault-alert-bar" hidden>
+          <span>检测到未上传的个人档案更改，请下载新版 <code>vault.json</code> 并上传以同步到其他设备。</span>
+          <div class="vault-alert-actions">
+            <button id="security-download-vault" class="private-button primary" type="button">立即下载 vault.json</button>
+            <a href="https://github.com/jonathanzhuxh/app_private_suite/upload/main" target="_blank" rel="noopener noreferrer">前往 app_private_suite 仓库根目录上传</a>
+          </div>
+        </div>
+
+        <div class="grid settings-grid">
+          <section class="settings-panel">
+            <h3 class="proj-title">修改密码</h3>
+            <form id="change-password" method="post" autocomplete="on">
+              <input id="account-name" name="username" autocomplete="username" type="hidden">
+              <label for="current-password">当前密码 <input id="current-password" name="current-password" type="password" autocomplete="current-password" required maxlength="128"></label>
+              <label for="new-password">新密码 <input id="new-password" name="new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+              <label for="confirm-password">再次输入新密码 <input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+              <p class="muted">新密码至少 12 个字符。</p>
+              <button id="save-password" class="private-button primary" type="submit">更新密码</button>
+            </form>
+          </section>
+
+          <section class="settings-panel">
+            <h3 class="proj-title">通行密钥（FaceID / 指纹）</h3>
+            <p id="passkey-state" class="muted"></p>
+            <div class="actions">
+              <button id="enroll" class="private-button" type="button" hidden>设置本机通行密钥</button>
+              <button id="remove-passkey" class="private-button danger" type="button" hidden>移除通行密钥</button>
+            </div>
+          </section>
+
+          <section class="settings-panel">
+            <h3 class="proj-title">加密档案（vault.json）</h3>
+            <p class="muted">修改密码或增删通行密钥后，下载新版 <code>vault.json</code> 并上传至 <code>app_private_suite</code> 仓库根目录，以同步至所有设备。</p>
+            <button id="download" class="private-button primary" type="button">下载 vault.json</button>
+            <p id="publish-note" class="muted vault-notice" hidden>有未上传的本地更改，请下载新版 <code>vault.json</code> 上传至 <a href="https://github.com/jonathanzhuxh/app_private_suite/upload/main" target="_blank" rel="noopener noreferrer">app_private_suite 仓库根目录</a>。</p>
+          </section>
+
+          <section class="settings-panel">
+            <h3 class="proj-title">当前会话与设备安全</h3>
+            <p class="muted">离开共用或临时设备时，可立即锁定并清除本机解锁密钥与会话状态。</p>
+            <div class="session-meta-list">
+              <div class="session-meta-row"><span>当前账户</span><strong id="session-member">—</strong></div>
+              <div class="session-meta-row"><span>会话模式</span><strong id="session-mode">—</strong></div>
+              <div class="session-meta-row"><span>到期时间</span><strong id="session-expires">—</strong></div>
+            </div>
+            <button id="security-lock-btn" class="private-button danger" type="button">立即锁定本设备</button>
+          </section>
+        </div>
+      </div>
+
+      <div id="panel-sync" role="tabpanel" hidden>
+        <div class="grid settings-grid">
+          <section id="write-token-panel" class="settings-panel">
+            <h3 class="proj-title">meta_obsidian 统一回写令牌</h3>
+            <p class="muted">Private Suite 所有支持回写的应用共用这 1 个 GitHub Fine-Grained PAT。仅需勾选 <code>meta_obsidian</code>（必选）与 <code>app_private_suite</code>（推荐，用于自动跨设备共享）的 <code>Contents: Read and write</code>。</p>
+            <p id="write-token-state" class="token-state">正在检查回写令牌状态…</p>
+            <form id="write-token-form">
+              <label for="write-token-input">GitHub Fine-Grained PAT
+                <input id="write-token-input" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false" required>
+              </label>
+              <div class="actions">
+                <button id="save-write-token" class="private-button primary" type="submit">验证并全站保存</button>
+                <button id="clear-write-token" class="private-button" type="button" hidden>清除令牌</button>
+                <button id="download-write-token" class="private-button" type="button" hidden>下载 write-token.enc.json</button>
+              </div>
+            </form>
+            <p id="write-token-upload-note" class="muted vault-notice" hidden>当前令牌未授予 <code>app_private_suite</code> 写权限，仅在本设备生效。如需跨设备自动共享，请给该 PAT 勾选 <code>app_private_suite</code> 后重新保存，或手动下载后上传至 <a href="https://github.com/jonathanzhuxh/app_private_suite/upload/main" target="_blank" rel="noopener noreferrer">app_private_suite 仓库根目录</a>。</p>
+          </section>
+        </div>
+      </div>
+
+      <div id="panel-keys" role="tabpanel" hidden>
+        <div class="grid settings-grid">
+          <section class="settings-panel">
+            <h3 class="proj-title">应用加密密钥</h3>
+            <p class="muted">为各私人应用生成发布用密钥配置（只含公钥与被保护的私钥）。每个应用只需生成一次；重新生成后需重新同步对应密文。</p>
+            <div class="key-actions">
+              <button class="private-button" type="button" data-app-key="private-memory">Memory 密钥</button>
+              <button class="private-button" type="button" data-app-key="career-studio">Career 密钥</button>
+              <button class="private-button" type="button" data-app-key="newspaper">Newspaper 密钥</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

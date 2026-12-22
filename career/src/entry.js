@@ -1,0 +1,113 @@
+import { accessPath } from '/shared/routes.js?v=1';
+import { clearSession, readSession } from '/shared/session.js?v=1';
+import { verifyContentKey } from '/shared/vault.js?v=1';
+import { deriveWriteTokenKey } from '/shared/write-token.js?v=1';
+import { createObsidianConnection, deriveObsidianKey } from './obsidian.js?v=1';
+import { createGeminiClient } from './gemini.js?v=1';
+import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
+
+const app = document.getElementById('career-app');
+const status = document.getElementById('entry-status');
+const error = document.getElementById('entry-error');
+const lockButton = document.getElementById('career-lock');
+const scripts = [
+  'markdown.js?v=7', '../templates/cv.js?v=2', 'compatibility.js?v=5', 'i18n.js?v=4',
+  'docx.js?v=4', 'app.js?v=18',
+];
+let expiryTimer;
+const lifecycle = new AbortController();
+
+async function verify(rawKey) {
+  const local = readLocalVault();
+  if (local && await verifyContentKey(local.vault, rawKey)) return true;
+  const published = await readPublishedVault();
+  return Boolean(published && await verifyContentKey(published, rawKey));
+}
+
+function loadScript(path) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = new URL(path, import.meta.url).href;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.append(script);
+  });
+}
+
+function conceal() {
+  clearTimeout(expiryTimer);
+  lifecycle.abort();
+  app.hidden = true;
+  const toast = document.getElementById('save-toast');
+  if (toast) toast.hidden = true;
+}
+
+function lock() {
+  clearSession();
+  try { localStorage.removeItem('career-studio-v02'); } catch {}
+  conceal();
+  location.replace(accessPath('career'));
+}
+
+function showError(message) {
+  status.hidden = true;
+  error.textContent = message;
+  error.hidden = false;
+}
+
+async function start() {
+  let session;
+  let obsidianKey;
+  let sharedWriteTokenKey;
+  try {
+    session = await readSession();
+    if (lifecycle.signal.aborted) return;
+    if (!session || !await verify(session.rawKey) || session.expires <= Date.now()) {
+      if (!lifecycle.signal.aborted) lock();
+      return;
+    }
+    if (lifecycle.signal.aborted) return;
+    obsidianKey = await deriveObsidianKey(session.rawKey);
+    sharedWriteTokenKey = await deriveWriteTokenKey(session.rawKey);
+    if (lifecycle.signal.aborted) return;
+  } catch {
+    if (!lifecycle.signal.aborted) showError('暂时无法验证私人档案，请刷新后重试。');
+    return;
+  } finally {
+    session?.rawKey.fill(0);
+  }
+  if (lifecycle.signal.aborted) return;
+
+  expiryTimer = setTimeout(lock, Math.max(0, session.expires - Date.now()));
+  try {
+    for (const script of scripts) await loadScript(script);
+    if (lifecycle.signal.aborted) return;
+    await createObsidianConnection(obsidianKey, lifecycle.signal, sharedWriteTokenKey).restore();
+    if (lifecycle.signal.aborted) return;
+    await createGeminiClient(obsidianKey, lifecycle.signal).restore();
+    if (lifecycle.signal.aborted) return;
+    if (session.expires <= Date.now()) {
+      lock();
+      return;
+    }
+    const url = new URL(location.href);
+    if (url.searchParams.has('entry')) {
+      url.searchParams.delete('entry');
+      history.replaceState(history.state, '', url);
+    }
+    lockButton.addEventListener('click', lock);
+    status.hidden = true;
+    app.hidden = false;
+  } catch {
+    if (!lifecycle.signal.aborted) showError('暂时无法加载 Career Studio，请刷新后重试。');
+  }
+}
+
+window.addEventListener('pagehide', conceal);
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload();
+});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+}
+start();

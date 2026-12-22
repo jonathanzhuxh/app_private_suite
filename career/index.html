@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Career">
+  <title>Career · Private Suite</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/assets/private-icon.svg">
+  <link rel="apple-touch-icon" href="/assets/private-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="assets/styles.css?v=15">
+  <link rel="stylesheet" href="/shared/private-shell.css?v=1">
+  <script type="module" src="./src/entry.js?v=1"></script>
+</head>
+<body class="private-project">
+  <p id="entry-status" class="project-shell-loading" role="status">加载中</p>
+  <p id="entry-error" class="entry-status" role="alert" hidden></p>
+  <noscript><p class="entry-status"><a href="/login/?next=career">前往登录</a></p></noscript>
+  <div id="career-app" hidden>
+  <header class="project-shell-bar">
+    <div class="project-shell-identity"><a class="project-shell-action project-shell-home" href="/" aria-label="返回 Private Suite" title="返回 Private Suite">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/>
+          <path d="M9 21v-7h6v7"/>
+        </svg>
+      </a>
+      <span class="project-shell-title"><b>Career</b></span></div>
+    <div class="project-shell-tools">
+      <small>LOCAL-FIRST · V0.31</small>
+      <button class="project-shell-action" id="career-lock" type="button">锁定</button>
+    </div>
+  </header>
+  <p class="obsidian-notice" id="obsidian-notice" role="status" hidden></p>
+  <div id="archive-holder" hidden>
+  <section class="obsidian-dialog" id="obsidian-dialog">
+    <div id="obsidian-setup" hidden>
+      <p data-label="setup"></p>
+      <button type="button" class="primary" id="obsidian-key" data-label="key"></button>
+      <p><a href="https://github.com/jonathanzhuxh/app_private_suite/upload/main/career" target="_blank" rel="noopener noreferrer" data-label="upload"></a></p>
+    </div>
+    <div class="row">
+      <button type="button" id="obsidian-sync" data-label="sync"></button>
+      <a href="https://github.com/jonathanzhuxh/meta_obsidian/actions/workflows/sync-career-studio.yml" target="_blank" rel="noopener noreferrer" data-label="workflow"></a>
+    </div>
+    <p id="obsidian-feedback" role="status"></p>
+    <section class="obsidian-writeback" id="obsidian-writeback">
+      <h3 data-label="writeTitle">反向写回 Obsidian</h3>
+      <p class="obsidian-write-desc" data-label="writeDesc"></p>
+      <div id="obsidian-write-form">
+        <p class="obsidian-write-help"><a href="/settings/?tab=sync">前往系统设置配置统一回写令牌 →</a></p>
+      </div>
+      <div id="obsidian-write-connected" hidden>
+        <div class="row">
+          <span class="obsidian-badge" id="obsidian-write-badge" data-label="writeConnected"></span>
+          <a href="/settings/?tab=sync">前往系统设置管理 →</a>
+        </div>
+      </div>
+    </section>
+  
+
+    <section class="obsidian-writeback" id="gemini-settings">
+      <h3>Gemini AI 引擎（简历生成、面试问答 &amp; 网页 JD 读取）</h3>
+      <p class="obsidian-write-desc">API Key 使用私人保险库 AES-GCM 密钥加密，并自动同步至本仓库实现跨设备免重填（简历生成与面试问答仅使用本地已核实档案，不开启 Google 搜索；网页 JD 读取仅通过 URL Context 读取目标链接）。</p>
+      <div class="obsidian-token-row gemini-model-row">
+        <label for="gemini-model">默认模型</label>
+        <select id="gemini-model">
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen（推荐）</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+        </select>
+      </div>
+      <div id="gemini-key-form">
+        <div class="obsidian-token-row">
+          <input type="password" id="gemini-api-key" autocomplete="off" spellcheck="false" placeholder="AIza...">
+          <button type="button" class="primary" id="gemini-key-save">加密保存 Key</button>
+        </div>
+      </div>
+      <div id="gemini-key-connected" hidden>
+        <div class="row">
+          <span class="obsidian-badge">Gemini API Key 已配置</span>
+          <button type="button" id="gemini-key-clear">清除 Key</button>
+        </div>
+      </div>
+      <p id="gemini-feedback" role="status"></p>
+    </section>
+
+    <section class="obsidian-writeback" id="markdown-import">
+      <h3 data-label="importTitle">导入 Markdown</h3>
+      <p class="obsidian-write-desc" data-label="importDesc"></p>
+      <button type="button" id="import-markdown">导入 Markdown</button>
+      <input id="markdown-folder" type="file" webkitdirectory multiple hidden>
+    </section>
+  </section>
+  </div>
+  <div class="shell">
+    <aside id="nav"></aside>
+    <main id="main"></main>
+  </div>
+  </div>
+</body>
+</html>
