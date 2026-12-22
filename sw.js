@@ -3,7 +3,7 @@
 importScripts('/shared/sw-core.js?v=1');
 
 self.initShellServiceWorker({
-  cacheName: 'private-suite-shell-v4',
+  cacheName: 'private-suite-shell-v5',
   cachePrefix: 'private-suite-shell-',
   allowPrefixes: ['/'],
   denyFamilyPrefix: false,
@@ -22,14 +22,14 @@ self.initShellServiceWorker({
     './shared/shell-base.css?v=1',
     './shared/app.js?v=2',
     './shared/access.js?v=2',
-    './shared/settings.js?v=2',
+    './shared/settings.js?v=3',
     './shared/routes.js?v=2',
     './shared/routes-core.js?v=1',
     './shared/vault.js?v=1',
     './shared/session.js?v=1',
     './shared/vault-store.js?v=1',
     './shared/vault-store-core.js?v=1',
-    './shared/envelope.js?v=1',
+    './shared/private-repo.js?v=1',
     './shared/write-token.js?v=1',
   ],
 });

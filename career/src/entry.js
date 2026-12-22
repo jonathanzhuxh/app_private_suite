@@ -1,9 +1,10 @@
 import { accessPath } from '/shared/routes.js?v=2';
+import { clearPrivateRepoCaches } from '/shared/private-repo.js?v=1';
 import { clearSession, readSession } from '/shared/session.js?v=1';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { deriveWriteTokenKey } from '/shared/write-token.js?v=1';
-import { createObsidianConnection, deriveObsidianKey } from './obsidian.js?v=2';
-import { createGeminiClient } from './gemini.js?v=2';
+import { createObsidianConnection, deriveObsidianKey } from './obsidian.js?v=3';
+import { createGeminiClient } from './gemini.js?v=3';
 import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
 
 const app = document.getElementById('career-app');
@@ -44,6 +45,7 @@ function conceal() {
 
 function lock() {
   clearSession();
+  clearPrivateRepoCaches();
   try { localStorage.removeItem('career-studio-v02'); } catch {}
   conceal();
   location.replace(accessPath('career'));

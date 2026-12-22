@@ -1,13 +1,13 @@
 import { accessPath } from '/shared/routes.js?v=2';
+import {
+  clearPrivateRepoCaches, loadPrivateAccess, putRepoFile, readRepoFile,
+} from '/shared/private-repo.js?v=1';
 import { clearSession, readSession } from '/shared/session.js?v=1';
 import { verifyContentKey } from '/shared/vault.js?v=1';
-import { loadArchive } from '/shared/envelope.js?v=1';
 import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
 
-const REPO_OWNER = 'jonathanzhuxh';
-const REPO_NAME = 'app_private_suite';
-const REPO_BRANCH = 'main';
-const source = `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${REPO_BRANCH}/newspaper/`;
+const EDITION_CACHE_KEY = 'jz:private:newspaper-edition-v1';
+const SOURCES_CACHE_KEY = 'jz:private:newspaper-sources-v1';
 const SOURCES_STORAGE_KEY = 'newspaper_sources_draft_v1';
 
 const editions = new Map([
@@ -48,6 +48,7 @@ let sessionExpiry;
 let controller;
 let authorized = false;
 let concealed = false;
+let accessToken = '';
 let bundle = null;
 let sourcesState = null; // { version, sections, sources }
 let sourcesDirty = false;
@@ -77,9 +78,25 @@ async function verify(key) {
   return Boolean(published && await verifyContentKey(published, key));
 }
 
-function fail(message) {
+function fail(message, { linkHref = '', linkText = '' } = {}) {
   loading.hidden = true;
-  feedback.textContent = message;
+  feedback.replaceChildren(document.createTextNode(message));
+  if (linkHref && linkText) {
+    const spacer = document.createTextNode(' ');
+    const link = document.createElement('a');
+    link.href = linkHref;
+    link.textContent = linkText;
+    feedback.append(spacer, link);
+  }
+}
+
+function setRefreshState(state, title) {
+  if (!refreshBtn) return;
+  refreshBtn.dataset.state = state;
+  if (state === 'syncing') refreshBtn.setAttribute('aria-busy', 'true');
+  else refreshBtn.removeAttribute('aria-busy');
+  refreshBtn.title = title;
+  refreshBtn.setAttribute('aria-label', title);
 }
 
 function conceal() {
@@ -90,6 +107,7 @@ function conceal() {
   document.getElementById('sm-modal-backdrop')?.remove();
   authorized = false;
   concealed = true;
+  accessToken = '';
   bar.hidden = true;
   if (shell) shell.hidden = true;
   loading.hidden = false;
@@ -102,6 +120,7 @@ function conceal() {
 
 function lock() {
   clearSession();
+  clearPrivateRepoCaches();
   conceal();
   location.replace(accessPath(active));
 }
@@ -214,8 +233,13 @@ function renderEdition(route, partView) {
 /* ==================== 消息源管理 ==================== */
 
 async function loadRemoteSources(signal) {
-  const res = await fetch(`${source}sources.json?t=${Date.now()}`, { cache: 'no-store', credentials: 'omit', signal });
-  if (res.ok) return await res.json();
+  if (!accessToken) return { version: 1, sections: [], sources: [] };
+  const res = await readRepoFile('newspaper/sources.json', accessToken, {
+    signal,
+    cacheKey: SOURCES_CACHE_KEY,
+    force: true,
+  });
+  if (res.status === 'ready') return JSON.parse(res.text);
   return { version: 1, sections: [], sources: [] };
 }
 
@@ -426,17 +450,18 @@ async function renderSourcesManager(signal) {
       <div class="sm-header">
         <div>
           <h2 class="sm-title">消息源管理</h2>
-          <p class="sm-sub">共 ${allSources.length} 个固定数据源（已启用 ${enabledCount} 个）· 直接读取仓库根目录明文 <code>sources.json</code>，修改后导出替换或直接在 GitHub 编辑即可生效。</p>
+          <p class="sm-sub">共 ${allSources.length} 个固定数据源（已启用 ${enabledCount} 个）· 直接读取私有仓库 <code>meta_private/newspaper/sources.json</code>，支持直接写回或导出备份。</p>
         </div>
         <div class="sm-actions">
           <button type="button" class="sm-btn primary" id="sm-add-btn">+ 新增消息源</button>
+          ${sourcesDirty && accessToken ? '<button type="button" class="sm-btn primary" id="sm-save-remote-btn">保存到 meta_private</button>' : ''}
           <button type="button" class="sm-btn" id="sm-export-btn">导出 sources.json</button>
-          <a class="sm-btn ghost" href="https://github.com/jonathanzhuxh/app_private_suite/edit/main/newspaper/sources.json" target="_blank" rel="noopener noreferrer">在 GitHub 编辑</a>
+          <a class="sm-btn ghost" href="https://github.com/jonathanzhuxh/meta_private/edit/main/newspaper/sources.json" target="_blank" rel="noopener noreferrer">在 GitHub 编辑</a>
           ${sourcesDirty ? '<button type="button" class="sm-btn danger-ghost" id="sm-reset-btn">放弃本地修改</button>' : ''}
         </div>
       </div>
 
-      <p id="sm-status" class="sm-status">${sourcesDirty ? '检测到未保存回仓库的本地修改：请点击「导出 sources.json」覆盖提交到仓库。' : ''}</p>
+      <p id="sm-status" class="sm-status">${sourcesDirty ? '检测到未保存的本地修改：可点击「保存到 meta_private」直接写回仓库，或导出 JSON。' : ''}</p>
 
       <div class="sm-filters">
         <select id="sm-filter-sec" aria-label="按板块筛选">${secOptions}</select>
@@ -543,6 +568,43 @@ async function renderSourcesManager(signal) {
   wrapper.querySelector('#sm-add-btn').addEventListener('click', () => openSourceModal(null, filterSection.startsWith('part:') || filterSection === 'all' ? '' : filterSection));
   wrapper.querySelector('#sm-export-btn').addEventListener('click', downloadSourcesJson);
 
+  wrapper.querySelector('#sm-save-remote-btn')?.addEventListener('click', async () => {
+    const saveBtn = wrapper.querySelector('#sm-save-remote-btn');
+    const statusEl = wrapper.querySelector('#sm-status');
+    if (!saveBtn || !accessToken) return;
+    saveBtn.disabled = true;
+    if (statusEl) {
+      statusEl.textContent = '正在写回 meta_private/newspaper/sources.json…';
+      statusEl.className = 'sm-status';
+    }
+    try {
+      await putRepoFile(
+        'newspaper/sources.json',
+        JSON.stringify(sourcesState, null, 2) + '\n',
+        'chore(newspaper): update sources.json from Private Suite',
+        accessToken,
+        { signal: controller?.signal },
+      );
+      removeStore(SOURCES_STORAGE_KEY);
+      removeStore(SOURCES_CACHE_KEY);
+      sourcesDirty = false;
+      if (concealed || !authorized) return;
+      await renderSourcesManager(controller?.signal);
+      const nextStatus = view.querySelector('#sm-status');
+      if (nextStatus) {
+        nextStatus.textContent = '✓ 已保存到 meta_private/newspaper/sources.json。';
+        nextStatus.className = 'sm-status';
+      }
+    } catch (err) {
+      if (concealed) return;
+      saveBtn.disabled = false;
+      if (statusEl) {
+        statusEl.textContent = `保存失败：${err?.message || '请检查令牌写权限或网络后重试。'}`;
+        statusEl.className = 'sm-status err';
+      }
+    }
+  });
+
   wrapper.querySelector('#sm-reset-btn')?.addEventListener('click', async () => {
     if (!confirm('确定放弃所有未同步的本地修改，重新载入仓库中的 sources.json？')) return;
     removeStore(SOURCES_STORAGE_KEY);
@@ -647,10 +709,34 @@ async function show(route) {
   }
 }
 
-refreshBtn?.addEventListener('click', () => {
-  refreshBtn.dataset.state = 'syncing';
-  refreshBtn.setAttribute('aria-busy', 'true');
-  location.reload();
+refreshBtn?.addEventListener('click', async () => {
+  if (!accessToken) {
+    location.reload();
+    return;
+  }
+  setRefreshState('syncing', '正在检查最新一期报纸…');
+  try {
+    if (activeView === 'sources' && !sourcesDirty) {
+      await ensureSourcesLoaded(true, controller?.signal);
+      if (!concealed && authorized) await renderSourcesManager(controller?.signal);
+    } else {
+      const res = await readRepoFile('newspaper/editions.json', accessToken, {
+        signal: controller?.signal,
+        cacheKey: EDITION_CACHE_KEY,
+        force: true,
+      });
+      if (concealed || !authorized) return;
+      if (res.status !== 'ready') {
+        setRefreshState('error', '无法检查更新（点击重试）');
+        return;
+      }
+      bundle = JSON.parse(res.text);
+      if (activeView !== 'sources') await show(active);
+    }
+    setRefreshState('ok', 'Newspaper 已同步 · 点击检查更新');
+  } catch {
+    setRefreshState('error', '无法检查更新（点击重试）');
+  }
 });
 lockBtn.addEventListener('click', lock);
 
@@ -684,15 +770,38 @@ async function start() {
     if (concealed) return;
     controller?.abort();
     controller = new AbortController();
-    const opened = await loadArchive(session.rawKey, 'newspaper', source, { signal: controller.signal });
+
+    const access = await loadPrivateAccess(session.rawKey, { signal: controller.signal });
+    session.rawKey.fill(0);
     if (concealed) return;
-    if (opened.status !== 'ready') {
-      fail(opened.status === 'missing-key'
-        ? '尚未配置报纸加密密钥（缺失 newspaper/newspaper-key.json）。'
-        : '加密报纸尚未发布。');
+    accessToken = access.token || '';
+    if (!accessToken) {
+      fail('尚未配置数据访问令牌。请前往「系统设置 → 数据同步」保存具备 meta_private 权限的 GitHub PAT。', {
+        linkHref: '/settings/?tab=sync',
+        linkText: '前往系统设置配置令牌',
+      });
       return;
     }
-    bundle = JSON.parse(opened.text);
+
+    const res = await readRepoFile('newspaper/editions.json', accessToken, {
+      signal: controller.signal,
+      cacheKey: EDITION_CACHE_KEY,
+    });
+    if (concealed) return;
+    if (res.status !== 'ready') {
+      if (res.status === 'auth-error') {
+        fail('GitHub 令牌无效、已过期或缺少 meta_private 读取权限。请前往系统设置更新令牌。', {
+          linkHref: '/settings/?tab=sync',
+          linkText: '前往系统设置更新令牌',
+        });
+      } else if (res.status === 'not-found') {
+        fail('尚未生成首期报纸（请在 meta_private 的 Actions 手动运行一次 Daily Newspaper，确认已配置 GEMINI_API_KEY）。');
+      } else {
+        fail('暂时无法读取 Newspaper 数据，请检查网络后刷新重试。');
+      }
+      return;
+    }
+    bundle = JSON.parse(res.text);
   } catch {
     if (!concealed) fail('暂时无法验证私人档案，请刷新后重试。');
     return;
@@ -708,6 +817,7 @@ async function start() {
   const url = new URL(location.href);
   url.searchParams.delete('entry');
   history.replaceState({ route: first }, '', url);
+  setRefreshState('ok', 'Newspaper 已同步 · 点击检查更新');
   show(first);
 }
 start();

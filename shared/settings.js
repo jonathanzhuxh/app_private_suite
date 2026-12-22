@@ -1,5 +1,5 @@
 import { addPasskey, changePassword, decode, random, removePasskey, unlockWithContentKey } from './vault.js?v=1';
-import { downloadJson } from './envelope.js?v=1';
+import { clearPrivateRepoCaches, downloadJson } from './private-repo.js?v=1';
 import { accessPath } from './routes.js?v=2';
 import { clearSession, readSession } from './session.js?v=1';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
@@ -368,6 +368,7 @@ passwordForm?.addEventListener('submit', (event) => {
 
 function lock() {
   clearSession();
+  clearPrivateRepoCaches();
   conceal();
   location.replace(accessPath('settings'));
 }

@@ -1,34 +1,32 @@
 import { decode, encode } from '/shared/vault.js?v=1';
-import { deriveAppKey } from '/shared/envelope.js?v=1';
+import { githubRequest, listAndReadMarkdownDir, toBase64Utf8 } from '/shared/private-repo.js?v=1';
 import { loadSharedWriteToken } from '/shared/write-token.js?v=1';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-const keyFile = new URL('../obsidian-key.json', import.meta.url);
-const archiveFile = new URL('../obsidian-data.enc.json', import.meta.url);
 const purpose = 'career-studio/obsidian/key-v1';
 const CAREER_REPO = 'app_private_suite';
 const REPO_OWNER = 'jonathanzhuxh';
 const REPO_NAME = 'meta_private';
 const REPO_BRANCH = 'main';
 const CAREER_DIR = 'career';
+const CAREER_CACHE_KEY = 'jz:private:career-tree-v1';
 
-export const deriveObsidianKey = rawKey => deriveAppKey(rawKey, 'career-studio');
+// Identical HKDF derivation to the legacy career-studio key so career/gemini-key.enc.json decrypts unchanged.
+export async function deriveObsidianKey(rawKey) {
+  const source = await crypto.subtle.importKey('raw', rawKey, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({
+    name: 'HKDF',
+    hash: 'SHA-256',
+    salt: encoder.encode('career-studio'),
+    info: encoder.encode(purpose),
+  }, source, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
 
 function removeStore(key) { try { localStorage.removeItem(key); } catch {} }
 
 function keyBox(iv, aad = purpose) {
   return { name: 'AES-GCM', iv, additionalData: encoder.encode(aad) };
-}
-
-function utf8ToBase64(text) {
-  const bytes = encoder.encode(text);
-  let binary = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
 }
 
 function encodeRepoPath(relPath) {
@@ -62,73 +60,13 @@ export async function decryptVaultBox(vaultKey, aad, box) {
   }
 }
 
-async function githubRequest(method, apiPath, body, token, requestSignal) {
-  const headers = {
-    Accept: 'application/vnd.github+json',
-    Authorization: `Bearer ${token}`,
-    'X-GitHub-Api-Version': '2022-11-28',
-  };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const response = await fetch(`https://api.github.com${apiPath}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-    cache: 'no-store',
-    credentials: 'omit',
-    signal: requestSignal,
-  });
-  let data = null;
-  const text = await response.text();
-  if (text) {
-    try { data = JSON.parse(text); } catch { data = { message: text }; }
-  }
-  return { ok: response.ok, status: response.status, data };
-}
-
-async function gunzipBytes(bytes) {
-  const ds = new DecompressionStream('gzip');
-  const stream = new Blob([bytes]).stream().pipeThrough(ds);
-  return new Uint8Array(await new Response(stream).arrayBuffer());
-}
-
-async function openArchive(vaultKey, config, archive) {
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(config.publicKey.n)));
-  const keyId = encode(hash);
-  if (config.version !== 1 || archive.version !== 1 || archive.keyId !== keyId ||
-      !/^[a-f0-9]{40}$/.test(archive.revision)) throw new Error('Invalid archive or key');
-  const { iv, ciphertext } = config.privateKeyBox;
-  const rawPrivateKey = new Uint8Array(await crypto.subtle.decrypt(keyBox(decode(iv)), vaultKey, decode(ciphertext)));
-  let rawArchiveKey, plaintext, expanded;
-  try {
-    const privateKey = await crypto.subtle.importKey('pkcs8', rawPrivateKey, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
-    rawArchiveKey = new Uint8Array(await crypto.subtle.decrypt('RSA-OAEP', privateKey, decode(archive.wrappedKey)));
-    const archiveKey = await crypto.subtle.importKey('raw', rawArchiveKey, 'AES-GCM', false, ['decrypt']);
-    plaintext = new Uint8Array(await crypto.subtle.decrypt({
-      name: 'AES-GCM', iv: decode(archive.iv),
-      additionalData: encoder.encode(`career-studio/obsidian/v1/${keyId}/${archive.revision}`),
-    }, archiveKey, decode(archive.ciphertext)));
-    const rawText = archive.encoding === 'gzip'
-      ? decoder.decode(expanded = await gunzipBytes(plaintext))
-      : decoder.decode(plaintext);
-    const files = JSON.parse(rawText).map(([name, content]) => ({
-      name, size: new Blob([content]).size, text: async () => content,
-    }));
-    const bundle = await CareerMarkdown.importFolder(files);
-    return { ...bundle, obsidianRevision: keyId + ':' + archive.revision };
-  } finally {
-    rawPrivateKey.fill(0);
-    rawArchiveKey?.fill(0);
-    plaintext?.fill(0);
-    expanded?.fill(0);
-  }
-}
-
 const zh = {
-  missing: '尚未配置加密公钥（缺失 career/obsidian-key.json） · 点击重试',
-  pending: '加密已配置，等待首份加密档案 · 点击检查更新',
-  syncing: '正在检查 Obsidian 更新…',
-  ready: 'Obsidian 已同步 · 点击检查更新',
-  failed: '无法载入加密档案（已载入本地资料仍可用） · 点击重试',
+  missingToken: '尚未配置统一令牌（请前往系统设置 → 数据同步） · 点击重试',
+  authError: 'GitHub 令牌无效或缺少 meta_private 权限 · 点击重试',
+  pending: 'meta_private/career/ 尚未初始化 · 点击检查更新',
+  syncing: '正在检查 meta_private 更新…',
+  ready: 'meta_private 已同步 · 点击检查更新',
+  failed: '无法读取 meta_private（已载入本地资料仍可用） · 点击重试',
   importTitle: '导入 Markdown',
   importDesc: '用本地 Obsidian 文件夹（profile.md，及可选的 experience/、projects/、philosophy/）替换职业资料；求职记录与草稿保留。',
 };
@@ -137,11 +75,12 @@ const SYNC_STATES = {
   syncing: 'syncing',
   ready: 'ok',
   pending: 'idle',
-  missing: 'error',
+  missingToken: 'error',
+  authError: 'error',
   failed: 'error',
 };
 
-export function createObsidianConnection(vaultKey, signal, sharedWriteTokenKey = null) {
+export function createObsidianConnection(_vaultKey, signal, sharedWriteTokenKey = null) {
   const dialog = document.getElementById('obsidian-dialog');
   const syncBtn = document.getElementById('career-sync-btn');
   let message = 'syncing';
@@ -196,21 +135,14 @@ export function createObsidianConnection(vaultKey, signal, sharedWriteTokenKey =
     const json = pretty ? `${JSON.stringify(box, null, 2)}\n` : JSON.stringify(box);
     const put = await githubRequest('PUT', apiPath, {
       message: commitMessage || `chore(career-studio): sync ${relPath}`,
-      content: utf8ToBase64(json),
+      content: toBase64Utf8(json),
       branch: REPO_BRANCH,
       ...(sha ? { sha } : {}),
     }, token, requestSignal);
     return put.ok;
   }
 
-  async function get(url, requestSignal) {
-    const response = await fetch(url, { cache: 'no-cache', credentials: 'omit', signal: requestSignal });
-    if (response.status === 404) return null;
-    if (!response.ok) throw new Error('Unable to fetch archive');
-    return response.json();
-  }
-
-  async function synchronize() {
+  async function synchronize(force = false) {
     if (busy || signal.aborted) return;
     busy = true;
     message = 'syncing';
@@ -218,25 +150,47 @@ export function createObsidianConnection(vaultKey, signal, sharedWriteTokenKey =
     const request = new AbortController();
     const abort = () => request.abort();
     signal.addEventListener('abort', abort, { once: true });
-    const timer = setTimeout(abort, 12000);
+    const timer = setTimeout(abort, 15000);
     try {
-      const [, config, archive] = await Promise.all([
-        loadStoredWriteToken(request.signal),
-        get(keyFile, request.signal),
-        get(archiveFile, request.signal),
-      ]);
+      await loadStoredWriteToken(request.signal);
       if (signal.aborted) return;
-      if (!config) {
-        message = 'missing';
+      if (!writeToken) {
+        message = 'missingToken';
         return;
       }
-      if (!archive) {
+      const res = await listAndReadMarkdownDir(CAREER_DIR, writeToken, {
+        signal: request.signal,
+        cacheKey: CAREER_CACHE_KEY,
+        force,
+      });
+      if (signal.aborted) return;
+      if (res.status === 'missing-token') {
+        message = 'missingToken';
+        return;
+      }
+      if (res.status === 'auth-error') {
+        message = 'authError';
+        return;
+      }
+      if (res.status === 'not-found') {
         message = 'pending';
         return;
       }
-      if (!hasCareerSource(archive.keyId + ':' + archive.revision)) {
-        const bundle = await openArchive(vaultKey, config, archive);
+      if (res.status !== 'ready') {
+        message = 'failed';
+        return;
+      }
+
+      const revision = `tree:${res.treeSha}`;
+      if (!hasCareerSource(revision)) {
+        const files = Object.entries(res.files).map(([name, entry]) => ({
+          name,
+          size: new Blob([entry.content]).size,
+          text: async () => entry.content,
+        }));
+        const bundle = await CareerMarkdown.importFolder(files);
         if (signal.aborted) return;
+        bundle.obsidianRevision = revision;
         if (!applyCareerSource(bundle)) throw new Error('Unable to save archive');
       }
       message = 'ready';
@@ -287,7 +241,7 @@ export function createObsidianConnection(vaultKey, signal, sharedWriteTokenKey =
   async function putRepoFile(relPath, content, commitMessage, requestSignal) {
     const apiPath = `/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeRepoPath(`${CAREER_DIR}/${relPath}`)}`;
     const existing = await githubRequest('GET', `${apiPath}?ref=${encodeURIComponent(REPO_BRANCH)}`, undefined, writeToken, requestSignal);
-    const encodedContent = utf8ToBase64(content);
+    const encodedContent = toBase64Utf8(content);
     let sha;
     if (existing.ok && existing.data?.sha) {
       sha = existing.data.sha;
@@ -309,6 +263,7 @@ export function createObsidianConnection(vaultKey, signal, sharedWriteTokenKey =
     if (!putRes.ok) {
       throw new Error(putRes.data?.message || `HTTP ${putRes.status}`);
     }
+    removeStore(CAREER_CACHE_KEY);
     return putRes.data;
   }
 
@@ -327,6 +282,7 @@ export function createObsidianConnection(vaultKey, signal, sharedWriteTokenKey =
     if (!delRes.ok) {
       throw new Error(delRes.data?.message || `HTTP ${delRes.status}`);
     }
+    removeStore(CAREER_CACHE_KEY);
     return delRes.data;
   }
 
@@ -390,12 +346,12 @@ export function createObsidianConnection(vaultKey, signal, sharedWriteTokenKey =
     syncAppFile,
   };
 
-  syncBtn?.addEventListener('click', synchronize);
+  syncBtn?.addEventListener('click', () => synchronize(true));
   signal.addEventListener('abort', () => {
     writeToken = '';
     delete window.careerObsidian;
   }, { once: true });
   removeStore('career-studio-obsidian-v1');
   refresh();
-  return { restore: synchronize };
+  return { restore: () => synchronize(false) };
 }

@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/assets/home.css?v=1">
   <link rel="stylesheet" href="/shared/style.css?v=3">
   <link rel="stylesheet" href="/shared/private-shell.css?v=2">
-  <script type="module" src="/shared/settings.js?v=2"></script>
+  <script type="module" src="/shared/settings.js?v=3"></script>
 </head>
 <body class="private-project private-theme">
   <p id="settings-loading" class="private-loading project-shell-loading" role="status">加载中</p>
@@ -95,8 +95,8 @@
       <div id="panel-sync" role="tabpanel" hidden>
         <div class="grid settings-grid">
           <section id="write-token-panel" class="settings-panel">
-            <h3 class="proj-title">meta_private 统一回写令牌</h3>
-            <p class="muted">Private Suite 所有支持回写的应用共用这 1 个 GitHub Fine-Grained PAT。仅需勾选 <code>meta_private</code>（必选）与 <code>app_private_suite</code>（推荐，用于自动跨设备共享）的 <code>Contents: Read and write</code>。</p>
+            <h3 class="proj-title">meta_private 统一访问与回写令牌</h3>
+            <p class="muted">Private Suite 所有模块读取与回写 <code>meta_private</code> 共用这 1 个 GitHub Fine-Grained PAT。仅需勾选 <code>meta_private</code>（必选，<code>Contents: Read and write</code>）与 <code>app_private_suite</code>（推荐，用于自动跨设备共享）。</p>
             <p id="write-token-state" class="token-state">正在检查回写令牌状态…</p>
             <form id="write-token-form">
               <label for="write-token-input">GitHub Fine-Grained PAT

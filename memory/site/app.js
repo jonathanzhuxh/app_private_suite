@@ -1,15 +1,17 @@
-import { loadArchive } from '/shared/envelope.js?v=1';
+import { clearPrivateRepoCaches, loadPrivateAccess, readRepoFile } from '/shared/private-repo.js?v=1';
 import { clearSession, readSession } from '/shared/session.js?v=1';
 import { accessPath } from '/shared/routes.js?v=2';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
 
-const archiveBase = new URL('../', import.meta.url);
+const MEMORY_CACHE_KEY = 'jz:private:memory-archive-v1';
 const returnKey = 'private-memory:return';
 const LIST_VIEWS = new Set(['chronicle', 'topics']);
 
 let standaloneLock = null;
 let DATA = null;
+let accessToken = '';
+let syncBusy = false;
 let appInitialized = false;
 let activeView = 'chronicle';
 let lastListView = 'chronicle';
@@ -30,6 +32,7 @@ function safeRemove(store, key) {
 
 const authGate = document.getElementById('authGate');
 const archiveApp = document.getElementById('archiveApp');
+const refreshBtn = document.getElementById('refreshBtn');
 const lockBtn = document.getElementById('lockBtn');
 const wikiSubnav = document.getElementById('wikiSubnav');
 const searchInput = document.getElementById('searchInput');
@@ -520,6 +523,37 @@ function mountArchive(archiveData) {
   applyRouteFromHash({ scroll: false });
 }
 
+function setRefreshState(state, title) {
+  if (!refreshBtn) return;
+  refreshBtn.dataset.state = state;
+  if (state === 'syncing') refreshBtn.setAttribute('aria-busy', 'true');
+  else refreshBtn.removeAttribute('aria-busy');
+  refreshBtn.title = title;
+  refreshBtn.setAttribute('aria-label', title);
+}
+
+async function refreshFromRemote() {
+  if (syncBusy || !accessToken) return;
+  syncBusy = true;
+  setRefreshState('syncing', '正在检查 Memory 更新…');
+  try {
+    const res = await readRepoFile('memory/archive.json', accessToken, {
+      cacheKey: MEMORY_CACHE_KEY,
+      force: true,
+    });
+    if (res.status !== 'ready') {
+      setRefreshState('error', '无法更新 Memory（点击重试）');
+      return;
+    }
+    mountArchive(JSON.parse(res.text));
+    setRefreshState('ok', 'Memory 已同步 · 点击检查更新');
+  } catch {
+    setRefreshState('error', '无法更新 Memory（点击重试）');
+  } finally {
+    syncBusy = false;
+  }
+}
+
 function bindAppEvents() {
   let searchTimer = null;
   searchInput?.addEventListener('input', (e) => {
@@ -561,6 +595,7 @@ function bindAppEvents() {
     if (DATA) applyRouteFromHash({ scroll: true });
   });
 
+  refreshBtn?.addEventListener('click', refreshFromRemote);
   lockBtn?.addEventListener('click', () => standaloneLock?.());
 }
 
@@ -569,9 +604,14 @@ async function startStandalone() {
   const loading = document.getElementById('wikiLoading');
   const errorPanel = document.getElementById('wikiError');
   const description = errorPanel.querySelector('.auth-desc');
-  const showError = (message) => {
+  const actionLink = document.getElementById('wikiErrorLink');
+  const showError = (message, { linkHref = '/login/?next=memory', linkText = '前往登录' } = {}) => {
     loading.classList.add('hidden');
     description.textContent = message;
+    if (actionLink) {
+      actionLink.href = linkHref;
+      actionLink.textContent = linkText;
+    }
     errorPanel.classList.remove('hidden');
   };
 
@@ -582,6 +622,7 @@ async function startStandalone() {
     clearTimeout(timer);
     concealed = true;
     DATA = null;
+    accessToken = '';
     if (searchInput) searchInput.value = '';
     archiveApp.classList.add('hidden');
     archiveApp.replaceChildren();
@@ -608,6 +649,7 @@ async function startStandalone() {
 
     standaloneLock = () => {
       clearSession();
+      clearPrivateRepoCaches();
       if (location.hash && location.hash !== '#chronicle') {
         safeSet(sessionStorage, returnKey, location.hash);
       }
@@ -629,26 +671,55 @@ async function startStandalone() {
       history.replaceState(history.state, '', pending);
     }
 
-    const opened = await loadArchive(session.rawKey, 'private-memory', archiveBase);
+    const access = await loadPrivateAccess(session.rawKey);
+    session.rawKey.fill(0);
     if (concealed) return;
-    if (opened.status !== 'ready') {
-      showError(
-        opened.status === 'missing-key'
-          ? '尚未配置档案加密密钥（缺失 memory/memory-key.json）。'
-          : '加密档案尚未发布。请在 meta_private 中运行 Sync Memory 工作流。'
-      );
+    accessToken = access.token || '';
+    if (!accessToken) {
+      showError('尚未配置数据访问令牌。请前往「系统设置 → 数据同步」保存具备 meta_private 权限的 GitHub PAT。', {
+        linkHref: '/settings/?tab=sync',
+        linkText: '前往系统设置配置令牌',
+      });
       return;
     }
 
-    const archive = JSON.parse(opened.text);
+    const res = await readRepoFile('memory/archive.json', accessToken, { cacheKey: MEMORY_CACHE_KEY });
+    if (concealed) return;
+    if (res.status !== 'ready') {
+      if (res.status === 'auth-error') {
+        showError('GitHub 令牌无效、已过期或缺少 meta_private 读取权限。请前往系统设置更新令牌。', {
+          linkHref: '/settings/?tab=sync',
+          linkText: '前往系统设置更新令牌',
+        });
+      } else if (res.status === 'not-found') {
+        showError('尚未在 meta_private 中生成 memory/archive.json。请在 meta_private 的 Actions 运行一次 Sync Memory。', {
+          linkHref: '/',
+          linkText: '返回 Private Suite',
+        });
+      } else {
+        showError('暂时无法读取 Memory 归档，请检查网络后刷新重试。', {
+          linkHref: '/memory/',
+          linkText: '刷新重试',
+        });
+      }
+      return;
+    }
+
+    const archive = JSON.parse(res.text);
     if (session.expires <= Date.now()) {
       standaloneLock();
       return;
     }
     mountArchive(archive);
+    setRefreshState('ok', 'Memory 已同步 · 点击检查更新');
     timer = setTimeout(standaloneLock, Math.max(0, session.expires - Date.now()));
   } catch {
-    if (!concealed) showError('无法解密档案。请确认你打开的是与当前个人档案匹配的加密档案。');
+    if (!concealed) {
+      showError('无法载入 Memory 归档，请刷新后重试。', {
+        linkHref: '/memory/',
+        linkText: '刷新重试',
+      });
+    }
   } finally {
     session?.rawKey.fill(0);
   }
