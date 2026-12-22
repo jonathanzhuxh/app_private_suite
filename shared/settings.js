@@ -329,7 +329,7 @@ writeTokenForm?.addEventListener('submit', (event) => {
 
 el('clear-write-token')?.addEventListener('click', () => {
   if (!session || busy) return;
-  if (!window.confirm('清除统一回写令牌？清除后各私人应用将暂停自动写回 meta_obsidian，直到重新配置。')) return;
+  if (!window.confirm('清除统一回写令牌？清除后各私人应用将暂停自动写回 meta_private，直到重新配置。')) return;
   run(async (started) => {
     const prev = activeWriteToken;
     const { removedRemote } = await clearSharedWriteToken(prev);

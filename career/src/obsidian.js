@@ -9,9 +9,9 @@ const archiveFile = new URL('../obsidian-data.enc.json', import.meta.url);
 const purpose = 'career-studio/obsidian/key-v1';
 const CAREER_REPO = 'app_private_suite';
 const REPO_OWNER = 'jonathanzhuxh';
-const REPO_NAME = 'meta_obsidian';
+const REPO_NAME = 'meta_private';
 const REPO_BRANCH = 'main';
-const CAREER_DIR = 'app/career_studio';
+const CAREER_DIR = 'career';
 
 export const deriveObsidianKey = rawKey => deriveAppKey(rawKey, 'career-studio');
 
@@ -142,7 +142,7 @@ async function openArchive(vaultKey, config, archive) {
 
 const zh = {
   title: 'Obsidian 同步',
-  setup: '下载加密配置，将它上传到 app_private_suite 的 career/ 目录，然后到 meta_obsidian 运行同步工作流。',
+  setup: '下载加密配置，将它上传到 app_private_suite 的 career/ 目录，然后到 meta_private 运行同步工作流。',
   key: '下载加密配置',
   upload: '上传到 app_private_suite',
   workflow: '打开同步工作流',
@@ -155,8 +155,8 @@ const zh = {
   writeTitle: '反向写回 Obsidian',
   importTitle: '导入 Markdown',
   importDesc: '用本地 Obsidian 文件夹（profile.md，及可选的 experience/、projects/、philosophy/）替换职业资料；求职记录与草稿保留。',
-  writeDesc: 'Private Suite 的 Obsidian 回写令牌已统一收口到系统设置管理（在维护区保存时自动提交至 jonathanzhuxh/meta_obsidian）。',
-  writeConnected: '✓ 已启用反向写回（meta_obsidian）',
+  writeDesc: 'Private Suite 的 Obsidian 回写令牌已统一收口到系统设置管理（在维护区保存时自动提交至 jonathanzhuxh/meta_private）。',
+  writeConnected: '✓ 已启用反向写回（meta_private）',
 };
 
 export function createObsidianConnection(vaultKey, signal, sharedWriteTokenKey = null) {

@@ -1,6 +1,6 @@
 // Shared envelope encryption for every private app (private-memory, career-studio, newspaper).
 //
-// Publishers (GitHub Actions in meta_obsidian, or the local newspaper task) only ever hold the
+// Publishers (GitHub Actions in meta_private, or the local newspaper task) only ever hold the
 // RSA *public* key, so they can encrypt but never decrypt. The matching private key is stored in
 // the key configuration, encrypted under an app-specific key derived (HKDF) from the vault
 // content key. Any device that can sign in to Private Suite can therefore decrypt, with nothing else

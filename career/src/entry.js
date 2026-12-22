@@ -99,7 +99,7 @@ async function start() {
     status.hidden = true;
     app.hidden = false;
   } catch {
-    if (!lifecycle.signal.aborted) showError('暂时无法加载 Career Studio，请刷新后重试。');
+    if (!lifecycle.signal.aborted) showError('暂时无法加载 Career，请刷新后重试。');
   }
 }
 

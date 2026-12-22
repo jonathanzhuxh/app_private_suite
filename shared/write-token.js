@@ -9,7 +9,7 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
 export const META_OWNER = 'jonathanzhuxh';
-export const META_REPO = 'meta_obsidian';
+export const META_REPO = 'meta_private';
 export const SITE_REPO = 'app_private_suite';
 export const SHARED_TOKEN_URL = '/write-token.enc.json';
 export const SHARED_TOKEN_REPO_PATH = 'write-token.enc.json';

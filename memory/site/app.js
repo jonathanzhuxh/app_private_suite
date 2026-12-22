@@ -635,7 +635,7 @@ async function startStandalone() {
       showError(
         opened.status === 'missing-key'
           ? '尚未配置档案加密密钥。请在系统设置「应用密钥」中生成并上传 memory-key.json。'
-          : '加密档案尚未发布。请在 meta_obsidian 中运行 Sync Private Memory 工作流。'
+          : '加密档案尚未发布。请在 meta_private 中运行 Sync Memory 工作流。'
       );
       return;
     }
