@@ -3,7 +3,7 @@
 importScripts('/shared/sw-core.js?v=1');
 
 self.initShellServiceWorker({
-  cacheName: 'private-suite-shell-v1',
+  cacheName: 'private-suite-shell-v2',
   cachePrefix: 'private-suite-shell-',
   allowPrefixes: ['/'],
   denyFamilyPrefix: false,
@@ -13,8 +13,11 @@ self.initShellServiceWorker({
     './index.html',
     './manifest.webmanifest',
     './assets/private-icon.svg',
+    './assets/apple-touch-icon.png',
+    './assets/icon-192.png',
+    './assets/icon-512.png',
     './assets/home.css?v=1',
-    './shared/style.css?v=1',
+    './shared/style.css?v=2',
     './shared/private-shell.css?v=1',
     './shared/shell-base.css?v=1',
     './shared/access.css?v=1',
