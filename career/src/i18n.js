@@ -12,7 +12,7 @@ const dictionary = {
   "Philosophy": "方法论",
   "Templates": "简历模板",
   "Archive Maintenance": "档案维护",
-  "Sync encrypted notes from Obsidian, write edits back, and import Markdown folders.": "同步 Obsidian 加密档案、写回修改，并导入 Markdown 文件夹。",
+  "Configure Gemini AI engine and import local Markdown folders.": "配置 Gemini AI 引擎，并导入本地 Markdown 文件夹。",
   "Workspace": "工作区",
   "Content": "内容区",
   "Maintain": "维护区",
