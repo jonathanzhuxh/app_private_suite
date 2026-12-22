@@ -15,9 +15,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/home.css?v=1">
-  <link rel="stylesheet" href="/shared/style.css?v=2">
+  <link rel="stylesheet" href="/shared/style.css?v=3">
   <link rel="stylesheet" href="/shared/private-shell.css?v=2">
-  <script type="module" src="/shared/settings.js?v=1"></script>
+  <script type="module" src="/shared/settings.js?v=2"></script>
 </head>
 <body class="private-project private-theme">
   <p id="settings-loading" class="private-loading project-shell-loading" role="status">加载中</p>
@@ -109,20 +109,6 @@
               </div>
             </form>
             <p id="write-token-upload-note" class="muted vault-notice" hidden>当前令牌未授予 <code>app_private_suite</code> 写权限，仅在本设备生效。如需跨设备自动共享，请给该 PAT 勾选 <code>app_private_suite</code> 后重新保存，或手动下载后上传至 <a href="https://github.com/jonathanzhuxh/app_private_suite/upload/main" target="_blank" rel="noopener noreferrer">app_private_suite 仓库根目录</a>。</p>
-          </section>
-        </div>
-      </div>
-
-      <div id="panel-keys" role="tabpanel" hidden>
-        <div class="grid settings-grid">
-          <section class="settings-panel">
-            <h3 class="proj-title">应用加密密钥</h3>
-            <p class="muted">为各私人应用生成发布用密钥配置（只含公钥与被保护的私钥）。每个应用只需生成一次；重新生成后需重新同步对应密文。</p>
-            <div class="key-actions">
-              <button class="private-button" type="button" data-app-key="private-memory">Memory 密钥</button>
-              <button class="private-button" type="button" data-app-key="career-studio">Career 密钥</button>
-              <button class="private-button" type="button" data-app-key="newspaper">Newspaper 密钥</button>
-            </div>
           </section>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { accessPath } from '/shared/routes.js?v=1';
+import { accessPath } from '/shared/routes.js?v=2';
 import { clearSession, readSession } from '/shared/session.js?v=1';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { loadArchive } from '/shared/envelope.js?v=1';
@@ -688,7 +688,7 @@ async function start() {
     if (concealed) return;
     if (opened.status !== 'ready') {
       fail(opened.status === 'missing-key'
-        ? '尚未配置报纸加密密钥（请在系统设置「应用密钥」生成 newspaper-key.json）。'
+        ? '尚未配置报纸加密密钥（缺失 newspaper/newspaper-key.json）。'
         : '加密报纸尚未发布。');
       return;
     }

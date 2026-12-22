@@ -1157,8 +1157,8 @@ def encrypt_editions() -> None:
     key_file = REPO_ROOT / "newspaper-key.json"
     if not key_file.exists():
         raise RuntimeError(
-            "newspaper-key.json is missing. Generate it in Private Suite settings (系统管理 → 应用密钥) "
-            "and put it in app_private_suite/newspaper/; refusing to publish plaintext."
+            "newspaper-key.json is missing in app_private_suite/newspaper/; "
+            "refusing to publish plaintext."
         )
     bundle: dict = {}
     edition_path = REPO_ROOT / "memory/latest-edition.html"

@@ -9,7 +9,6 @@ export const PRIVATE_MODULES = Object.freeze([
 export const PRIVATE_SYSTEM_CARDS = Object.freeze([
   { slug: 'security', title: '安全设置', subtitle: '改密码、通行密钥与存档', path: '/settings/?tab=security' },
   { slug: 'sync', title: '数据同步', subtitle: '回写令牌统一配置管理', path: '/settings/?tab=sync' },
-  { slug: 'keys', title: '应用密钥', subtitle: '管理各应用加密公钥', path: '/settings/?tab=keys' },
 ]);
 
 export const PROJECTS = new Map(PRIVATE_MODULES.map((m) => [m.slug, m.path]));

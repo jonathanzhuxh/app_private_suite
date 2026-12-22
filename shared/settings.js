@@ -1,6 +1,6 @@
 import { addPasskey, changePassword, decode, random, removePasskey, unlockWithContentKey } from './vault.js?v=1';
-import { APPS, createKeyConfig, downloadJson } from './envelope.js?v=1';
-import { accessPath } from './routes.js?v=1';
+import { downloadJson } from './envelope.js?v=1';
+import { accessPath } from './routes.js?v=2';
 import { clearSession, readSession } from './session.js?v=1';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
 import {
@@ -16,13 +16,6 @@ const canUsePasskey = Boolean(window.PublicKeyCredential && navigator.credential
 const TAB_LABELS = Object.freeze({
   security: '安全设置',
   sync: '数据同步',
-  keys: '应用密钥',
-});
-
-const KEY_DIRS = Object.freeze({
-  'private-memory': 'memory/',
-  'career-studio': 'career/',
-  newspaper: 'newspaper/',
 });
 
 let vault = null;
@@ -43,7 +36,7 @@ let busy = false;
 let generation = 0;
 
 function normalizeTab(rawTab) {
-  return ['security', 'sync', 'keys'].includes(rawTab) ? rawTab : 'security';
+  return ['security', 'sync'].includes(rawTab) ? rawTab : 'security';
 }
 
 function readTabFromUrl() {
@@ -58,7 +51,7 @@ function readTabFromUrl() {
 function setActiveTab(tab, { updateUrl = true } = {}) {
   activeTab = normalizeTab(tab);
 
-  for (const key of ['security', 'sync', 'keys']) {
+  for (const key of ['security', 'sync']) {
     const panel = el(`panel-${key}`);
     if (panel) panel.hidden = key !== activeTab;
   }
@@ -347,24 +340,6 @@ el('download-write-token')?.addEventListener('click', () => {
   if (!pendingWriteTokenBox) return;
   downloadJson('write-token.enc.json', pendingWriteTokenBox);
 });
-
-// One RSA key pair per app. Publishers only receive the public key;
-// the private key is wrapped by an HKDF key derived from the vault content key.
-for (const button of document.querySelectorAll('[data-app-key]')) {
-  button.addEventListener('click', () => {
-    const appId = button.dataset.appKey;
-    if (!session || !APPS[appId]) return;
-    const file = APPS[appId].keyFile;
-    const dir = KEY_DIRS[appId] || '';
-    if (!window.confirm(`生成新的 ${file}？如果该应用已配置过密钥，替换后旧密文将无法解密，需要重新同步发布。`)) return;
-    run(async (started) => {
-      const config = await createKeyConfig(session.rawKey, appId);
-      if (started !== generation) return;
-      downloadJson(file, config);
-      status(`已生成 ${file}。请上传到 app_private_suite 的 ${dir} 目录，并重新同步密文。`);
-    }, '无法生成加密密钥。');
-  });
-}
 
 passwordForm?.addEventListener('submit', (event) => {
   event.preventDefault();

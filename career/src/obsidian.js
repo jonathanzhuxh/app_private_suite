@@ -124,7 +124,7 @@ async function openArchive(vaultKey, config, archive) {
 }
 
 const zh = {
-  missing: '尚未配置加密公钥（请在系统设置 → 应用密钥生成） · 点击重试',
+  missing: '尚未配置加密公钥（缺失 career/obsidian-key.json） · 点击重试',
   pending: '加密已配置，等待首份加密档案 · 点击检查更新',
   syncing: '正在检查 Obsidian 更新…',
   ready: 'Obsidian 已同步 · 点击检查更新',

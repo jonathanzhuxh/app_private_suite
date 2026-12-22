@@ -1,6 +1,6 @@
 import { loadArchive } from '/shared/envelope.js?v=1';
 import { clearSession, readSession } from '/shared/session.js?v=1';
-import { accessPath } from '/shared/routes.js?v=1';
+import { accessPath } from '/shared/routes.js?v=2';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
 
@@ -634,7 +634,7 @@ async function startStandalone() {
     if (opened.status !== 'ready') {
       showError(
         opened.status === 'missing-key'
-          ? '尚未配置档案加密密钥。请在系统设置「应用密钥」中生成并上传 memory-key.json。'
+          ? '尚未配置档案加密密钥（缺失 memory/memory-key.json）。'
           : '加密档案尚未发布。请在 meta_private 中运行 Sync Memory 工作流。'
       );
       return;

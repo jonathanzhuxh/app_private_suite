@@ -1,4 +1,4 @@
-import { accessPath } from '/shared/routes.js?v=1';
+import { accessPath } from '/shared/routes.js?v=2';
 import { clearSession, readSession } from '/shared/session.js?v=1';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { deriveWriteTokenKey } from '/shared/write-token.js?v=1';

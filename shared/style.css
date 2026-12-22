@@ -103,7 +103,6 @@
 .priv-icon-newspaper      { background: #ecfdf5; border-color: #a7f3d0; color: #059669; }
 .priv-icon-security       { background: #f0fdfa; border-color: #99f6e4; color: #0f766e; }
 .priv-icon-sync           { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
-.priv-icon-keys           { background: #eef2ff; border-color: #c7d2fe; color: #4f46e5; }
 
 .settings-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
 @media (min-width: 760px) {
@@ -158,8 +157,6 @@ select {
 }
 
 .actions { margin-top: .9rem; }
-.key-actions { display: flex; flex-direction: column; align-items: stretch; gap: .6rem; margin-top: 1rem; }
-.key-actions .private-button { width: 100%; text-align: left; }
 .feedback, .muted { color: var(--muted); font-size: .875rem; }
 .feedback { margin: 0 0 1rem; }
 .feedback[data-error] { color: var(--danger); }
