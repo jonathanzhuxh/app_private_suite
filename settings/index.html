@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/assets/home.css?v=1">
   <link rel="stylesheet" href="/shared/style.css?v=3">
   <link rel="stylesheet" href="/shared/private-shell.css?v=2">
-  <script type="module" src="/shared/settings.js?v=3"></script>
+  <script type="module" src="/shared/settings.js?v=4"></script>
 </head>
 <body class="private-project private-theme">
   <p id="settings-loading" class="private-loading project-shell-loading" role="status">加载中</p>
@@ -109,6 +109,30 @@
               </div>
             </form>
             <p id="write-token-upload-note" class="muted vault-notice" hidden>当前令牌未授予 <code>app_private_suite</code> 写权限，仅在本设备生效。如需跨设备自动共享，请给该 PAT 勾选 <code>app_private_suite</code> 后重新保存，或手动下载后上传至 <a href="https://github.com/jonathanzhuxh/app_private_suite/upload/main" target="_blank" rel="noopener noreferrer">app_private_suite 仓库根目录</a>。</p>
+          </section>
+
+          <section id="gemini-panel" class="settings-panel">
+            <h3 class="proj-title">Gemini AI 引擎（全站共用）</h3>
+            <p class="muted">同一 <code>GEMINI_API_KEY</code> 在浏览器端驱动 <strong>Career</strong>（简历生成、面试问答与网页 JD 读取），经 AES-GCM 加密保存至 <code>app_private_suite/gemini-key.enc.json</code> 实现跨设备共享；<strong>Newspaper</strong> 每晚定时出报运行于 <code>meta_private</code> Actions，需在 <code>meta_private</code> Secrets 中同步设置一次 <code>GEMINI_API_KEY</code>。</p>
+            <p id="gemini-key-state" class="token-state">正在检查 Gemini API Key 状态…</p>
+            <form id="gemini-form">
+              <label for="gemini-model">默认模型
+                <select id="gemini-model">
+                  <option value="gemini-4-hydrogen">gemini-4-hydrogen（推荐）</option>
+                  <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                </select>
+              </label>
+              <label for="gemini-api-key">Gemini API Key
+                <input id="gemini-api-key" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false">
+              </label>
+              <div class="actions">
+                <button id="gemini-key-save" class="private-button primary" type="submit">加密保存 Key</button>
+                <button id="gemini-key-clear" class="private-button" type="button" hidden>清除 Key</button>
+                <button id="gemini-key-download" class="private-button" type="button" hidden>下载 gemini-key.enc.json</button>
+              </div>
+            </form>
+            <p id="gemini-key-upload-note" class="muted vault-notice" hidden>当前未配置或无 <code>app_private_suite</code> 写权限的统一令牌，Key 仅在本设备生效。如需跨设备共享，请先在左侧配置带 <code>app_private_suite</code> 写权限的 PAT 后重存，或下载后手动上传至 <a href="https://github.com/jonathanzhuxh/app_private_suite/upload/main" target="_blank" rel="noopener noreferrer">app_private_suite 仓库根目录</a>。</p>
           </section>
         </div>
       </div>

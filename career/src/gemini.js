@@ -1,116 +1,24 @@
-import { decryptVaultBox, encryptVaultBox } from './obsidian.js?v=3';
+import { loadSharedGeminiKey, readGeminiModel } from '/shared/gemini-config.js?v=1';
 
-const GEMINI_STORAGE_KEY = 'career-studio-gemini-key-v1';
-const GEMINI_MODEL_KEY = 'career-studio-gemini-model-v1';
-const GEMINI_PURPOSE = 'career-studio/gemini/api-key-v1';
-const SHARED_KEY_FILE = new URL('../gemini-key.enc.json', import.meta.url);
-const DEFAULT_MODEL = 'gemini-4-hydrogen';
-
-function readStore(key) { try { return localStorage.getItem(key); } catch { return null; } }
-function writeStore(key, value) { try { localStorage.setItem(key, value); } catch {} }
-function removeStore(key) { try { localStorage.removeItem(key); } catch {} }
-
-export function createGeminiClient(vaultKey, signal) {
+export function createGeminiClient(geminiKey, signal) {
   let apiKey = '';
-  let model = readStore(GEMINI_MODEL_KEY) || DEFAULT_MODEL;
-
-  const form = document.getElementById('gemini-key-form');
-  const connected = document.getElementById('gemini-key-connected');
-  const keyInput = document.getElementById('gemini-api-key');
-  const modelSelect = document.getElementById('gemini-model');
-  const saveBtn = document.getElementById('gemini-key-save');
-  const clearBtn = document.getElementById('gemini-key-clear');
-  const feedback = document.getElementById('gemini-feedback');
-
-  function setStatus(msg, isErr = false) {
-    if (!feedback) return;
-    feedback.textContent = msg;
-    feedback.classList.toggle('is-error', Boolean(isErr));
-  }
-
-  function refreshUI() {
-    if (modelSelect) modelSelect.value = model;
-    if (form) form.hidden = Boolean(apiKey);
-    if (connected) connected.hidden = !apiKey;
-  }
+  let model = readGeminiModel();
 
   async function restore() {
+    model = readGeminiModel();
     try {
-      const localRaw = readStore(GEMINI_STORAGE_KEY);
-      if (localRaw) {
-        apiKey = await decryptVaultBox(vaultKey, GEMINI_PURPOSE, JSON.parse(localRaw));
-      }
-      if (!apiKey) {
-        const res = await fetch(`${SHARED_KEY_FILE.href}?t=${Date.now()}`, { cache: 'no-store', credentials: 'omit', signal });
-        if (res.ok) {
-          const box = await res.json();
-          apiKey = await decryptVaultBox(vaultKey, GEMINI_PURPOSE, box);
-        }
-      }
+      const loaded = await loadSharedGeminiKey(geminiKey, { signal });
+      apiKey = loaded.apiKey;
     } catch {
       apiKey = '';
     }
-    refreshUI();
-  }
-
-  if (modelSelect) {
-    modelSelect.addEventListener('change', () => {
-      model = modelSelect.value || DEFAULT_MODEL;
-      writeStore(GEMINI_MODEL_KEY, model);
-      setStatus(`已切换默认模型为 ${model}`);
-    });
-  }
-
-  if (saveBtn) {
-    saveBtn.addEventListener('click', async () => {
-      const candidate = (keyInput?.value || '').trim();
-      if (!candidate) {
-        setStatus('请先粘贴 Gemini API Key。', true);
-        return;
-      }
-      saveBtn.disabled = true;
-      setStatus('正在使用私人保险库密钥加密保存…');
-      try {
-        const box = await encryptVaultBox(vaultKey, GEMINI_PURPOSE, candidate);
-        if (signal.aborted) return;
-        writeStore(GEMINI_STORAGE_KEY, JSON.stringify(box));
-        apiKey = candidate;
-        if (keyInput) keyInput.value = '';
-        let shared = false;
-        if (window.careerObsidian?.syncAppFile) {
-          try {
-            shared = await window.careerObsidian.syncAppFile('gemini-key.enc.json', box, 'chore(career-studio): sync encrypted Gemini API key', signal);
-          } catch { shared = false; }
-        }
-        setStatus(shared ? 'Gemini API Key 已加密保存并自动同步，其他设备解锁后即可直接使用。' : 'Gemini API Key 已加密保存在本浏览器（未检测到跨设备写回权限，暂仅本机可用）。');
-        refreshUI();
-      } catch (err) {
-        setStatus(`加密保存失败：${err?.message || err}`, true);
-      } finally {
-        saveBtn.disabled = false;
-      }
-    });
-  }
-
-  if (clearBtn) {
-    clearBtn.addEventListener('click', async () => {
-      removeStore(GEMINI_STORAGE_KEY);
-      apiKey = '';
-      if (keyInput) keyInput.value = '';
-      if (window.careerObsidian?.syncAppFile) {
-        try {
-          await window.careerObsidian.syncAppFile('gemini-key.enc.json', null, 'chore(career-studio): remove encrypted Gemini API key', signal);
-        } catch { /* ignore */ }
-      }
-      setStatus('已清除本地及云端加密的 Gemini API Key。');
-      refreshUI();
-    });
   }
 
   async function callModel(systemInstruction, userPrompt, jsonMode = false, extraTools = null, responseSchema = null) {
     if (!apiKey || signal.aborted) {
-      throw new Error('请先在「维护区 → 档案维护」配置 Gemini API Key。');
+      throw new Error('请先前往「系统设置 → 数据同步」配置 Gemini API Key。');
     }
+    model = readGeminiModel();
     // Use SSE streaming so Safari / iOS never drops long requests with "Load failed" idle timeout.
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
     const isGemini4 = /^gemini-4/i.test(model);
@@ -302,7 +210,7 @@ export function createGeminiClient(vaultKey, signal) {
 
   window.careerGemini = {
     isReady: () => Boolean(apiKey && !signal.aborted),
-    getModel: () => model,
+    getModel: () => readGeminiModel(),
     generateCV,
     generateInterviewQA,
     fetchJDFromUrl,
@@ -313,6 +221,5 @@ export function createGeminiClient(vaultKey, signal) {
     delete window.careerGemini;
   }, { once: true });
 
-  refreshUI();
   return { restore };
 }

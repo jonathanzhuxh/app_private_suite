@@ -127,21 +127,6 @@ button{max-width:100%}
 .obsidian-writeback h3 { margin: 0 0 8px; font-size: 1rem; }
 .obsidian-write-desc { margin: 0 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
 .obsidian-settings-hint { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--border); }
-.obsidian-token-row { display: flex; gap: 8px; align-items: center; }
-.obsidian-token-row input { flex: 1; min-width: 0; }
-.gemini-model-row { margin-bottom: 10px; }
-.gemini-model-row label { margin: 0; align-self: center; white-space: nowrap; }
-.gemini-model-row select { max-width: 260px; }
-.obsidian-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #dcfce7;
-  color: #166534;
-  font-size: .85rem;
-  font-weight: 500;
-}
 
 .save-toast.is-syncing { border-color: #bfdbfe; color: #1d4ed8; }
 .save-toast.is-syncing .save-toast-icon { background: #dbeafe; }
@@ -238,9 +223,6 @@ button{max-width:100%}
   .hero-stats strong { font-size: 24px; }
   .home-card { min-height: 112px; padding: 16px; }
   button { min-height: 44px; }
-  .obsidian-token-row { flex-wrap: wrap; }
-  .obsidian-token-row input, .obsidian-token-row select, .gemini-model-row select { flex: 1 1 100%; max-width: none; }
-  .obsidian-token-row button { width: 100%; }
   .row button, .actions button { flex: 1 1 auto; text-align: center; }
   .basic-save button { width: 100%; }
   .card #jd, .card #draft, .card #draftzh { min-height: 200px; }

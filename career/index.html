@@ -18,9 +18,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/styles.css?v=16">
+  <link rel="stylesheet" href="assets/styles.css?v=17">
   <link rel="stylesheet" href="/shared/private-shell.css?v=2">
-  <script type="module" src="./src/entry.js?v=3"></script>
+  <script type="module" src="./src/entry.js?v=4"></script>
 </head>
 <body class="private-project">
   <p id="entry-status" class="project-shell-loading" role="status">加载中</p>
@@ -49,32 +49,6 @@
   </header>
   <div id="archive-holder" hidden>
   <section class="obsidian-dialog" id="obsidian-dialog">
-    <section class="obsidian-writeback" id="gemini-settings">
-      <h3>Gemini AI 引擎（简历生成、面试问答 &amp; 网页 JD 读取）</h3>
-      <p class="obsidian-write-desc">API Key 使用 Private Suite 保险库 AES-GCM 密钥加密，并自动同步至 <code>app_private_suite</code> 仓库实现跨设备免重填（简历生成与面试问答仅使用本地已核实档案，不开启 Google 搜索；网页 JD 读取仅通过 URL Context 读取目标链接）。</p>
-      <div class="obsidian-token-row gemini-model-row">
-        <label for="gemini-model">默认模型</label>
-        <select id="gemini-model">
-          <option value="gemini-4-hydrogen">gemini-4-hydrogen（推荐）</option>
-          <option value="gemini-3.8-flash">gemini-3.8-flash</option>
-          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-        </select>
-      </div>
-      <div id="gemini-key-form">
-        <div class="obsidian-token-row">
-          <input type="password" id="gemini-api-key" autocomplete="off" spellcheck="false" placeholder="AIza...">
-          <button type="button" class="primary" id="gemini-key-save">加密保存 Key</button>
-        </div>
-      </div>
-      <div id="gemini-key-connected" hidden>
-        <div class="row">
-          <span class="obsidian-badge">Gemini API Key 已配置</span>
-          <button type="button" id="gemini-key-clear">清除 Key</button>
-        </div>
-      </div>
-      <p id="gemini-feedback" role="status"></p>
-    </section>
-
     <section class="obsidian-writeback" id="markdown-import">
       <h3 data-label="importTitle">导入 Markdown</h3>
       <p class="obsidian-write-desc" data-label="importDesc">用本地 Obsidian 文件夹（profile.md，及可选的 experience/、projects/、philosophy/）替换职业资料；求职记录与草稿保留。</p>
@@ -82,7 +56,7 @@
       <input id="markdown-folder" type="file" webkitdirectory multiple hidden>
     </section>
 
-    <p class="obsidian-write-desc obsidian-settings-hint">写回令牌请在 <a href="/settings/?tab=sync">系统设置 → 数据同步</a> 中统一管理。</p>
+    <p class="obsidian-write-desc obsidian-settings-hint">回写令牌与 Gemini AI 引擎请在 <a href="/settings/?tab=sync">系统设置 → 数据同步</a> 中统一管理。</p>
   </section>
   </div>
   <div class="shell">

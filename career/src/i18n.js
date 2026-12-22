@@ -12,7 +12,7 @@ const dictionary = {
   "Philosophy": "方法论",
   "Templates": "简历模板",
   "Archive Maintenance": "档案维护",
-  "Configure Gemini AI engine and import local Markdown folders.": "配置 Gemini AI 引擎，并导入本地 Markdown 文件夹。",
+  "Import local Markdown folders to update career records.": "导入本地 Markdown 文件夹，更新职业资料。",
   "Workspace": "工作区",
   "Content": "内容区",
   "Maintain": "维护区",

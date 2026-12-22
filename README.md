@@ -11,7 +11,7 @@
 ## 架构与安全
 
 - 纯静态原生 HTML / CSS / ES Modules 实现，零构建工具与零第三方服务器依赖。
-- 统一集成个人主保险库（PBKDF2-SHA256 + WebAuthn PRF 通行密钥 + AES-GCM-256），解锁后通过统一加密回写令牌（`write-token.enc.json`）经 GitHub API 直连读写私有数据仓库；本地端个人密钥盒（`career/gemini-key.enc.json`）保留独立 AES-GCM 对称加密。
+- 统一集成个人主保险库（PBKDF2-SHA256 + WebAuthn PRF 通行密钥 + AES-GCM-256），解锁后通过统一加密回写令牌（`write-token.enc.json`）经 GitHub API 直连读写私有数据仓库；共用 Gemini 密钥盒（`gemini-key.enc.json`）保留独立 AES-GCM 对称加密。
 - Service Worker 仅缓存同源静态应用壳子，严格排除加密配置与跨域 API 端点。
 
 ## 访问入口

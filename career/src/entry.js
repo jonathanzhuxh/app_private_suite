@@ -3,8 +3,9 @@ import { clearPrivateRepoCaches } from '/shared/private-repo.js?v=1';
 import { clearSession, readSession } from '/shared/session.js?v=1';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { deriveWriteTokenKey } from '/shared/write-token.js?v=1';
-import { createObsidianConnection, deriveObsidianKey } from './obsidian.js?v=3';
-import { createGeminiClient } from './gemini.js?v=3';
+import { deriveGeminiKey } from '/shared/gemini-config.js?v=1';
+import { createObsidianConnection } from './obsidian.js?v=4';
+import { createGeminiClient } from './gemini.js?v=4';
 import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
 
 const app = document.getElementById('career-app');
@@ -12,8 +13,8 @@ const status = document.getElementById('entry-status');
 const error = document.getElementById('entry-error');
 const lockButton = document.getElementById('career-lock');
 const scripts = [
-  'markdown.js?v=7', '../templates/cv.js?v=2', 'compatibility.js?v=5', 'i18n.js?v=5',
-  'docx.js?v=4', 'app.js?v=20',
+  'markdown.js?v=7', '../templates/cv.js?v=2', 'compatibility.js?v=5', 'i18n.js?v=6',
+  'docx.js?v=4', 'app.js?v=21',
 ];
 let expiryTimer;
 const lifecycle = new AbortController();
@@ -59,7 +60,7 @@ function showError(message) {
 
 async function start() {
   let session;
-  let obsidianKey;
+  let geminiKey;
   let sharedWriteTokenKey;
   try {
     session = await readSession();
@@ -69,7 +70,7 @@ async function start() {
       return;
     }
     if (lifecycle.signal.aborted) return;
-    obsidianKey = await deriveObsidianKey(session.rawKey);
+    geminiKey = await deriveGeminiKey(session.rawKey);
     sharedWriteTokenKey = await deriveWriteTokenKey(session.rawKey);
     if (lifecycle.signal.aborted) return;
   } catch {
@@ -84,9 +85,9 @@ async function start() {
   try {
     for (const script of scripts) await loadScript(script);
     if (lifecycle.signal.aborted) return;
-    await createObsidianConnection(obsidianKey, lifecycle.signal, sharedWriteTokenKey).restore();
+    await createObsidianConnection(lifecycle.signal, sharedWriteTokenKey).restore();
     if (lifecycle.signal.aborted) return;
-    await createGeminiClient(obsidianKey, lifecycle.signal).restore();
+    await createGeminiClient(geminiKey, lifecycle.signal).restore();
     if (lifecycle.signal.aborted) return;
     if (session.expires <= Date.now()) {
       lock();

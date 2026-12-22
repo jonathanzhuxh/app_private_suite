@@ -1,33 +1,13 @@
-import { decode, encode } from '/shared/vault.js?v=1';
 import { githubRequest, listAndReadMarkdownDir, toBase64Utf8 } from '/shared/private-repo.js?v=1';
 import { loadSharedWriteToken } from '/shared/write-token.js?v=1';
 
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-const purpose = 'career-studio/obsidian/key-v1';
-const CAREER_REPO = 'app_private_suite';
 const REPO_OWNER = 'jonathanzhuxh';
 const REPO_NAME = 'meta_private';
 const REPO_BRANCH = 'main';
 const CAREER_DIR = 'career';
 const CAREER_CACHE_KEY = 'jz:private:career-tree-v1';
 
-// Identical HKDF derivation to the legacy career-studio key so career/gemini-key.enc.json decrypts unchanged.
-export async function deriveObsidianKey(rawKey) {
-  const source = await crypto.subtle.importKey('raw', rawKey, 'HKDF', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({
-    name: 'HKDF',
-    hash: 'SHA-256',
-    salt: encoder.encode('career-studio'),
-    info: encoder.encode(purpose),
-  }, source, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-}
-
 function removeStore(key) { try { localStorage.removeItem(key); } catch {} }
-
-function keyBox(iv, aad = purpose) {
-  return { name: 'AES-GCM', iv, additionalData: encoder.encode(aad) };
-}
 
 function encodeRepoPath(relPath) {
   return relPath.split('/').map(encodeURIComponent).join('/');
@@ -35,29 +15,6 @@ function encodeRepoPath(relPath) {
 
 function escapeRegExp(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-export async function encryptVaultBox(vaultKey, aad, plaintext) {
-  const raw = encoder.encode(plaintext);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  try {
-    const encrypted = await crypto.subtle.encrypt(keyBox(iv, aad), vaultKey, raw);
-    return { version: 1, iv: encode(iv), ciphertext: encode(new Uint8Array(encrypted)) };
-  } finally {
-    raw.fill(0);
-  }
-}
-
-export async function decryptVaultBox(vaultKey, aad, box) {
-  if (!box || box.version !== 1 || typeof box.iv !== 'string' || typeof box.ciphertext !== 'string') return '';
-  const plaintext = new Uint8Array(await crypto.subtle.decrypt(
-    keyBox(decode(box.iv), aad), vaultKey, decode(box.ciphertext)
-  ));
-  try {
-    return decoder.decode(plaintext);
-  } finally {
-    plaintext.fill(0);
-  }
 }
 
 const zh = {
@@ -80,7 +37,7 @@ const SYNC_STATES = {
   failed: 'error',
 };
 
-export function createObsidianConnection(_vaultKey, signal, sharedWriteTokenKey = null) {
+export function createObsidianConnection(signal, sharedWriteTokenKey = null) {
   const dialog = document.getElementById('obsidian-dialog');
   const syncBtn = document.getElementById('career-sync-btn');
   let message = 'syncing';
@@ -116,30 +73,6 @@ export function createObsidianConnection(_vaultKey, signal, sharedWriteTokenKey 
     } catch {
       // Unified write token unavailable; stay read-only until configured in Settings.
     }
-  }
-
-  async function putOrDeleteAppFile(relPath, box, commitMessage, token, requestSignal, pretty = false) {
-    if (!token || signal.aborted) return false;
-    const apiPath = `/repos/${REPO_OWNER}/${CAREER_REPO}/contents/${encodeRepoPath(relPath)}`;
-    const existing = await githubRequest('GET', `${apiPath}?ref=${encodeURIComponent(REPO_BRANCH)}`, undefined, token, requestSignal);
-    const sha = existing.ok ? existing.data?.sha : undefined;
-    if (!box) {
-      if (!sha) return true;
-      const del = await githubRequest('DELETE', apiPath, {
-        message: commitMessage || `chore(career-studio): remove ${relPath}`,
-        sha,
-        branch: REPO_BRANCH,
-      }, token, requestSignal);
-      return del.ok;
-    }
-    const json = pretty ? `${JSON.stringify(box, null, 2)}\n` : JSON.stringify(box);
-    const put = await githubRequest('PUT', apiPath, {
-      message: commitMessage || `chore(career-studio): sync ${relPath}`,
-      content: toBase64Utf8(json),
-      branch: REPO_BRANCH,
-      ...(sha ? { sha } : {}),
-    }, token, requestSignal);
-    return put.ok;
   }
 
   async function synchronize(force = false) {
@@ -334,16 +267,9 @@ export function createObsidianConnection(_vaultKey, signal, sharedWriteTokenKey 
     return task;
   }
 
-  function syncAppFile(relPath, box, commitMessage, requestSignal) {
-    const cleanRel = String(relPath || '').replace(/^\/+/, '');
-    const targetPath = cleanRel.startsWith('career/') ? cleanRel : `career/${cleanRel}`;
-    return putOrDeleteAppFile(targetPath, box, commitMessage, writeToken, requestSignal, true);
-  }
-
   window.careerObsidian = {
     canWrite: () => Boolean(writeToken && !signal.aborted),
     syncRecords,
-    syncAppFile,
   };
 
   syncBtn?.addEventListener('click', () => synchronize(true));
