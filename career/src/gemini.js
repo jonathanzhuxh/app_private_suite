@@ -1,4 +1,4 @@
-import { decryptVaultBox, encryptVaultBox } from './obsidian.js?v=1';
+import { decryptVaultBox, encryptVaultBox } from './obsidian.js?v=2';
 
 const GEMINI_STORAGE_KEY = 'career-studio-gemini-key-v1';
 const GEMINI_MODEL_KEY = 'career-studio-gemini-model-v1';

@@ -1,6 +1,6 @@
 import { decode, encode } from '/shared/vault.js?v=1';
 import { deriveAppKey } from '/shared/envelope.js?v=1';
-import { loadSharedWriteToken, maskWriteToken } from '/shared/write-token.js?v=1';
+import { loadSharedWriteToken } from '/shared/write-token.js?v=1';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -85,23 +85,6 @@ async function githubRequest(method, apiPath, body, token, requestSignal) {
   return { ok: response.ok, status: response.status, data };
 }
 
-async function makeConfig(vaultKey) {
-  const pair = await crypto.subtle.generateKey({
-    name: 'RSA-OAEP', hash: 'SHA-256', modulusLength: 3072,
-    publicExponent: new Uint8Array([1, 0, 1]),
-  }, true, ['encrypt', 'decrypt']);
-  const { kty, n, e } = await crypto.subtle.exportKey('jwk', pair.publicKey);
-  const rawPrivateKey = new Uint8Array(await crypto.subtle.exportKey('pkcs8', pair.privateKey));
-  try {
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const encrypted = await crypto.subtle.encrypt(keyBox(iv), vaultKey, rawPrivateKey);
-    return { version: 1, publicKey: { kty, n, e },
-      privateKeyBox: { iv: encode(iv), ciphertext: encode(new Uint8Array(encrypted)) } };
-  } finally {
-    rawPrivateKey.fill(0);
-  }
-}
-
 async function gunzipBytes(bytes) {
   const ds = new DecompressionStream('gzip');
   const stream = new Blob([bytes]).stream().pipeThrough(ds);
@@ -141,54 +124,46 @@ async function openArchive(vaultKey, config, archive) {
 }
 
 const zh = {
-  title: 'Obsidian 同步',
-  setup: '下载加密配置，将它上传到 app_private_suite 的 career/ 目录，然后到 meta_private 运行同步工作流。',
-  key: '下载加密配置',
-  upload: '上传到 app_private_suite',
-  workflow: '打开同步工作流',
-  sync: '检查更新',
-  missing: '请完成 Obsidian 加密同步的初始化。',
-  pending: '加密已配置，正在等待第一份加密档案。',
+  missing: '尚未配置加密公钥（请在系统设置 → 应用密钥生成） · 点击重试',
+  pending: '加密已配置，等待首份加密档案 · 点击检查更新',
   syncing: '正在检查 Obsidian 更新…',
-  ready: 'Obsidian 已同步。',
-  failed: '无法载入加密档案。已载入的本地资料仍可使用。',
-  writeTitle: '反向写回 Obsidian',
+  ready: 'Obsidian 已同步 · 点击检查更新',
+  failed: '无法载入加密档案（已载入本地资料仍可用） · 点击重试',
   importTitle: '导入 Markdown',
   importDesc: '用本地 Obsidian 文件夹（profile.md，及可选的 experience/、projects/、philosophy/）替换职业资料；求职记录与草稿保留。',
-  writeDesc: 'Private Suite 的 Obsidian 回写令牌已统一收口到系统设置管理（在维护区保存时自动提交至 jonathanzhuxh/meta_private）。',
-  writeConnected: '✓ 已启用反向写回（meta_private）',
+};
+
+const SYNC_STATES = {
+  syncing: 'syncing',
+  ready: 'ok',
+  pending: 'idle',
+  missing: 'error',
+  failed: 'error',
 };
 
 export function createObsidianConnection(vaultKey, signal, sharedWriteTokenKey = null) {
   const dialog = document.getElementById('obsidian-dialog');
-  const notice = document.getElementById('obsidian-notice');
-  const feedback = document.getElementById('obsidian-feedback');
-  const setup = document.getElementById('obsidian-setup');
-  const download = document.getElementById('obsidian-key');
-  const sync = document.getElementById('obsidian-sync');
-  const writeForm = document.getElementById('obsidian-write-form');
-  const writeConnected = document.getElementById('obsidian-write-connected');
-  const writeBadge = document.getElementById('obsidian-write-badge');
+  const syncBtn = document.getElementById('career-sync-btn');
   let message = 'syncing';
   let busy = false;
   let writeToken = '';
-  let generated;
   let writeQueue = Promise.resolve();
 
   function refresh() {
-    dialog.querySelectorAll('[data-label]').forEach(node => { node.textContent = zh[node.dataset.label]; });
-    feedback.textContent = zh[message];
-    notice.textContent = zh[message];
-    notice.hidden = message === 'ready';
-    setup.hidden = message !== 'missing';
-    download.disabled = sync.disabled = busy;
-    if (writeForm && writeConnected) {
-      writeForm.hidden = Boolean(writeToken);
-      writeConnected.hidden = !writeToken;
+    dialog?.querySelectorAll('[data-label]').forEach(node => {
+      if (zh[node.dataset.label]) node.textContent = zh[node.dataset.label];
+    });
+    if (!syncBtn) return;
+    const state = SYNC_STATES[message] || 'idle';
+    const title = zh[message] || '同步状态：就绪 · 点击检查更新';
+    syncBtn.dataset.state = state;
+    if (state === 'syncing') {
+      syncBtn.setAttribute('aria-busy', 'true');
+    } else {
+      syncBtn.removeAttribute('aria-busy');
     }
-    if (writeBadge && writeToken) {
-      writeBadge.textContent = `✓ 已启用反向写回（${maskWriteToken(writeToken)}）`;
-    }
+    syncBtn.title = title;
+    syncBtn.setAttribute('aria-label', title);
   }
 
   async function loadStoredWriteToken(requestSignal) {
@@ -200,7 +175,7 @@ export function createObsidianConnection(vaultKey, signal, sharedWriteTokenKey =
         writeToken = unified.token;
       }
     } catch {
-      // Unified write token unavailable; stay read-only until configured in Profile.
+      // Unified write token unavailable; stay read-only until configured in Settings.
     }
   }
 
@@ -415,31 +390,8 @@ export function createObsidianConnection(vaultKey, signal, sharedWriteTokenKey =
     syncAppFile,
   };
 
-  download.addEventListener('click', async () => {
-    if (busy || message !== 'missing') return;
-    busy = true;
-    refresh();
-    try {
-      generated ??= await makeConfig(vaultKey);
-      if (signal.aborted) return;
-      const file = new Blob([JSON.stringify(generated) + '\n'], { type: 'application/json' });
-      const url = URL.createObjectURL(file);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'obsidian-key.json';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch {
-      message = 'failed';
-    } finally {
-      busy = false;
-      if (!signal.aborted) refresh();
-    }
-  });
-
-  sync.addEventListener('click', synchronize);
+  syncBtn?.addEventListener('click', synchronize);
   signal.addEventListener('abort', () => {
-    generated = undefined;
     writeToken = '';
     delete window.careerObsidian;
   }, { once: true });

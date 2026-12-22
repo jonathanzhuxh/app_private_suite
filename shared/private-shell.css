@@ -21,3 +21,50 @@
   color: var(--project-accent);
   font: 700 12px/1 var(--project-font-ui);
 }
+
+.private-project .project-shell-bar .project-shell-sync {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--project-radius, 8px);
+  background: transparent;
+  color: var(--project-chrome-muted);
+  cursor: pointer;
+  transition: color 0.15s ease-out, background-color 0.15s ease-out, border-color 0.15s ease-out;
+}
+.private-project .project-shell-bar .project-shell-sync:hover {
+  color: var(--project-chrome-ink);
+  background: color-mix(in srgb, var(--project-chrome-border) 42%, transparent);
+}
+.private-project .project-shell-bar .project-shell-sync:focus-visible {
+  outline: 2px solid var(--project-accent);
+  outline-offset: 2px;
+}
+.private-project .project-shell-bar .project-shell-sync[data-state='ok'] {
+  color: var(--project-chrome-muted);
+}
+.private-project .project-shell-bar .project-shell-sync[data-state='syncing'] {
+  color: var(--project-accent);
+}
+.private-project .project-shell-bar .project-shell-sync[data-state='syncing'] svg {
+  animation: project-shell-spin 0.9s linear infinite;
+}
+.private-project .project-shell-bar .project-shell-sync[data-state='error'] {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+@keyframes project-shell-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .private-project .project-shell-bar .project-shell-sync[data-state='syncing'] svg {
+    animation: none !important;
+  }
+}

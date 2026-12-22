@@ -98,12 +98,6 @@ button{max-width:100%}
 .entry-status a, .obsidian-dialog a { color: var(--accent); }
 .entry-status a:hover, .obsidian-dialog a:hover { color: var(--accent-hover); }
 
-.obsidian-notice {
-  margin: 12px 24px 0;
-  color: var(--muted);
-  font-size: .9rem;
-}
-
 .obsidian-dialog {
   width: min(720px, calc(100vw - 32px));
   max-width: 720px;
@@ -125,14 +119,19 @@ button{max-width:100%}
   padding-top: 16px;
   border-top: 1px solid var(--border);
 }
+.obsidian-writeback:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
 .obsidian-writeback h3 { margin: 0 0 8px; font-size: 1rem; }
 .obsidian-write-desc { margin: 0 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.obsidian-settings-hint { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--border); }
 .obsidian-token-row { display: flex; gap: 8px; align-items: center; }
 .obsidian-token-row input { flex: 1; min-width: 0; }
 .gemini-model-row { margin-bottom: 10px; }
 .gemini-model-row label { margin: 0; align-self: center; white-space: nowrap; }
 .gemini-model-row select { max-width: 260px; }
-.obsidian-write-help { margin: 8px 0 0; font-size: .85rem; }
 .obsidian-badge {
   display: inline-flex;
   align-items: center;
@@ -176,8 +175,6 @@ button{max-width:100%}
 
 /* Mobile & Compact Tablet (<= 820px): Single-row horizontally scrollable sticky pill nav */
 @media (max-width: 820px) {
-  .project-shell-tools small { display: none; }
-
   .shell {
     display: block;
     padding: 0 14px 56px;

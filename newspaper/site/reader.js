@@ -647,7 +647,11 @@ async function show(route) {
   }
 }
 
-refreshBtn?.addEventListener('click', () => location.reload());
+refreshBtn?.addEventListener('click', () => {
+  refreshBtn.dataset.state = 'syncing';
+  refreshBtn.setAttribute('aria-busy', 'true');
+  location.reload();
+});
 lockBtn.addEventListener('click', lock);
 
 viewMenu?.addEventListener('click', event => {

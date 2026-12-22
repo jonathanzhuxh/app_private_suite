@@ -18,9 +18,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/styles.css?v=15">
-  <link rel="stylesheet" href="/shared/private-shell.css?v=1">
-  <script type="module" src="./src/entry.js?v=1"></script>
+  <link rel="stylesheet" href="assets/styles.css?v=16">
+  <link rel="stylesheet" href="/shared/private-shell.css?v=2">
+  <script type="module" src="./src/entry.js?v=2"></script>
 </head>
 <body class="private-project">
   <p id="entry-status" class="project-shell-loading" role="status">加载中</p>
@@ -36,41 +36,22 @@
       </a>
       <span class="project-shell-title"><b>Career</b></span></div>
     <div class="project-shell-tools">
-      <small>LOCAL-FIRST · V0.31</small>
+      <button id="career-sync-btn" class="project-shell-sync" type="button" data-state="idle" title="同步状态：就绪 · 点击检查更新" aria-label="同步 Career 数据">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+          <path d="M16 16h5v5"/>
+        </svg>
+      </button>
       <button class="project-shell-action" id="career-lock" type="button">锁定</button>
     </div>
   </header>
-  <p class="obsidian-notice" id="obsidian-notice" role="status" hidden></p>
   <div id="archive-holder" hidden>
   <section class="obsidian-dialog" id="obsidian-dialog">
-    <div id="obsidian-setup" hidden>
-      <p data-label="setup"></p>
-      <button type="button" class="primary" id="obsidian-key" data-label="key"></button>
-      <p><a href="https://github.com/jonathanzhuxh/app_private_suite/upload/main/career" target="_blank" rel="noopener noreferrer" data-label="upload"></a></p>
-    </div>
-    <div class="row">
-      <button type="button" id="obsidian-sync" data-label="sync"></button>
-      <a href="https://github.com/jonathanzhuxh/meta_private/actions/workflows/sync-career.yml" target="_blank" rel="noopener noreferrer" data-label="workflow"></a>
-    </div>
-    <p id="obsidian-feedback" role="status"></p>
-    <section class="obsidian-writeback" id="obsidian-writeback">
-      <h3 data-label="writeTitle">反向写回 Obsidian</h3>
-      <p class="obsidian-write-desc" data-label="writeDesc"></p>
-      <div id="obsidian-write-form">
-        <p class="obsidian-write-help"><a href="/settings/?tab=sync">前往系统设置配置统一回写令牌 →</a></p>
-      </div>
-      <div id="obsidian-write-connected" hidden>
-        <div class="row">
-          <span class="obsidian-badge" id="obsidian-write-badge" data-label="writeConnected"></span>
-          <a href="/settings/?tab=sync">前往系统设置管理 →</a>
-        </div>
-      </div>
-    </section>
-  
-
     <section class="obsidian-writeback" id="gemini-settings">
       <h3>Gemini AI 引擎（简历生成、面试问答 &amp; 网页 JD 读取）</h3>
-      <p class="obsidian-write-desc">API Key 使用私人保险库 AES-GCM 密钥加密，并自动同步至本仓库实现跨设备免重填（简历生成与面试问答仅使用本地已核实档案，不开启 Google 搜索；网页 JD 读取仅通过 URL Context 读取目标链接）。</p>
+      <p class="obsidian-write-desc">API Key 使用 Private Suite 保险库 AES-GCM 密钥加密，并自动同步至 <code>app_private_suite</code> 仓库实现跨设备免重填（简历生成与面试问答仅使用本地已核实档案，不开启 Google 搜索；网页 JD 读取仅通过 URL Context 读取目标链接）。</p>
       <div class="obsidian-token-row gemini-model-row">
         <label for="gemini-model">默认模型</label>
         <select id="gemini-model">
@@ -96,10 +77,12 @@
 
     <section class="obsidian-writeback" id="markdown-import">
       <h3 data-label="importTitle">导入 Markdown</h3>
-      <p class="obsidian-write-desc" data-label="importDesc"></p>
+      <p class="obsidian-write-desc" data-label="importDesc">用本地 Obsidian 文件夹（profile.md，及可选的 experience/、projects/、philosophy/）替换职业资料；求职记录与草稿保留。</p>
       <button type="button" id="import-markdown">导入 Markdown</button>
       <input id="markdown-folder" type="file" webkitdirectory multiple hidden>
     </section>
+
+    <p class="obsidian-write-desc obsidian-settings-hint">写回令牌与加密公钥请在 <a href="/settings/?tab=sync">系统设置 → 数据同步</a> / <a href="/settings/?tab=keys">应用密钥</a> 中统一管理。</p>
   </section>
   </div>
   <div class="shell">
