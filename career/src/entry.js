@@ -1,10 +1,10 @@
-import { accessPath } from '/shared/routes.js?v=2';
-import { clearPrivateRepoCaches } from '/shared/private-repo.js?v=1';
+import { accessPath } from '/shared/routes.js?v=3';
+import { clearPrivateRepoCaches } from '/shared/private-repo.js?v=2';
 import { clearSession, readSession } from '/shared/session.js?v=1';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { deriveWriteTokenKey } from '/shared/write-token.js?v=1';
 import { deriveGeminiKey } from '/shared/gemini-config.js?v=1';
-import { createObsidianConnection } from './obsidian.js?v=4';
+import { createObsidianConnection } from './obsidian.js?v=5';
 import { createGeminiClient } from './gemini.js?v=4';
 import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
 

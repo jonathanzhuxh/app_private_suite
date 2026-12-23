@@ -4,6 +4,7 @@ export const PRIVATE_MODULES = Object.freeze([
   { slug: 'memory', title: 'Memory', subtitle: '把走过的路好好记下', path: '/memory/' },
   { slug: 'career', title: 'Career', subtitle: '履历与作品集统一维护', path: '/career/' },
   { slug: 'newspaper', title: 'Newspaper', subtitle: '每日加密简报与专题', path: '/newspaper/' },
+  { slug: 'accounts', title: 'Accounts', subtitle: '账号与域名邮箱台账', path: '/accounts/' },
 ]);
 
 export const PRIVATE_SYSTEM_CARDS = Object.freeze([

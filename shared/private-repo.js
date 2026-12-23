@@ -15,6 +15,7 @@ export const CACHE_KEYS = Object.freeze([
   'jz:private:career-tree-v1',
   'jz:private:newspaper-edition-v1',
   'jz:private:newspaper-sources-v1',
+  'jz:private:accounts-registry-v1',
 ]);
 
 const encoder = new TextEncoder();
@@ -312,7 +313,9 @@ export async function putRepoFile(path, content, message, token, { signal, sha }
     signal,
   );
   if (!putRes.ok) {
-    throw new Error(putRes.data?.message || `HTTP ${putRes.status}`);
+    const err = new Error(putRes.data?.message || `HTTP ${putRes.status}`);
+    err.httpStatus = putRes.status;
+    throw err;
   }
   return putRes.data;
 }
@@ -349,7 +352,9 @@ export async function deleteRepoFile(path, message, token, { signal, sha } = {})
     signal,
   );
   if (!delRes.ok) {
-    throw new Error(delRes.data?.message || `HTTP ${delRes.status}`);
+    const err = new Error(delRes.data?.message || `HTTP ${delRes.status}`);
+    err.httpStatus = delRes.status;
+    throw err;
   }
   return delRes.data;
 }
