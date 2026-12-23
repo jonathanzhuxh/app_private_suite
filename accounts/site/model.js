@@ -46,6 +46,7 @@ export const STATUS_MAP = new Map(STATUS_OPTIONS.map((o) => [o.value, o.label]))
 export const SORT_OPTIONS = Object.freeze([
   { value: 'updated-asc', label: '待更新优先' },
   { value: 'updated-desc', label: '最近更新' },
+  { value: 'group', label: '按分组' },
   { value: 'name-asc', label: '名称 A–Z' },
   { value: 'name-desc', label: '名称 Z–A' },
 ]);
@@ -160,6 +161,7 @@ export function normalizeItem(raw, index = 0) {
     service: service || '未命名服务',
     site,
     tier: pickEnum(TIER_MAP, src.tier, 'general'),
+    group: String(src.group ?? '').trim(),
     email: String(src.email ?? '').trim(),
     emailType: pickEnum(EMAIL_TYPE_MAP, src.emailType, 'native'),
     auth: pickEnum(AUTH_MAP, src.auth, 'password'),
@@ -191,6 +193,7 @@ export function serializeRegistry(data) {
       service: item.service,
       site: item.site || '',
       tier: item.tier || 'general',
+      group: String(item.group ?? '').trim(),
       email: item.email,
       emailType: item.emailType || 'native',
       auth: item.auth,
@@ -233,13 +236,26 @@ export function computeStats(items) {
   return { total, updated, pending };
 }
 
-export function filterItems(items, { query = '', updatedFilter = 'all' } = {}) {
+export const UNGROUPED_VALUE = '__ungrouped__';
+
+export function getGroupNames(items) {
+  const set = new Set();
+  for (const item of items) {
+    const g = String(item.group ?? '').trim();
+    if (g) set.add(g);
+  }
+  return [...set].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN', { sensitivity: 'base' }));
+}
+
+export function filterItems(items, { query = '', updatedFilter = 'all', groupFilter = 'all' } = {}) {
   const q = query.trim().toLowerCase();
   return items.filter((item) => {
     if (updatedFilter === 'pending' && item.passwordUpdatedAt) return false;
     if (updatedFilter === 'updated' && !item.passwordUpdatedAt) return false;
+    if (groupFilter === UNGROUPED_VALUE && item.group) return false;
+    if (groupFilter !== 'all' && groupFilter !== UNGROUPED_VALUE && item.group !== groupFilter) return false;
     if (q) {
-      const hay = `${item.service} ${item.email}`.toLowerCase();
+      const hay = `${item.service} ${item.email} ${item.group}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -249,9 +265,21 @@ export function filterItems(items, { query = '', updatedFilter = 'all' } = {}) {
 export function sortItems(items, sortBy = 'updated-asc') {
   const copy = [...items];
   const compareName = (a, b) => a.service.localeCompare(b.service, 'zh-Hans-CN', { sensitivity: 'base' });
+  const compareGroup = (a, b) => {
+    const ga = a.group || '';
+    const gb = b.group || '';
+    if (ga && !gb) return -1;
+    if (!ga && gb) return 1;
+    return ga.localeCompare(gb, 'zh-Hans-CN', { sensitivity: 'base' });
+  };
   copy.sort((a, b) => {
     if (sortBy === 'name-asc') return compareName(a, b);
     if (sortBy === 'name-desc') return compareName(b, a);
+    if (sortBy === 'group') {
+      const gDiff = compareGroup(a, b);
+      if (gDiff !== 0) return gDiff;
+      return compareName(a, b);
+    }
     const da = a.passwordUpdatedAt || '';
     const db = b.passwordUpdatedAt || '';
     if (sortBy === 'updated-desc') {

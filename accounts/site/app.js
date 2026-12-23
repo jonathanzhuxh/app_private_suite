@@ -6,11 +6,11 @@ import { clearSession, readSession } from '/shared/session.js?v=1';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
 import {
-  AUTH_MAP, SORT_OPTIONS, TWO_FACTOR_MAP, UPDATE_FILTER_OPTIONS,
-  computeStats, createEmptyRegistry, filterItems, normalizeRegistry,
+  AUTH_MAP, SORT_OPTIONS, TWO_FACTOR_MAP, UNGROUPED_VALUE, UPDATE_FILTER_OPTIONS,
+  computeStats, createEmptyRegistry, filterItems, getGroupNames, normalizeRegistry,
   serializeRegistry, sortItems,
-} from './model.js?v=3';
-import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=3';
+} from './model.js?v=4';
+import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=4';
 
 const ROUTE_SLUG = 'accounts';
 const REGISTRY_PATH = 'accounts/registry.json';
@@ -39,6 +39,7 @@ let statusAction = null;
 
 let filterQuery = '';
 let updatedFilter = 'all';
+let groupFilter = 'all';
 let sortBy = 'updated-asc';
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
@@ -294,15 +295,18 @@ async function copyEmail(email, button) {
   }
 }
 
-function formatMetaSummary(item) {
-  const authLabel = AUTH_MAP.get(item.auth) || item.auth || '密码';
+function formatMetaSummary(item, showGroup = true) {
+  const parts = [];
+  if (showGroup && item.group) parts.push(item.group);
+  parts.push(AUTH_MAP.get(item.auth) || item.auth || '密码');
   const twoFaLabel = item.twoFactor === 'none'
     ? '未开 2FA'
     : `2FA ${TWO_FACTOR_MAP.get(item.twoFactor) || item.twoFactor}`;
-  return `${authLabel} · ${twoFaLabel}`;
+  parts.push(twoFaLabel);
+  return parts.join(' · ');
 }
 
-function renderItemRow(item) {
+function renderItemRow(item, { showGroup = true } = {}) {
   const row = el('article', 'acc-row');
 
   const serviceCell = el('div', 'acc-cell-service');
@@ -322,7 +326,7 @@ function renderItemRow(item) {
   } else {
     emailLine.append(el('span', 'acc-email-empty', '未填写邮箱'));
   }
-  emailCell.append(emailLine, el('div', 'acc-meta-line', formatMetaSummary(item)));
+  emailCell.append(emailLine, el('div', 'acc-meta-line', formatMetaSummary(item, showGroup)));
 
   const statusCell = el('div', 'acc-cell-status');
   if (item.passwordUpdatedAt) {
@@ -349,6 +353,7 @@ function renderListContent(listHost, countEl) {
     filterItems(registry.items, {
       query: filterQuery,
       updatedFilter,
+      groupFilter,
     }),
     sortBy,
   );
@@ -374,6 +379,7 @@ function renderListContent(listHost, countEl) {
       resetBtn.addEventListener('click', () => {
         filterQuery = '';
         updatedFilter = 'all';
+        groupFilter = 'all';
         renderApp();
       });
       empty.append(resetBtn);
@@ -383,7 +389,26 @@ function renderListContent(listHost, countEl) {
   }
 
   const frag = document.createDocumentFragment();
-  for (const item of filtered) frag.append(renderItemRow(item));
+  if (sortBy === 'group' && groupFilter === 'all') {
+    let lastGroup = null;
+    const counts = new Map();
+    for (const item of filtered) {
+      const label = item.group || '未分组';
+      counts.set(label, (counts.get(label) || 0) + 1);
+    }
+    for (const item of filtered) {
+      const label = item.group || '未分组';
+      if (label !== lastGroup) {
+        const heading = el('div', 'acc-group-head');
+        heading.append(el('span', 'acc-group-title', label), el('span', 'acc-group-count', String(counts.get(label) || 0)));
+        frag.append(heading);
+        lastGroup = label;
+      }
+      frag.append(renderItemRow(item, { showGroup: false }));
+    }
+  } else {
+    for (const item of filtered) frag.append(renderItemRow(item, { showGroup: groupFilter === 'all' }));
+  }
   listHost.append(frag);
 }
 
@@ -395,6 +420,10 @@ function renderApp() {
   feedback.replaceChildren();
 
   const stats = computeStats(registry.items);
+  const groupNames = getGroupNames(registry.items);
+  if (groupFilter !== 'all' && groupFilter !== UNGROUPED_VALUE && !groupNames.includes(groupFilter)) {
+    groupFilter = 'all';
+  }
   const frag = document.createDocumentFragment();
 
   const topbar = el('section', 'acc-topbar');
@@ -439,9 +468,17 @@ function renderApp() {
 
   const searchInput = document.createElement('input');
   searchInput.type = 'search';
-  searchInput.placeholder = '搜索服务名称或邮箱…';
+  searchInput.placeholder = '搜索服务、邮箱或分组…';
   searchInput.setAttribute('aria-label', '搜索账号台账');
   searchInput.value = filterQuery;
+
+  const groupSelect = document.createElement('select');
+  groupSelect.setAttribute('aria-label', '按分组筛选');
+  const groupOpts = [
+    ...groupNames.map((name) => ({ value: name, label: name })),
+    { value: UNGROUPED_VALUE, label: '未分组' },
+  ];
+  groupSelect.append(buildSelectOptions(groupOpts, groupFilter, '全部分组'));
 
   const updateFilterSelect = document.createElement('select');
   updateFilterSelect.setAttribute('aria-label', '按更新状态筛选');
@@ -451,7 +488,7 @@ function renderApp() {
   sortSelect.setAttribute('aria-label', '排序方式');
   sortSelect.append(buildSelectOptions(SORT_OPTIONS, sortBy));
 
-  filters.append(searchInput, updateFilterSelect, sortSelect);
+  filters.append(searchInput, groupSelect, updateFilterSelect, sortSelect);
   frag.append(filters);
 
   const listCard = el('section', 'acc-list-card');
@@ -477,6 +514,10 @@ function renderApp() {
 
   searchInput.addEventListener('input', (e) => {
     filterQuery = e.target.value;
+    renderListContent(listHost, countEl);
+  });
+  groupSelect.addEventListener('change', (e) => {
+    groupFilter = e.target.value;
     renderListContent(listHost, countEl);
   });
   updateFilterSelect.addEventListener('change', (e) => {
@@ -511,6 +552,7 @@ function launchItemModal(existing = null) {
   openItemModal({
     existing,
     defaultDomain: registry.defaultDomain,
+    existingGroups: getGroupNames(registry.items),
     getRegistryCount: () => registry.items.length,
     onSyncBaseline: () => refreshFromRemote(false),
     onSave: async (nextItem, isEdit, signal) => {

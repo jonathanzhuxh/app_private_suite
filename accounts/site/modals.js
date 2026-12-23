@@ -1,7 +1,7 @@
 import {
   AUTH_OPTIONS, TWO_FACTOR_OPTIONS,
   createItemId, generateDomainEmail, isValidDomainInput, normalizeDomain, todayIsoDate,
-} from './model.js?v=3';
+} from './model.js?v=4';
 
 let modalController = null;
 
@@ -151,7 +151,7 @@ export function openDomainModal({ defaultDomain, onSave, onSyncBaseline }) {
   domainInput.focus();
 }
 
-export function openItemModal({ existing = null, defaultDomain, getRegistryCount, onSave, onDelete, onSyncBaseline }) {
+export function openItemModal({ existing = null, defaultDomain, existingGroups = [], getRegistryCount, onSave, onDelete, onSyncBaseline }) {
   const isEdit = Boolean(existing);
   const { backdrop, modal, head, signal } = createModalShell(
     isEdit ? '编辑账号' : '新增账号',
@@ -166,6 +166,26 @@ export function openItemModal({ existing = null, defaultDomain, getRegistryCount
   serviceInput.required = true;
   serviceInput.placeholder = '例如：GitHub、Cloudflare、Apple';
   serviceInput.value = existing?.service || '';
+
+  const groupInput = document.createElement('input');
+  groupInput.type = 'text';
+  groupInput.placeholder = '可选，例如：核心 / 社交 / 工具';
+  groupInput.value = existing?.group || '';
+  const groupListId = 'acc-group-datalist';
+  groupInput.setAttribute('list', groupListId);
+
+  const datalist = document.createElement('datalist');
+  datalist.id = groupListId;
+  for (const name of existingGroups) {
+    const opt = document.createElement('option');
+    opt.value = name;
+    datalist.append(opt);
+  }
+
+  const topRow = el('div', 'acc-form-row');
+  const groupField = createField('分组（可选）', groupInput);
+  groupField.append(datalist);
+  topRow.append(createField('服务名称', serviceInput), groupField);
 
   const emailFieldWrap = el('div', 'acc-field');
   emailFieldWrap.append(el('span', '', '账号邮箱'));
@@ -208,7 +228,7 @@ export function openItemModal({ existing = null, defaultDomain, getRegistryCount
   alertBox.hidden = true;
 
   form.append(
-    createField('服务名称', serviceInput),
+    topRow,
     emailFieldWrap,
     authRow,
     dateFieldWrap,
@@ -288,6 +308,7 @@ export function openItemModal({ existing = null, defaultDomain, getRegistryCount
       service,
       site: existing?.site || '',
       tier: existing?.tier || 'general',
+      group: groupInput.value.trim(),
       email,
       emailType: isDomainEmail ? 'domain' : (existing?.emailType === 'relay' ? 'relay' : 'native'),
       auth: authSelect.value,
