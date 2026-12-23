@@ -359,8 +359,14 @@ function openSourceModal(existing = null, defaultSection = '') {
     backdrop.remove();
   }
 
+  let pressedOnBackdrop = false;
+  backdrop.addEventListener('pointerdown', e => {
+    pressedOnBackdrop = e.target === backdrop;
+  });
   backdrop.addEventListener('click', e => {
-    if (e.target === backdrop || e.target.closest('[data-close]')) closeModal();
+    const shouldClose = (pressedOnBackdrop && e.target === backdrop) || Boolean(e.target.closest('[data-close]'));
+    pressedOnBackdrop = false;
+    if (shouldClose) closeModal();
   });
 
   document.addEventListener('keydown', e => {

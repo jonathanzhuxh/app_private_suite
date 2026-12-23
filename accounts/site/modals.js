@@ -62,8 +62,14 @@ function createModalShell(titleText, titleId) {
   closeBtn.setAttribute('aria-label', '关闭');
   head.append(title, closeBtn);
 
+  let pressedOnBackdrop = false;
+  backdrop.addEventListener('pointerdown', (e) => {
+    pressedOnBackdrop = e.target === backdrop;
+  });
   backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) closeModal();
+    const shouldClose = pressedOnBackdrop && e.target === backdrop;
+    pressedOnBackdrop = false;
+    if (shouldClose) closeModal();
   });
   closeBtn.addEventListener('click', closeModal);
   document.addEventListener('keydown', (e) => {

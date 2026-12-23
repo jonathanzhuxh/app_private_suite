@@ -10,7 +10,7 @@ import {
   computeStats, createEmptyRegistry, filterItems, getGroupNames, normalizeRegistry,
   serializeRegistry, sortItems,
 } from './model.js?v=5';
-import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=5';
+import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=6';
 
 const ROUTE_SLUG = 'accounts';
 const REGISTRY_PATH = 'accounts/registry.json';
