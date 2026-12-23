@@ -218,7 +218,7 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
 
   const dateFieldWrap = el('div', 'acc-field');
   dateFieldWrap.append(el('span', '', '密码更新日期'));
-  const dateRow = el('div', 'acc-email-input-row');
+  const dateRow = el('div', 'acc-date-input-row');
   const dateInput = document.createElement('input');
   dateInput.type = 'date';
   dateInput.value = existing?.passwordUpdatedAt || '';

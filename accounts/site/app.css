@@ -615,6 +615,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .acc-field > span {
@@ -627,6 +628,7 @@ body {
 .acc-field select,
 .acc-field textarea {
   width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: 9px 12px;
   border: 1px solid var(--border-strong);
@@ -634,6 +636,23 @@ body {
   background: var(--surface);
   color: var(--heading);
   font: 400 14px/1.5 var(--font-sans);
+}
+
+.acc-field input[type='date'] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 44px;
+  line-height: 1.5;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.acc-field input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.5em;
+  line-height: 1.5;
 }
 
 .acc-field textarea {
@@ -647,16 +666,24 @@ body {
   gap: 12px;
 }
 
-.acc-email-input-row {
+.acc-email-input-row,
+.acc-date-input-row {
   display: flex;
+  flex-direction: row;
   gap: 8px;
-  align-items: stretch;
+  align-items: center;
+  min-width: 0;
 }
 
-.acc-email-input-row input {
-  flex: 1;
+.acc-email-input-row input,
+.acc-date-input-row input {
+  flex: 1 1 0;
   min-width: 0;
   font-family: var(--font-sans);
+}
+
+.acc-date-input-row .acc-btn {
+  flex: 0 0 auto;
 }
 
 .acc-field-hint {
@@ -797,6 +824,11 @@ body {
 
   .acc-email-input-row {
     flex-direction: column;
+    align-items: stretch;
+  }
+
+  .acc-email-input-row input {
+    flex: 0 0 auto;
   }
 
   .acc-domain-btn {
