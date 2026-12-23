@@ -6,11 +6,11 @@ import { clearSession, readSession } from '/shared/session.js?v=1';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
 import {
-  AUTH_MAP, EMAIL_TYPE_MAP, STATUS_MAP, STATUS_OPTIONS, TIER_MAP, TIER_OPTIONS, TWO_FACTOR_MAP,
+  AUTH_MAP, EMAIL_TYPE_MAP, STATUS_MAP, STATUS_OPTIONS, TIER_OPTIONS, TWO_FACTOR_MAP,
   computeStats, createEmptyRegistry, filterItems, formatSiteLabel, normalizeRegistry,
   safeSiteHref, serializeRegistry,
 } from './model.js?v=1';
-import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=1';
+import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=2';
 
 const ROUTE_SLUG = 'accounts';
 const REGISTRY_PATH = 'accounts/registry.json';
@@ -215,6 +215,44 @@ async function saveRegistryToRemote(nextData, commitMessage, signal) {
   updateCacheStore(nextSha, payloadText);
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function makeSvgIcon(type) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '16');
+  svg.setAttribute('height', '16');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.8');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+
+  if (type === 'copy') {
+    const rect = document.createElementNS(SVG_NS, 'rect');
+    rect.setAttribute('x', '9');
+    rect.setAttribute('y', '9');
+    rect.setAttribute('width', '13');
+    rect.setAttribute('height', '13');
+    rect.setAttribute('rx', '2');
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1');
+    svg.append(rect, path);
+  } else if (type === 'check') {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', 'm5 12 5 5L20 7');
+    svg.append(path);
+  } else if (type === 'edit') {
+    const path1 = document.createElementNS(SVG_NS, 'path');
+    path1.setAttribute('d', 'M12 20h9');
+    const path2 = document.createElementNS(SVG_NS, 'path');
+    path2.setAttribute('d', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z');
+    svg.append(path1, path2);
+  }
+  return svg;
+}
+
 async function copyEmail(email, button) {
   if (!email) return;
   let copied = false;
@@ -242,14 +280,39 @@ async function copyEmail(email, button) {
   }
   if (copied && button) {
     button.dataset.copied = 'true';
-    button.textContent = '已复制';
+    button.setAttribute('aria-label', '已复制邮箱');
+    button.title = '已复制';
+    button.replaceChildren(makeSvgIcon('check'));
     setTimeout(() => {
       if (button.isConnected) {
         delete button.dataset.copied;
-        button.textContent = '复制';
+        button.setAttribute('aria-label', `复制邮箱 ${email}`);
+        button.title = '复制邮箱';
+        button.replaceChildren(makeSvgIcon('copy'));
       }
     }, 1500);
   }
+}
+
+function formatMetaSummary(item) {
+  const parts = [];
+  if (item.emailType && item.emailType !== 'domain') {
+    parts.push(EMAIL_TYPE_MAP.get(item.emailType) || item.emailType);
+  } else if (item.email) {
+    parts.push('私有域名');
+  }
+  if (item.auth && item.auth !== 'password') {
+    parts.push(AUTH_MAP.get(item.auth) || item.auth);
+  }
+  if (item.twoFactor && item.twoFactor !== 'none') {
+    parts.push(`2FA ${TWO_FACTOR_MAP.get(item.twoFactor) || item.twoFactor}`);
+  }
+  if (item.tier === 'disposable') {
+    parts.push('临时');
+  } else if (item.tier === 'core') {
+    parts.push('核心');
+  }
+  return parts.join(' · ');
 }
 
 function renderItemRow(item) {
@@ -257,60 +320,57 @@ function renderItemRow(item) {
 
   const serviceCell = el('div', 'acc-cell-service');
   const serviceTop = el('div', 'acc-service-top');
-  serviceTop.append(
-    el('span', 'acc-service-name', item.service),
-    el('span', `acc-badge tier-${item.tier}`, TIER_MAP.get(item.tier) || item.tier),
-  );
+  serviceTop.append(el('span', 'acc-service-name', item.service));
+  if (item.tier === 'tier0') {
+    serviceTop.append(el('span', 'acc-tier-flag', '根'));
+  }
   serviceCell.append(serviceTop);
 
   const href = safeSiteHref(item.site);
   if (href) {
-    const siteLink = el('a', 'acc-site-link', `${formatSiteLabel(item.site)} ↗`);
+    const siteLink = el('a', 'acc-site-link', formatSiteLabel(item.site));
     siteLink.href = href;
     siteLink.target = '_blank';
     siteLink.rel = 'noopener noreferrer';
     serviceCell.append(siteLink);
   } else if (item.site) {
-    serviceCell.append(el('span', 'acc-site-link', formatSiteLabel(item.site)));
+    serviceCell.append(el('span', 'acc-site-link is-static', formatSiteLabel(item.site)));
   }
 
   const emailCell = el('div', 'acc-cell-email');
+  const emailLine = el('div', 'acc-email-line');
   if (item.email) {
-    emailCell.append(el('span', 'acc-email-text', item.email));
-    const copyBtn = el('button', 'acc-copy-btn', '复制');
+    emailLine.append(el('span', 'acc-email-text', item.email));
+    const copyBtn = el('button', 'acc-row-icon');
     copyBtn.type = 'button';
-    copyBtn.setAttribute('aria-label', `复制 ${item.service} 邮箱`);
+    copyBtn.title = '复制邮箱';
+    copyBtn.setAttribute('aria-label', `复制邮箱 ${item.email}`);
+    copyBtn.append(makeSvgIcon('copy'));
     copyBtn.addEventListener('click', () => copyEmail(item.email, copyBtn));
-    emailCell.append(copyBtn);
+    emailLine.append(copyBtn);
   } else {
-    emailCell.append(el('span', 'acc-email-empty', '未填写邮箱'));
+    emailLine.append(el('span', 'acc-email-empty', '未填写邮箱'));
   }
-  emailCell.append(
-    el('span', `acc-badge email-${item.emailType}`, EMAIL_TYPE_MAP.get(item.emailType) || item.emailType),
-  );
+  emailCell.append(emailLine);
 
-  const authCell = el('div', 'acc-cell-auth');
-  authCell.append(el('span', 'acc-meta-pill', AUTH_MAP.get(item.auth) || item.auth));
-  const twoFaText = item.twoFactor === 'none'
-    ? '2FA: 未开启'
-    : `2FA: ${TWO_FACTOR_MAP.get(item.twoFactor) || item.twoFactor}`;
-  authCell.append(el('span', 'acc-meta-pill', twoFaText));
+  const metaText = formatMetaSummary(item);
+  if (metaText) {
+    emailCell.append(el('div', 'acc-meta-line', metaText));
+  }
 
   const statusCell = el('div', 'acc-cell-status');
   statusCell.append(el('span', `acc-badge status-${item.status}`, STATUS_MAP.get(item.status) || item.status));
 
   const opsCell = el('div', 'acc-cell-ops');
-  const editBtn = el('button', 'acc-btn small', '编辑');
+  const editBtn = el('button', 'acc-row-icon');
   editBtn.type = 'button';
+  editBtn.title = `编辑 ${item.service}`;
+  editBtn.setAttribute('aria-label', `编辑 ${item.service}`);
+  editBtn.append(makeSvgIcon('edit'));
   editBtn.addEventListener('click', () => launchItemModal(item));
+  opsCell.append(editBtn);
 
-  const delBtn = el('button', 'acc-btn small danger', '删除');
-  delBtn.type = 'button';
-  delBtn.addEventListener('click', () => handleDeleteItem(item));
-  opsCell.append(editBtn, delBtn);
-
-  row.append(serviceCell, emailCell, authCell, statusCell, opsCell);
-  if (item.note) row.append(el('div', 'acc-cell-note', item.note));
+  row.append(serviceCell, emailCell, statusCell, opsCell);
   return row;
 }
 
@@ -366,81 +426,53 @@ function renderApp() {
   const stats = computeStats(registry.items);
   const frag = document.createDocumentFragment();
 
-  const header = el('section', 'acc-header');
-  const titleWrap = el('div');
-  titleWrap.append(el('h2', 'acc-title', '账号与域名邮箱台账'));
+  // Compact single-line summary bar + single primary action
+  const topbar = el('section', 'acc-topbar');
+  topbar.setAttribute('aria-label', '概览与操作');
 
-  const sub = el('div', 'acc-sub');
-  sub.append(el('span', '', '默认私有域名：'), el('span', 'acc-domain-chip', `*@${registry.defaultDomain}`));
-  const editDomainBtn = el('button', 'acc-link-btn', '修改默认域名');
-  editDomainBtn.type = 'button';
-  editDomainBtn.addEventListener('click', launchDomainModal);
-  sub.append(editDomainBtn);
-  titleWrap.append(sub);
+  const summary = el('div', 'acc-summary');
+  const statsLine = el('div', 'acc-stats-line');
+  const addStat = (num, label) => {
+    const item = el('span', 'acc-stat-item');
+    item.append(el('strong', '', String(num)), document.createTextNode(` ${label}`));
+    return item;
+  };
+  statsLine.append(
+    addStat(stats.total, '账号'),
+    el('span', 'acc-dot', '·'),
+    addStat(stats.done, '已迁'),
+    el('span', 'acc-dot', '·'),
+    addStat(stats.todo, '待迁'),
+  );
+  if (stats.domainCount > 0) {
+    statsLine.append(el('span', 'acc-dot', '·'), addStat(stats.domainCount, '私有域'));
+  }
 
-  const actions = el('div', 'acc-actions');
-  const addBtn = el('button', 'acc-btn primary', '+ 新增账号');
+  const domainBtn = el('button', 'acc-domain-btn', `*@${registry.defaultDomain}`);
+  domainBtn.type = 'button';
+  domainBtn.title = '点击修改默认私有域名';
+  domainBtn.addEventListener('click', launchDomainModal);
+
+  summary.append(statsLine, domainBtn);
+
+  const addBtn = el('button', 'acc-btn primary', '+ 新增');
   addBtn.type = 'button';
   addBtn.addEventListener('click', () => launchItemModal(null));
 
-  const exportBtn = el('button', 'acc-btn', '导出备份');
-  exportBtn.type = 'button';
-  exportBtn.addEventListener('click', () => {
-    const stamp = new Date().toISOString().slice(0, 10);
-    downloadJson(`accounts-registry-${stamp}.json`, serializeRegistry(registry));
-    setStatus('✓ 已导出 JSON 备份文件到本地下载目录。', 'ok');
-  });
-
-  actions.append(addBtn, exportBtn);
-  header.append(titleWrap, actions);
-  frag.append(header);
+  topbar.append(summary, addBtn);
+  frag.append(topbar);
 
   const statusEl = el('p', 'acc-status');
   statusEl.id = 'acc-status';
   statusEl.setAttribute('role', 'status');
   frag.append(statusEl);
 
-  const kpis = el('section', 'acc-kpis');
-  kpis.setAttribute('aria-label', '迁移进度概览');
-  const kpiItems = [
-    {
-      label: '账号总数',
-      value: String(stats.total),
-      sub: stats.closed > 0 ? `含已注销 ${stats.closed}` : `活跃 ${stats.activeCount}`,
-    },
-    {
-      label: '已完成迁移',
-      value: String(stats.done),
-      sub: stats.total > 0 ? `完成率 ${Math.round((stats.done / stats.total) * 100)}%` : '暂无记录',
-    },
-    {
-      label: '待迁移',
-      value: String(stats.todo),
-      sub: stats.emailDone > 0 ? `另有 ${stats.emailDone} 项邮箱已迁` : '待处理队列',
-    },
-    {
-      label: '私有域名覆盖',
-      value: String(stats.domainCount),
-      sub: `占比 ${stats.domainRate}%（*@${registry.defaultDomain}）`,
-    },
-  ];
-  for (const kpi of kpiItems) {
-    const card = el('div', 'acc-kpi');
-    card.append(
-      el('div', 'acc-kpi-label', kpi.label),
-      el('div', 'acc-kpi-value', kpi.value),
-      el('div', 'acc-kpi-sub', kpi.sub),
-    );
-    kpis.append(card);
-  }
-  frag.append(kpis);
-
   const filters = el('section', 'acc-filters');
   filters.setAttribute('aria-label', '筛选台账');
 
   const searchInput = document.createElement('input');
   searchInput.type = 'search';
-  searchInput.placeholder = '搜索服务名、站点域名、邮箱或备注…';
+  searchInput.placeholder = '搜索服务、域名或邮箱…';
   searchInput.setAttribute('aria-label', '搜索账号台账');
   searchInput.value = filterQuery;
 
@@ -456,13 +488,21 @@ function renderApp() {
   frag.append(filters);
 
   const listCard = el('section', 'acc-list-card');
-  const listHead = el('div', 'acc-list-head');
-  listHead.append(el('h3', 'acc-list-title', '账号台账列表'));
-  const countEl = el('span', 'acc-list-count');
-  listHead.append(countEl);
   const listHost = el('div', 'acc-list');
-  listCard.append(listHead, listHost);
+  listCard.append(listHost);
   frag.append(listCard);
+
+  const footer = el('footer', 'acc-footer');
+  const countEl = el('span', 'acc-list-count');
+  const exportBtn = el('button', 'acc-link-btn', '导出备份');
+  exportBtn.type = 'button';
+  exportBtn.addEventListener('click', () => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadJson(`accounts-registry-${stamp}.json`, serializeRegistry(registry));
+    setStatus('✓ 已导出 JSON 备份文件。', 'ok');
+  });
+  footer.append(countEl, exportBtn);
+  frag.append(footer);
 
   view.replaceChildren(frag);
   setStatus(statusMessage, statusTone, statusAction);
@@ -494,7 +534,7 @@ function launchDomainModal() {
       );
       if (concealed || !authorized) return;
       closeModal();
-      setStatus(`✓ 默认域名已更新为 *@${normalized} 并写回 meta_private。`, 'ok');
+      setStatus(`✓ 默认域名已更新为 *@${normalized}。`, 'ok');
       renderApp();
     },
   });
@@ -519,43 +559,28 @@ function launchItemModal(existing = null) {
       );
       if (concealed || !authorized) return;
       closeModal();
-      setStatus(`✓ 已保存「${nextItem.service}」并写回 meta_private/accounts/registry.json。`, 'ok');
+      setStatus(`✓ 已保存「${nextItem.service}」。`, 'ok');
+      renderApp();
+    },
+    onDelete: async (item, signal) => {
+      if (!confirm(`确定删除「${item.service}」？`)) {
+        throw new Error('');
+      }
+      const nextData = {
+        ...registry,
+        items: registry.items.filter((entry) => entry.id !== item.id),
+      };
+      await saveRegistryToRemote(
+        nextData,
+        `chore(accounts): remove ${item.id} from registry.json`,
+        signal,
+      );
+      if (concealed || !authorized) return;
+      closeModal();
+      setStatus(`✓ 已删除「${item.service}」。`, 'ok');
       renderApp();
     },
   });
-}
-
-async function handleDeleteItem(item) {
-  if (!confirm(`确定删除台账记录「${item.service}」？\n（删除后将直接写回 meta_private/accounts/registry.json）`)) {
-    return;
-  }
-  const nextData = {
-    ...registry,
-    items: registry.items.filter((entry) => entry.id !== item.id),
-  };
-  setStatus('正在保存删除结果到 meta_private…', '');
-  try {
-    await saveRegistryToRemote(
-      nextData,
-      `chore(accounts): remove ${item.id} from registry.json`,
-      controller?.signal,
-    );
-    if (concealed || !authorized) return;
-    setStatus(`✓ 已删除「${item.service}」并同步至 meta_private。`, 'ok');
-    renderApp();
-  } catch (err) {
-    if (concealed || err?.name === 'AbortError') return;
-    if (err?.code === 'missing-token' || err?.code === 'auth-error') {
-      setStatus(`${err.message} `, 'error', { label: '前往设置回写令牌', href: '/settings/?tab=sync' });
-    } else if (err?.code === 'conflict') {
-      setStatus(err.message, 'error', {
-        label: '刷新云端最新数据',
-        onClick: () => refreshFromRemote(true),
-      });
-    } else {
-      setStatus(`删除失败：${err?.message || '请稍后重试。'}`, 'error');
-    }
-  }
 }
 
 async function refreshFromRemote(rerender = true) {

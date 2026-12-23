@@ -151,10 +151,10 @@ export function openDomainModal({ defaultDomain, onSave, onSyncBaseline }) {
   domainInput.focus();
 }
 
-export function openItemModal({ existing = null, defaultDomain, getRegistryCount, onSave, onSyncBaseline }) {
+export function openItemModal({ existing = null, defaultDomain, getRegistryCount, onSave, onDelete, onSyncBaseline }) {
   const isEdit = Boolean(existing);
   const { backdrop, modal, head, signal } = createModalShell(
-    isEdit ? '编辑账号台账' : '新增账号台账',
+    isEdit ? '编辑账号' : '新增账号',
     'acc-item-modal-title',
   );
 
@@ -239,12 +239,41 @@ export function openItemModal({ existing = null, defaultDomain, getRegistryCount
   );
 
   const foot = el('div', 'acc-modal-foot');
+  let delBtn = null;
+  if (isEdit && typeof onDelete === 'function') {
+    delBtn = el('button', 'acc-btn-ghost danger acc-modal-delete', '删除');
+    delBtn.type = 'button';
+    delBtn.addEventListener('click', async () => {
+      alertBox.hidden = true;
+      alertBox.replaceChildren();
+      delBtn.disabled = true;
+      saveBtn.disabled = true;
+      cancelBtn.disabled = true;
+      try {
+        await onDelete(existing, signal);
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+        delBtn.disabled = false;
+        saveBtn.disabled = false;
+        cancelBtn.disabled = false;
+        if (err?.message) {
+          renderModalError(alertBox, err, {
+            onSyncBaseline,
+            getCountText: () => `（当前共 ${getRegistryCount()} 条）`,
+          });
+        }
+      }
+    });
+    foot.append(delBtn);
+  }
+  const footRight = el('div', 'acc-modal-foot-right');
   const cancelBtn = el('button', 'acc-btn', '取消');
   cancelBtn.type = 'button';
   cancelBtn.addEventListener('click', closeModal);
-  const saveBtn = el('button', 'acc-btn primary', '保存并写回');
+  const saveBtn = el('button', 'acc-btn primary', '保存');
   saveBtn.type = 'submit';
-  foot.append(cancelBtn, saveBtn);
+  footRight.append(cancelBtn, saveBtn);
+  foot.append(footRight);
   form.append(foot);
 
   modal.append(head, form);
