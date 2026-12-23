@@ -1,6 +1,6 @@
 import {
-  SUGGESTED_GROUPS, TWO_FACTOR_OPTIONS,
-  createItemId, generateDomainEmail, isValidDomainInput, normalizeDomain, todayIsoDate,
+  SUGGESTED_GROUPS,
+  createItemId, isValidDomainInput, normalizeDomain, todayIsoDate,
 } from './model.js?v=5';
 
 let modalController = null;
@@ -194,20 +194,12 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
   groupField.append(datalist);
   topRow.append(createField('服务名称', serviceInput), groupField);
 
-  const emailFieldWrap = el('div', 'acc-field');
-  emailFieldWrap.append(el('span', '', '登录邮箱'));
-  const emailRow = el('div', 'acc-email-input-row');
   const emailInput = document.createElement('input');
   emailInput.type = 'email';
   emailInput.autocomplete = 'off';
   emailInput.placeholder = `例如：github@${defaultDomain}`;
   emailInput.value = existing?.email || '';
-
-  const genBtn = el('button', 'acc-btn', '生成');
-  genBtn.type = 'button';
-  genBtn.title = `按服务名生成 *@${defaultDomain}`;
-  emailRow.append(emailInput, genBtn);
-  emailFieldWrap.append(emailRow);
+  const emailFieldWrap = createField('登录邮箱', emailInput);
 
   const usernameInput = document.createElement('input');
   usernameInput.type = 'text';
@@ -224,9 +216,6 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
   const identityRow = el('div', 'acc-form-row');
   identityRow.append(createField('用户名（可选）', usernameInput), createField('原生邮箱（可选）', nativeEmailInput));
 
-  const twoFactorSelect = document.createElement('select');
-  twoFactorSelect.append(buildSelectOptions(TWO_FACTOR_OPTIONS, existing?.twoFactor || 'none'));
-
   const dateFieldWrap = el('div', 'acc-field');
   dateFieldWrap.append(el('span', '', '密码更新日期'));
   const dateRow = el('div', 'acc-email-input-row');
@@ -240,9 +229,6 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
   dateRow.append(dateInput, todayBtn);
   dateFieldWrap.append(dateRow);
 
-  const securityRow = el('div', 'acc-form-row');
-  securityRow.append(createField('两步验证', twoFactorSelect), dateFieldWrap);
-
   const alertBox = el('div', 'acc-alert-banner');
   alertBox.hidden = true;
 
@@ -250,7 +236,7 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
     topRow,
     emailFieldWrap,
     identityRow,
-    securityRow,
+    dateFieldWrap,
     alertBox,
   );
 
@@ -295,11 +281,6 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
   modal.append(head, form);
   backdrop.append(modal);
 
-  genBtn.addEventListener('click', () => {
-    emailInput.value = generateDomainEmail(serviceInput.value, existing?.site || '', defaultDomain);
-    emailInput.focus();
-  });
-
   todayBtn.addEventListener('click', () => {
     dateInput.value = todayIsoDate();
   });
@@ -333,7 +314,7 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
       nativeEmail: nativeEmailInput.value.trim(),
       emailType: isDomainEmail ? 'domain' : (existing?.emailType === 'relay' ? 'relay' : 'native'),
       auth: existing?.auth || 'password',
-      twoFactor: twoFactorSelect.value,
+      twoFactor: existing?.twoFactor || 'none',
       status: passwordUpdatedAt ? 'done' : (existing?.status === 'closed' ? 'closed' : 'todo'),
       passwordUpdatedAt,
       note: existing?.note || '',

@@ -6,11 +6,11 @@ import { clearSession, readSession } from '/shared/session.js?v=1';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
 import {
-  SORT_OPTIONS, TWO_FACTOR_MAP, UNGROUPED_VALUE, UPDATE_FILTER_OPTIONS,
+  SORT_OPTIONS, UNGROUPED_VALUE, UPDATE_FILTER_OPTIONS,
   computeStats, createEmptyRegistry, filterItems, getGroupNames, normalizeRegistry,
   serializeRegistry, sortItems,
 } from './model.js?v=5';
-import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=6';
+import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=7';
 
 const ROUTE_SLUG = 'accounts';
 const REGISTRY_PATH = 'accounts/registry.json';
@@ -295,12 +295,6 @@ async function copyEmail(email, button) {
   }
 }
 
-function formatTwoFactorShort(value) {
-  if (!value || value === 'none') return '未开';
-  if (value === 'totp') return 'TOTP';
-  return TWO_FACTOR_MAP.get(value) || value;
-}
-
 function renderItemRow(item, { showGroup = true } = {}) {
   const row = el('article', 'acc-row');
 
@@ -338,10 +332,6 @@ function renderItemRow(item, { showGroup = true } = {}) {
     emailCell.append(el('div', 'acc-native-line', `原生：${item.nativeEmail}`));
   }
 
-  const twoFaCell = el('div', 'acc-cell-2fa');
-  const twoFaText = formatTwoFactorShort(item.twoFactor);
-  twoFaCell.append(el('span', item.twoFactor && item.twoFactor !== 'none' ? 'acc-2fa-text' : 'acc-placeholder', twoFaText));
-
   const statusCell = el('div', 'acc-cell-status');
   if (item.passwordUpdatedAt) {
     statusCell.append(el('span', 'acc-badge status-done acc-date-badge', item.passwordUpdatedAt));
@@ -358,7 +348,7 @@ function renderItemRow(item, { showGroup = true } = {}) {
   editBtn.addEventListener('click', () => launchItemModal(item));
   opsCell.append(editBtn);
 
-  row.append(serviceCell, usernameCell, emailCell, twoFaCell, statusCell, opsCell);
+  row.append(serviceCell, usernameCell, emailCell, statusCell, opsCell);
   return row;
 }
 
@@ -512,7 +502,6 @@ function renderApp() {
     el('span', '', '服务'),
     el('span', '', '用户名'),
     el('span', '', '登录邮箱'),
-    el('span', '', '2FA'),
     el('span', 'acc-col-right', '更新日期'),
     el('span', '', ''),
   );

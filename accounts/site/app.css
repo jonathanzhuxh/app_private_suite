@@ -335,7 +335,7 @@ body {
 
 .acc-table-head {
   display: grid;
-  grid-template-columns: minmax(130px, 0.95fr) minmax(110px, 0.85fr) minmax(240px, 1.8fr) 76px 104px 44px;
+  grid-template-columns: minmax(140px, 1fr) minmax(120px, 0.9fr) minmax(240px, 1.9fr) 104px 44px;
   align-items: center;
   gap: 6px 14px;
   padding: 9px 12px 9px 18px;
@@ -352,8 +352,8 @@ body {
 
 .acc-row {
   display: grid;
-  grid-template-columns: minmax(130px, 0.95fr) minmax(110px, 0.85fr) minmax(240px, 1.8fr) 76px 104px 44px;
-  grid-template-areas: 'service username email twofa status ops';
+  grid-template-columns: minmax(140px, 1fr) minmax(120px, 0.9fr) minmax(240px, 1.9fr) 104px 44px;
+  grid-template-areas: 'service username email status ops';
   align-items: center;
   gap: 6px 14px;
   padding: 10px 12px 10px 18px;
@@ -452,17 +452,6 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.acc-cell-2fa {
-  grid-area: twofa;
-  font-size: 13px;
-  color: var(--body);
-  white-space: nowrap;
-}
-
-.acc-2fa-text {
-  color: var(--body);
 }
 
 /* Quiet borderless icon buttons with full 44x44 touch target */
@@ -774,25 +763,19 @@ body {
     grid-template-areas:
       'service status ops'
       'email email ops'
-      'username twofa ops';
+      'username username ops';
     gap: 2px 8px;
     padding: 12px 6px 12px 14px;
     align-items: center;
   }
 
-  .acc-cell-username,
-  .acc-cell-2fa {
+  .acc-cell-username {
     font-size: 12px;
     color: var(--subtle);
   }
 
-  .acc-username-text,
-  .acc-2fa-text {
+  .acc-username-text {
     color: var(--subtle);
-  }
-
-  .acc-cell-2fa {
-    text-align: right;
   }
 
   .acc-cell-status {
