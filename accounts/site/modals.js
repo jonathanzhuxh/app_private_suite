@@ -1,7 +1,7 @@
 import {
   AUTH_OPTIONS, EMAIL_TYPE_OPTIONS, STATUS_OPTIONS, TIER_OPTIONS, TWO_FACTOR_OPTIONS,
   createItemId, generateDomainEmail, isValidDomainInput, normalizeDomain,
-} from './model.js?v=1';
+} from './model.js?v=2';
 
 let modalController = null;
 

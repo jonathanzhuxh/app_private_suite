@@ -6,10 +6,10 @@ import { clearSession, readSession } from '/shared/session.js?v=1';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
 import {
-  AUTH_MAP, EMAIL_TYPE_MAP, STATUS_MAP, STATUS_OPTIONS, TIER_OPTIONS, TWO_FACTOR_MAP,
+  AUTH_MAP, EMAIL_TYPE_MAP, SORT_OPTIONS, STATUS_MAP, STATUS_OPTIONS, TIER_OPTIONS, TWO_FACTOR_MAP,
   computeStats, createEmptyRegistry, filterItems, formatSiteLabel, normalizeRegistry,
-  safeSiteHref, serializeRegistry,
-} from './model.js?v=1';
+  safeSiteHref, serializeRegistry, sortItems,
+} from './model.js?v=2';
 import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=2';
 
 const ROUTE_SLUG = 'accounts';
@@ -40,6 +40,7 @@ let statusAction = null;
 let filterQuery = '';
 let filterTier = 'all';
 let filterStatus = 'all';
+let sortBy = 'status';
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
@@ -375,11 +376,14 @@ function renderItemRow(item) {
 }
 
 function renderListContent(listHost, countEl) {
-  const filtered = filterItems(registry.items, {
-    query: filterQuery,
-    tier: filterTier,
-    status: filterStatus,
-  });
+  const filtered = sortItems(
+    filterItems(registry.items, {
+      query: filterQuery,
+      tier: filterTier,
+      status: filterStatus,
+    }),
+    sortBy,
+  );
   if (countEl) {
     countEl.textContent = filtered.length === registry.items.length
       ? `共 ${registry.items.length} 条`
@@ -484,7 +488,11 @@ function renderApp() {
   statusSelect.setAttribute('aria-label', '按迁移状态筛选');
   statusSelect.append(buildSelectOptions(STATUS_OPTIONS, filterStatus, '全部状态'));
 
-  filters.append(searchInput, tierSelect, statusSelect);
+  const sortSelect = document.createElement('select');
+  sortSelect.setAttribute('aria-label', '排序方式');
+  sortSelect.append(buildSelectOptions(SORT_OPTIONS, sortBy));
+
+  filters.append(searchInput, tierSelect, statusSelect, sortSelect);
   frag.append(filters);
 
   const listCard = el('section', 'acc-list-card');
@@ -518,6 +526,10 @@ function renderApp() {
   });
   statusSelect.addEventListener('change', (e) => {
     filterStatus = e.target.value;
+    renderListContent(listHost, countEl);
+  });
+  sortSelect.addEventListener('change', (e) => {
+    sortBy = e.target.value;
     renderListContent(listHost, countEl);
   });
 }

@@ -43,6 +43,19 @@ export const AUTH_MAP = new Map(AUTH_OPTIONS.map((o) => [o.value, o.label]));
 export const TWO_FACTOR_MAP = new Map(TWO_FACTOR_OPTIONS.map((o) => [o.value, o.label]));
 export const STATUS_MAP = new Map(STATUS_OPTIONS.map((o) => [o.value, o.label]));
 
+export const SORT_OPTIONS = Object.freeze([
+  { value: 'status', label: '按状态' },
+  { value: 'name-asc', label: '名称 A–Z' },
+  { value: 'name-desc', label: '名称 Z–A' },
+]);
+
+const STATUS_RANK = new Map([
+  ['todo', 0],
+  ['email-done', 1],
+  ['done', 2],
+  ['closed', 3],
+]);
+
 const COMMON_SUBDOMAINS = new Set([
   'www', 'dash', 'account', 'accounts', 'app', 'login', 'auth', 'my',
   'console', 'portal', 'id', 'cloud', 'mail', 'store', 'support', 'signin', 'sso',
@@ -226,3 +239,18 @@ export function filterItems(items, { query = '', tier = 'all', status = 'all' } 
     return true;
   });
 }
+
+export function sortItems(items, sortBy = 'status') {
+  const copy = [...items];
+  const compareName = (a, b) => a.service.localeCompare(b.service, 'zh-Hans-CN', { sensitivity: 'base' });
+  copy.sort((a, b) => {
+    if (sortBy === 'name-asc') return compareName(a, b);
+    if (sortBy === 'name-desc') return compareName(b, a);
+    const rankA = STATUS_RANK.has(a.status) ? STATUS_RANK.get(a.status) : 99;
+    const rankB = STATUS_RANK.has(b.status) ? STATUS_RANK.get(b.status) : 99;
+    if (rankA !== rankB) return rankA - rankB;
+    return compareName(a, b);
+  });
+  return copy;
+}
+
