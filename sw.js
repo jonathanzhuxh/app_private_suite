@@ -3,7 +3,7 @@
 importScripts('/shared/sw-core.js?v=1');
 
 self.initShellServiceWorker({
-  cacheName: 'private-suite-shell-v11',
+  cacheName: 'private-suite-shell-v12',
   cachePrefix: 'private-suite-shell-',
   allowPrefixes: ['/'],
   denyFamilyPrefix: false,
@@ -34,9 +34,9 @@ self.initShellServiceWorker({
     './shared/gemini-config.js?v=1',
     './accounts/',
     './accounts/index.html',
-    './accounts/site/app.css?v=5',
-    './accounts/site/app.js?v=5',
-    './accounts/site/model.js?v=4',
-    './accounts/site/modals.js?v=4',
+    './accounts/site/app.css?v=6',
+    './accounts/site/app.js?v=6',
+    './accounts/site/model.js?v=5',
+    './accounts/site/modals.js?v=5',
   ],
 });

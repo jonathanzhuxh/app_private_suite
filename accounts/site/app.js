@@ -6,11 +6,11 @@ import { clearSession, readSession } from '/shared/session.js?v=1';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
 import {
-  AUTH_MAP, SORT_OPTIONS, TWO_FACTOR_MAP, UNGROUPED_VALUE, UPDATE_FILTER_OPTIONS,
+  SORT_OPTIONS, TWO_FACTOR_MAP, UNGROUPED_VALUE, UPDATE_FILTER_OPTIONS,
   computeStats, createEmptyRegistry, filterItems, getGroupNames, normalizeRegistry,
   serializeRegistry, sortItems,
-} from './model.js?v=4';
-import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=4';
+} from './model.js?v=5';
+import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=5';
 
 const ROUTE_SLUG = 'accounts';
 const REGISTRY_PATH = 'accounts/registry.json';
@@ -295,22 +295,29 @@ async function copyEmail(email, button) {
   }
 }
 
-function formatMetaSummary(item, showGroup = true) {
-  const parts = [];
-  if (showGroup && item.group) parts.push(item.group);
-  parts.push(AUTH_MAP.get(item.auth) || item.auth || '密码');
-  const twoFaLabel = item.twoFactor === 'none'
-    ? '未开 2FA'
-    : `2FA ${TWO_FACTOR_MAP.get(item.twoFactor) || item.twoFactor}`;
-  parts.push(twoFaLabel);
-  return parts.join(' · ');
+function formatTwoFactorShort(value) {
+  if (!value || value === 'none') return '未开';
+  if (value === 'totp') return 'TOTP';
+  return TWO_FACTOR_MAP.get(value) || value;
 }
 
 function renderItemRow(item, { showGroup = true } = {}) {
   const row = el('article', 'acc-row');
 
   const serviceCell = el('div', 'acc-cell-service');
-  serviceCell.append(el('span', 'acc-service-name', item.service));
+  const serviceTop = el('div', 'acc-service-top');
+  serviceTop.append(el('span', 'acc-service-name', item.service));
+  if (showGroup && item.group) {
+    serviceTop.append(el('span', 'acc-group-tag', item.group));
+  }
+  serviceCell.append(serviceTop);
+
+  const usernameCell = el('div', 'acc-cell-username');
+  if (item.username) {
+    usernameCell.append(el('span', 'acc-username-text', item.username));
+  } else {
+    usernameCell.append(el('span', 'acc-placeholder', '—'));
+  }
 
   const emailCell = el('div', 'acc-cell-email');
   const emailLine = el('div', 'acc-email-line');
@@ -326,7 +333,14 @@ function renderItemRow(item, { showGroup = true } = {}) {
   } else {
     emailLine.append(el('span', 'acc-email-empty', '未填写邮箱'));
   }
-  emailCell.append(emailLine, el('div', 'acc-meta-line', formatMetaSummary(item, showGroup)));
+  emailCell.append(emailLine);
+  if (item.nativeEmail) {
+    emailCell.append(el('div', 'acc-native-line', `原生：${item.nativeEmail}`));
+  }
+
+  const twoFaCell = el('div', 'acc-cell-2fa');
+  const twoFaText = formatTwoFactorShort(item.twoFactor);
+  twoFaCell.append(el('span', item.twoFactor && item.twoFactor !== 'none' ? 'acc-2fa-text' : 'acc-placeholder', twoFaText));
 
   const statusCell = el('div', 'acc-cell-status');
   if (item.passwordUpdatedAt) {
@@ -344,7 +358,7 @@ function renderItemRow(item, { showGroup = true } = {}) {
   editBtn.addEventListener('click', () => launchItemModal(item));
   opsCell.append(editBtn);
 
-  row.append(serviceCell, emailCell, statusCell, opsCell);
+  row.append(serviceCell, usernameCell, emailCell, twoFaCell, statusCell, opsCell);
   return row;
 }
 
@@ -468,7 +482,7 @@ function renderApp() {
 
   const searchInput = document.createElement('input');
   searchInput.type = 'search';
-  searchInput.placeholder = '搜索服务、邮箱或分组…';
+  searchInput.placeholder = '搜索服务、用户名、邮箱或分组…';
   searchInput.setAttribute('aria-label', '搜索账号台账');
   searchInput.value = filterQuery;
 
@@ -492,8 +506,18 @@ function renderApp() {
   frag.append(filters);
 
   const listCard = el('section', 'acc-list-card');
+  const tableHead = el('div', 'acc-table-head');
+  tableHead.setAttribute('aria-hidden', 'true');
+  tableHead.append(
+    el('span', '', '服务'),
+    el('span', '', '用户名'),
+    el('span', '', '登录邮箱'),
+    el('span', '', '2FA'),
+    el('span', 'acc-col-right', '更新日期'),
+    el('span', '', ''),
+  );
   const listHost = el('div', 'acc-list');
-  listCard.append(listHost);
+  listCard.append(tableHead, listHost);
   frag.append(listCard);
 
   const footer = el('footer', 'acc-footer');

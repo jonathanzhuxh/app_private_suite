@@ -83,7 +83,7 @@ body {
 
 /* Centered editorial container: easier to scan across desktop, tablet, and mobile */
 .accounts-main {
-  max-width: 920px;
+  max-width: 1020px;
   margin: 0 auto;
   padding: 20px 24px calc(56px + env(safe-area-inset-bottom, 0px));
 }
@@ -117,7 +117,6 @@ body {
 
 .acc-stat-item strong {
   color: var(--heading);
-  font-family: var(--font-mono);
   font-weight: 600;
 }
 
@@ -134,7 +133,7 @@ body {
   border-radius: 9999px;
   background: var(--surface);
   color: var(--muted);
-  font: 500 12.5px/1.4 var(--font-mono);
+  font: 500 12.5px/1.4 var(--font-sans);
   cursor: pointer;
   transition: border-color 0.15s ease-out, color 0.15s ease-out;
 }
@@ -334,13 +333,30 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.acc-row {
+.acc-table-head {
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) minmax(240px, 1.75fr) 108px 44px;
-  grid-template-areas: 'service email status ops';
+  grid-template-columns: minmax(130px, 0.95fr) minmax(110px, 0.85fr) minmax(240px, 1.8fr) 76px 104px 44px;
   align-items: center;
   gap: 6px 14px;
-  padding: 12px 12px 12px 18px;
+  padding: 9px 12px 9px 18px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.acc-col-right {
+  text-align: right;
+}
+
+.acc-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.95fr) minmax(110px, 0.85fr) minmax(240px, 1.8fr) 76px 104px 44px;
+  grid-template-areas: 'service username email twofa status ops';
+  align-items: center;
+  gap: 6px 14px;
+  padding: 10px 12px 10px 18px;
   border-bottom: 1px solid var(--hairline);
   transition: background-color 0.12s ease-out;
 }
@@ -351,10 +367,6 @@ body {
 
 .acc-row:last-child {
   border-bottom: 0;
-}
-
-.acc-row.is-closed {
-  opacity: 0.55;
 }
 
 .acc-cell-service {
@@ -378,32 +390,33 @@ body {
   white-space: nowrap;
 }
 
-.acc-tier-flag {
+.acc-group-tag {
   flex-shrink: 0;
   padding: 0 5px;
   border-radius: 4px;
-  background: var(--warning-soft);
-  color: var(--warning);
+  background: var(--surface-muted);
+  color: var(--muted);
   font-size: 11px;
   font-weight: 600;
   line-height: 1.5;
 }
 
-.acc-site-link {
-  display: block;
-  margin-top: 1px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--muted);
-  text-decoration: none;
+.acc-cell-username {
+  grid-area: username;
+  min-width: 0;
+  font-size: 13.5px;
+  color: var(--body);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-a.acc-site-link:hover {
-  color: var(--accent);
-  text-decoration: underline;
+.acc-username-text {
+  color: var(--body);
+}
+
+.acc-placeholder {
+  color: var(--subtle);
 }
 
 .acc-cell-email {
@@ -419,8 +432,8 @@ a.acc-site-link:hover {
 }
 
 .acc-email-text {
-  font-family: var(--font-mono);
-  font-size: 13px;
+  font-family: var(--font-sans);
+  font-size: 14px;
   color: var(--heading);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -428,17 +441,28 @@ a.acc-site-link:hover {
 }
 
 .acc-email-empty {
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--subtle);
 }
 
-.acc-meta-line {
+.acc-native-line {
   margin-top: 1px;
   font-size: 12px;
   color: var(--subtle);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.acc-cell-2fa {
+  grid-area: twofa;
+  font-size: 13px;
+  color: var(--body);
+  white-space: nowrap;
+}
+
+.acc-2fa-text {
+  color: var(--body);
 }
 
 /* Quiet borderless icon buttons with full 44x44 touch target */
@@ -661,7 +685,7 @@ a.acc-site-link:hover {
 .acc-email-input-row input {
   flex: 1;
   min-width: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
 }
 
 .acc-field-hint {
@@ -735,24 +759,40 @@ a.acc-site-link:hover {
   outline-offset: 2px;
 }
 
-/* Tablet & Mobile: tight 2-row rhythm */
-@media (max-width: 780px) {
+/* Tablet & Mobile: compact 3-line card rhythm */
+@media (max-width: 820px) {
   .accounts-main {
     padding: 14px 14px calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .acc-table-head {
+    display: none;
   }
 
   .acc-row {
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
       'service status ops'
-      'email email ops';
-    gap: 2px 6px;
+      'email email ops'
+      'username twofa ops';
+    gap: 2px 8px;
     padding: 12px 6px 12px 14px;
     align-items: center;
   }
 
-  .acc-site-link {
-    display: none;
+  .acc-cell-username,
+  .acc-cell-2fa {
+    font-size: 12px;
+    color: var(--subtle);
+  }
+
+  .acc-username-text,
+  .acc-2fa-text {
+    color: var(--subtle);
+  }
+
+  .acc-cell-2fa {
+    text-align: right;
   }
 
   .acc-cell-status {

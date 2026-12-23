@@ -1,7 +1,7 @@
 import {
-  AUTH_OPTIONS, TWO_FACTOR_OPTIONS,
+  SUGGESTED_GROUPS, TWO_FACTOR_OPTIONS,
   createItemId, generateDomainEmail, isValidDomainInput, normalizeDomain, todayIsoDate,
-} from './model.js?v=4';
+} from './model.js?v=5';
 
 let modalController = null;
 
@@ -169,14 +169,15 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
 
   const groupInput = document.createElement('input');
   groupInput.type = 'text';
-  groupInput.placeholder = '可选，例如：核心 / 社交 / 工具';
+  groupInput.placeholder = 'A / B / C / D / E 或自定义';
   groupInput.value = existing?.group || '';
   const groupListId = 'acc-group-datalist';
   groupInput.setAttribute('list', groupListId);
 
   const datalist = document.createElement('datalist');
   datalist.id = groupListId;
-  for (const name of existingGroups) {
+  const mergedGroups = [...new Set([...SUGGESTED_GROUPS, ...existingGroups])];
+  for (const name of mergedGroups) {
     const opt = document.createElement('option');
     opt.value = name;
     datalist.append(opt);
@@ -188,7 +189,7 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
   topRow.append(createField('服务名称', serviceInput), groupField);
 
   const emailFieldWrap = el('div', 'acc-field');
-  emailFieldWrap.append(el('span', '', '账号邮箱'));
+  emailFieldWrap.append(el('span', '', '登录邮箱'));
   const emailRow = el('div', 'acc-email-input-row');
   const emailInput = document.createElement('input');
   emailInput.type = 'email';
@@ -202,14 +203,23 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
   emailRow.append(emailInput, genBtn);
   emailFieldWrap.append(emailRow);
 
-  const authSelect = document.createElement('select');
-  authSelect.append(buildSelectOptions(AUTH_OPTIONS, existing?.auth || 'password'));
+  const usernameInput = document.createElement('input');
+  usernameInput.type = 'text';
+  usernameInput.autocomplete = 'off';
+  usernameInput.placeholder = '可选，例如 handle / ID';
+  usernameInput.value = existing?.username || '';
+
+  const nativeEmailInput = document.createElement('input');
+  nativeEmailInput.type = 'email';
+  nativeEmailInput.autocomplete = 'off';
+  nativeEmailInput.placeholder = '可选，如 @icloud.com';
+  nativeEmailInput.value = existing?.nativeEmail || '';
+
+  const identityRow = el('div', 'acc-form-row');
+  identityRow.append(createField('用户名（可选）', usernameInput), createField('原生邮箱（可选）', nativeEmailInput));
 
   const twoFactorSelect = document.createElement('select');
   twoFactorSelect.append(buildSelectOptions(TWO_FACTOR_OPTIONS, existing?.twoFactor || 'none'));
-
-  const authRow = el('div', 'acc-form-row');
-  authRow.append(createField('登录方式', authSelect), createField('两步验证', twoFactorSelect));
 
   const dateFieldWrap = el('div', 'acc-field');
   dateFieldWrap.append(el('span', '', '密码更新日期'));
@@ -224,14 +234,17 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
   dateRow.append(dateInput, todayBtn);
   dateFieldWrap.append(dateRow);
 
+  const securityRow = el('div', 'acc-form-row');
+  securityRow.append(createField('两步验证', twoFactorSelect), dateFieldWrap);
+
   const alertBox = el('div', 'acc-alert-banner');
   alertBox.hidden = true;
 
   form.append(
     topRow,
     emailFieldWrap,
-    authRow,
-    dateFieldWrap,
+    identityRow,
+    securityRow,
     alertBox,
   );
 
@@ -309,9 +322,11 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
       site: existing?.site || '',
       tier: existing?.tier || 'general',
       group: groupInput.value.trim(),
+      username: usernameInput.value.trim(),
       email,
+      nativeEmail: nativeEmailInput.value.trim(),
       emailType: isDomainEmail ? 'domain' : (existing?.emailType === 'relay' ? 'relay' : 'native'),
-      auth: authSelect.value,
+      auth: existing?.auth || 'password',
       twoFactor: twoFactorSelect.value,
       status: passwordUpdatedAt ? 'done' : (existing?.status === 'closed' ? 'closed' : 'todo'),
       passwordUpdatedAt,

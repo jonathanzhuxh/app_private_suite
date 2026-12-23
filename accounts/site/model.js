@@ -151,6 +151,8 @@ export function todayIsoDate() {
   return `${y}-${m}-${day}`;
 }
 
+export const SUGGESTED_GROUPS = Object.freeze(['A', 'B', 'C', 'D', 'E']);
+
 export function normalizeItem(raw, index = 0) {
   const src = raw && typeof raw === 'object' ? raw : {};
   const service = String(src.service ?? '').trim();
@@ -162,7 +164,9 @@ export function normalizeItem(raw, index = 0) {
     site,
     tier: pickEnum(TIER_MAP, src.tier, 'general'),
     group: String(src.group ?? '').trim(),
+    username: String(src.username ?? '').trim(),
     email: String(src.email ?? '').trim(),
+    nativeEmail: String(src.nativeEmail ?? '').trim(),
     emailType: pickEnum(EMAIL_TYPE_MAP, src.emailType, 'native'),
     auth: pickEnum(AUTH_MAP, src.auth, 'password'),
     twoFactor: pickEnum(TWO_FACTOR_MAP, src.twoFactor, 'none'),
@@ -194,9 +198,11 @@ export function serializeRegistry(data) {
       site: item.site || '',
       tier: item.tier || 'general',
       group: String(item.group ?? '').trim(),
+      username: String(item.username ?? '').trim(),
       email: item.email,
+      nativeEmail: String(item.nativeEmail ?? '').trim(),
       emailType: item.emailType || 'native',
-      auth: item.auth,
+      auth: item.auth || 'password',
       twoFactor: item.twoFactor,
       status: item.status || (item.passwordUpdatedAt ? 'done' : 'todo'),
       passwordUpdatedAt: normalizeDate(item.passwordUpdatedAt),
@@ -255,7 +261,7 @@ export function filterItems(items, { query = '', updatedFilter = 'all', groupFil
     if (groupFilter === UNGROUPED_VALUE && item.group) return false;
     if (groupFilter !== 'all' && groupFilter !== UNGROUPED_VALUE && item.group !== groupFilter) return false;
     if (q) {
-      const hay = `${item.service} ${item.email} ${item.group}`.toLowerCase();
+      const hay = `${item.service} ${item.username} ${item.email} ${item.nativeEmail} ${item.group}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
