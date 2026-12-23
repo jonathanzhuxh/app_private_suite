@@ -22,14 +22,6 @@ export const AUTH_OPTIONS = Object.freeze([
   { value: 'other', label: '其他' },
 ]);
 
-export const TWO_FACTOR_OPTIONS = Object.freeze([
-  { value: 'none', label: '未开启' },
-  { value: 'totp', label: 'TOTP 验证器' },
-  { value: 'passkey', label: '通行密钥' },
-  { value: 'sms', label: '短信验证码' },
-  { value: 'hardware', label: '硬件密钥' },
-]);
-
 export const STATUS_OPTIONS = Object.freeze([
   { value: 'todo', label: '待迁移' },
   { value: 'email-done', label: '邮箱已迁' },
@@ -40,7 +32,6 @@ export const STATUS_OPTIONS = Object.freeze([
 export const TIER_MAP = new Map(TIER_OPTIONS.map((o) => [o.value, o.label]));
 export const EMAIL_TYPE_MAP = new Map(EMAIL_TYPE_OPTIONS.map((o) => [o.value, o.label]));
 export const AUTH_MAP = new Map(AUTH_OPTIONS.map((o) => [o.value, o.label]));
-export const TWO_FACTOR_MAP = new Map(TWO_FACTOR_OPTIONS.map((o) => [o.value, o.label]));
 export const STATUS_MAP = new Map(STATUS_OPTIONS.map((o) => [o.value, o.label]));
 
 export const SORT_OPTIONS = Object.freeze([
@@ -169,7 +160,6 @@ export function normalizeItem(raw, index = 0) {
     nativeEmail: String(src.nativeEmail ?? '').trim(),
     emailType: pickEnum(EMAIL_TYPE_MAP, src.emailType, 'native'),
     auth: pickEnum(AUTH_MAP, src.auth, 'password'),
-    twoFactor: pickEnum(TWO_FACTOR_MAP, src.twoFactor, 'none'),
     status: pickEnum(STATUS_MAP, src.status, 'todo'),
     passwordUpdatedAt: normalizeDate(src.passwordUpdatedAt),
     note: String(src.note ?? '').trim(),
@@ -203,7 +193,6 @@ export function serializeRegistry(data) {
       nativeEmail: String(item.nativeEmail ?? '').trim(),
       emailType: item.emailType || 'native',
       auth: item.auth || 'password',
-      twoFactor: item.twoFactor,
       status: item.status || (item.passwordUpdatedAt ? 'done' : 'todo'),
       passwordUpdatedAt: normalizeDate(item.passwordUpdatedAt),
       note: item.note || '',

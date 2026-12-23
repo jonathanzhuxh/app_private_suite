@@ -9,8 +9,8 @@ import {
   SORT_OPTIONS, UNGROUPED_VALUE, UPDATE_FILTER_OPTIONS,
   computeStats, createEmptyRegistry, filterItems, getGroupNames, normalizeRegistry,
   serializeRegistry, sortItems,
-} from './model.js?v=5';
-import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=7';
+} from './model.js?v=6';
+import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=8';
 
 const ROUTE_SLUG = 'accounts';
 const REGISTRY_PATH = 'accounts/registry.json';
@@ -218,7 +218,7 @@ async function saveRegistryToRemote(nextData, commitMessage, signal) {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-function makeSvgIcon(type) {
+function makeEditIcon() {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('width', '16');
@@ -229,70 +229,12 @@ function makeSvgIcon(type) {
   svg.setAttribute('stroke-linecap', 'round');
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
-
-  if (type === 'copy') {
-    const rect = document.createElementNS(SVG_NS, 'rect');
-    rect.setAttribute('x', '9');
-    rect.setAttribute('y', '9');
-    rect.setAttribute('width', '13');
-    rect.setAttribute('height', '13');
-    rect.setAttribute('rx', '2');
-    const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('d', 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1');
-    svg.append(rect, path);
-  } else if (type === 'check') {
-    const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('d', 'm5 12 5 5L20 7');
-    svg.append(path);
-  } else if (type === 'edit') {
-    const path1 = document.createElementNS(SVG_NS, 'path');
-    path1.setAttribute('d', 'M12 20h9');
-    const path2 = document.createElementNS(SVG_NS, 'path');
-    path2.setAttribute('d', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z');
-    svg.append(path1, path2);
-  }
+  const path1 = document.createElementNS(SVG_NS, 'path');
+  path1.setAttribute('d', 'M12 20h9');
+  const path2 = document.createElementNS(SVG_NS, 'path');
+  path2.setAttribute('d', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z');
+  svg.append(path1, path2);
   return svg;
-}
-
-async function copyEmail(email, button) {
-  if (!email) return;
-  let copied = false;
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(email);
-      copied = true;
-    }
-  } catch {
-    copied = false;
-  }
-  if (!copied) {
-    const ta = document.createElement('textarea');
-    ta.value = email;
-    ta.setAttribute('readonly', '');
-    ta.className = 'acc-sr-copy';
-    document.body.append(ta);
-    ta.select();
-    try {
-      copied = document.execCommand('copy');
-    } catch {
-      copied = false;
-    }
-    ta.remove();
-  }
-  if (copied && button) {
-    button.dataset.copied = 'true';
-    button.setAttribute('aria-label', '已复制邮箱');
-    button.title = '已复制';
-    button.replaceChildren(makeSvgIcon('check'));
-    setTimeout(() => {
-      if (button.isConnected) {
-        delete button.dataset.copied;
-        button.setAttribute('aria-label', `复制邮箱 ${email}`);
-        button.title = '复制邮箱';
-        button.replaceChildren(makeSvgIcon('copy'));
-      }
-    }, 1500);
-  }
 }
 
 function renderItemRow(item, { showGroup = true } = {}) {
@@ -314,20 +256,11 @@ function renderItemRow(item, { showGroup = true } = {}) {
   }
 
   const emailCell = el('div', 'acc-cell-email');
-  const emailLine = el('div', 'acc-email-line');
   if (item.email) {
-    emailLine.append(el('span', 'acc-email-text', item.email));
-    const copyBtn = el('button', 'acc-row-icon');
-    copyBtn.type = 'button';
-    copyBtn.title = '复制邮箱';
-    copyBtn.setAttribute('aria-label', `复制邮箱 ${item.email}`);
-    copyBtn.append(makeSvgIcon('copy'));
-    copyBtn.addEventListener('click', () => copyEmail(item.email, copyBtn));
-    emailLine.append(copyBtn);
+    emailCell.append(el('div', 'acc-email-text', item.email));
   } else {
-    emailLine.append(el('span', 'acc-email-empty', '未填写邮箱'));
+    emailCell.append(el('div', 'acc-email-empty', '未填写邮箱'));
   }
-  emailCell.append(emailLine);
   if (item.nativeEmail) {
     emailCell.append(el('div', 'acc-native-line', `原生：${item.nativeEmail}`));
   }
@@ -344,7 +277,7 @@ function renderItemRow(item, { showGroup = true } = {}) {
   editBtn.type = 'button';
   editBtn.title = `编辑 ${item.service}`;
   editBtn.setAttribute('aria-label', `编辑 ${item.service}`);
-  editBtn.append(makeSvgIcon('edit'));
+  editBtn.append(makeEditIcon());
   editBtn.addEventListener('click', () => launchItemModal(item));
   opsCell.append(editBtn);
 

@@ -1,7 +1,7 @@
 import {
   SUGGESTED_GROUPS,
   createItemId, isValidDomainInput, normalizeDomain, todayIsoDate,
-} from './model.js?v=5';
+} from './model.js?v=6';
 
 let modalController = null;
 
@@ -314,7 +314,6 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
       nativeEmail: nativeEmailInput.value.trim(),
       emailType: isDomainEmail ? 'domain' : (existing?.emailType === 'relay' ? 'relay' : 'native'),
       auth: existing?.auth || 'password',
-      twoFactor: existing?.twoFactor || 'none',
       status: passwordUpdatedAt ? 'done' : (existing?.status === 'closed' ? 'closed' : 'todo'),
       passwordUpdatedAt,
       note: existing?.note || '',

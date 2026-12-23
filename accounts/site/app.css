@@ -424,13 +424,6 @@ body {
   min-width: 0;
 }
 
-.acc-email-line {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-}
-
 .acc-email-text {
   font-family: var(--font-sans);
   font-size: 14px;
@@ -454,7 +447,7 @@ body {
   white-space: nowrap;
 }
 
-/* Quiet borderless icon buttons with full 44x44 touch target */
+/* Quiet borderless icon button with full 44x44 touch target */
 .acc-row-icon {
   flex-shrink: 0;
   display: inline-flex;
@@ -474,17 +467,6 @@ body {
 .acc-row-icon:hover {
   background: var(--surface-muted);
   color: var(--heading);
-}
-
-.acc-row-icon[data-copied='true'] {
-  color: var(--accent);
-}
-
-.acc-sr-copy {
-  position: fixed;
-  inset-block-start: -9999px;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .acc-cell-status {
