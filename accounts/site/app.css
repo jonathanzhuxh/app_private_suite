@@ -317,7 +317,7 @@ body {
 
 .acc-row {
   display: grid;
-  grid-template-columns: minmax(170px, 1.05fr) minmax(240px, 1.65fr) 78px 44px;
+  grid-template-columns: minmax(150px, 1fr) minmax(240px, 1.75fr) 108px 44px;
   grid-template-areas: 'service email status ops';
   align-items: center;
   gap: 6px 14px;
@@ -497,6 +497,12 @@ a.acc-site-link:hover {
 .acc-badge.status-closed {
   background: var(--surface-muted);
   color: var(--muted);
+}
+
+.acc-date-badge {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
 }
 
 /* Empty State */

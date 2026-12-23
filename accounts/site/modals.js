@@ -1,7 +1,7 @@
 import {
-  AUTH_OPTIONS, EMAIL_TYPE_OPTIONS, STATUS_OPTIONS, TIER_OPTIONS, TWO_FACTOR_OPTIONS,
-  createItemId, generateDomainEmail, isValidDomainInput, normalizeDomain,
-} from './model.js?v=2';
+  AUTH_OPTIONS, TWO_FACTOR_OPTIONS,
+  createItemId, generateDomainEmail, isValidDomainInput, normalizeDomain, todayIsoDate,
+} from './model.js?v=3';
 
 let modalController = null;
 
@@ -164,31 +164,8 @@ export function openItemModal({ existing = null, defaultDomain, getRegistryCount
   const serviceInput = document.createElement('input');
   serviceInput.type = 'text';
   serviceInput.required = true;
-  serviceInput.placeholder = '例如：GitHub、Cloudflare、Notion';
+  serviceInput.placeholder = '例如：GitHub、Cloudflare、Apple';
   serviceInput.value = existing?.service || '';
-
-  const siteInput = document.createElement('input');
-  siteInput.type = 'text';
-  siteInput.placeholder = '例如：github.com';
-  siteInput.value = existing?.site || '';
-
-  const row1 = el('div', 'acc-form-row');
-  row1.append(createField('服务名称', serviceInput), createField('站点域名', siteInput));
-
-  const tierSelect = document.createElement('select');
-  tierSelect.append(buildSelectOptions(TIER_OPTIONS, existing?.tier || 'general'));
-
-  const emailTypeSelect = document.createElement('select');
-  emailTypeSelect.append(buildSelectOptions(EMAIL_TYPE_OPTIONS, existing?.emailType || 'domain'));
-
-  const row2 = el('div', 'acc-form-row');
-  row2.append(createField('账号分级', tierSelect), createField('邮箱类型', emailTypeSelect));
-
-  const tier0Warn = el(
-    'div',
-    'acc-warn-banner',
-    '提示：根账号建议保留原生邮箱，避免因域名解析或邮件转发故障产生循环依赖。',
-  );
 
   const emailFieldWrap = el('div', 'acc-field');
   emailFieldWrap.append(el('span', '', '账号邮箱'));
@@ -199,13 +176,11 @@ export function openItemModal({ existing = null, defaultDomain, getRegistryCount
   emailInput.placeholder = `例如：github@${defaultDomain}`;
   emailInput.value = existing?.email || '';
 
-  const genBtn = el('button', 'acc-btn', '一键生成');
+  const genBtn = el('button', 'acc-btn', '生成');
   genBtn.type = 'button';
-  genBtn.title = `按服务名或域名生成 *@${defaultDomain}`;
+  genBtn.title = `按服务名生成 *@${defaultDomain}`;
   emailRow.append(emailInput, genBtn);
   emailFieldWrap.append(emailRow);
-  const emailHint = el('p', 'acc-field-hint', `私有域名默认格式：<slug>@${defaultDomain}`);
-  emailFieldWrap.append(emailHint);
 
   const authSelect = document.createElement('select');
   authSelect.append(buildSelectOptions(AUTH_OPTIONS, existing?.auth || 'password'));
@@ -213,28 +188,30 @@ export function openItemModal({ existing = null, defaultDomain, getRegistryCount
   const twoFactorSelect = document.createElement('select');
   twoFactorSelect.append(buildSelectOptions(TWO_FACTOR_OPTIONS, existing?.twoFactor || 'none'));
 
-  const row3 = el('div', 'acc-form-row');
-  row3.append(createField('登录方式', authSelect), createField('两步验证 (2FA)', twoFactorSelect));
+  const authRow = el('div', 'acc-form-row');
+  authRow.append(createField('登录方式', authSelect), createField('两步验证', twoFactorSelect));
 
-  const statusSelect = document.createElement('select');
-  statusSelect.append(buildSelectOptions(STATUS_OPTIONS, existing?.status || 'todo'));
+  const dateFieldWrap = el('div', 'acc-field');
+  dateFieldWrap.append(el('span', '', '密码更新日期'));
+  const dateRow = el('div', 'acc-email-input-row');
+  const dateInput = document.createElement('input');
+  dateInput.type = 'date';
+  dateInput.value = existing?.passwordUpdatedAt || '';
 
-  const noteInput = document.createElement('textarea');
-  noteInput.rows = 2;
-  noteInput.placeholder = '记录迁移要点、绑定方式或恢复备注（切勿填写密码）';
-  noteInput.value = existing?.note || '';
+  const todayBtn = el('button', 'acc-btn', '今天');
+  todayBtn.type = 'button';
+  todayBtn.title = '填入今天的日期';
+  dateRow.append(dateInput, todayBtn);
+  dateFieldWrap.append(dateRow);
 
   const alertBox = el('div', 'acc-alert-banner');
   alertBox.hidden = true;
 
   form.append(
-    row1,
-    row2,
-    tier0Warn,
+    createField('服务名称', serviceInput),
     emailFieldWrap,
-    row3,
-    createField('迁移状态', statusSelect),
-    createField('备注（勿填密码）', noteInput),
+    authRow,
+    dateFieldWrap,
     alertBox,
   );
 
@@ -279,21 +256,13 @@ export function openItemModal({ existing = null, defaultDomain, getRegistryCount
   modal.append(head, form);
   backdrop.append(modal);
 
-  function syncDynamicHints() {
-    const isDomain = emailTypeSelect.value === 'domain';
-    const isTier0 = tierSelect.value === 'tier0';
-    genBtn.hidden = !isDomain;
-    emailHint.hidden = !isDomain;
-    tier0Warn.hidden = !(isTier0 && isDomain);
-  }
-
-  syncDynamicHints();
-  tierSelect.addEventListener('change', syncDynamicHints);
-  emailTypeSelect.addEventListener('change', syncDynamicHints);
-
   genBtn.addEventListener('click', () => {
-    emailInput.value = generateDomainEmail(serviceInput.value, siteInput.value, defaultDomain);
+    emailInput.value = generateDomainEmail(serviceInput.value, existing?.site || '', defaultDomain);
     emailInput.focus();
+  });
+
+  todayBtn.addEventListener('click', () => {
+    dateInput.value = todayIsoDate();
   });
 
   form.addEventListener('submit', async (e) => {
@@ -309,27 +278,35 @@ export function openItemModal({ existing = null, defaultDomain, getRegistryCount
       return;
     }
 
+    const email = emailInput.value.trim();
+    const passwordUpdatedAt = dateInput.value.trim();
+    const isDomainEmail = email.toLowerCase().endsWith(`@${normalizeDomain(defaultDomain)}`);
+
+    // Preserve legacy fields on existing items without cluttering the form
     const nextItem = {
-      id: existing?.id || createItemId(service, siteInput.value.trim()),
+      id: existing?.id || createItemId(service, ''),
       service,
-      site: siteInput.value.trim(),
-      tier: tierSelect.value,
-      email: emailInput.value.trim(),
-      emailType: emailTypeSelect.value,
+      site: existing?.site || '',
+      tier: existing?.tier || 'general',
+      email,
+      emailType: isDomainEmail ? 'domain' : (existing?.emailType === 'relay' ? 'relay' : 'native'),
       auth: authSelect.value,
       twoFactor: twoFactorSelect.value,
-      status: statusSelect.value,
-      note: noteInput.value.trim(),
+      status: passwordUpdatedAt ? 'done' : (existing?.status === 'closed' ? 'closed' : 'todo'),
+      passwordUpdatedAt,
+      note: existing?.note || '',
     };
 
     saveBtn.disabled = true;
     cancelBtn.disabled = true;
+    if (delBtn) delBtn.disabled = true;
     try {
       await onSave(nextItem, isEdit, signal);
     } catch (err) {
       if (err?.name === 'AbortError') return;
       saveBtn.disabled = false;
       cancelBtn.disabled = false;
+      if (delBtn) delBtn.disabled = false;
       renderModalError(alertBox, err, {
         onSyncBaseline,
         getCountText: () => `（当前共 ${getRegistryCount()} 条）`,

@@ -44,16 +44,16 @@ export const TWO_FACTOR_MAP = new Map(TWO_FACTOR_OPTIONS.map((o) => [o.value, o.
 export const STATUS_MAP = new Map(STATUS_OPTIONS.map((o) => [o.value, o.label]));
 
 export const SORT_OPTIONS = Object.freeze([
-  { value: 'status', label: '按状态' },
+  { value: 'updated-asc', label: '待更新优先' },
+  { value: 'updated-desc', label: '最近更新' },
   { value: 'name-asc', label: '名称 A–Z' },
   { value: 'name-desc', label: '名称 Z–A' },
 ]);
 
-const STATUS_RANK = new Map([
-  ['todo', 0],
-  ['email-done', 1],
-  ['done', 2],
-  ['closed', 3],
+export const UPDATE_FILTER_OPTIONS = Object.freeze([
+  { value: 'all', label: '全部' },
+  { value: 'pending', label: '未标记' },
+  { value: 'updated', label: '已更新' },
 ]);
 
 const COMMON_SUBDOMAINS = new Set([
@@ -137,6 +137,19 @@ export function generateDomainEmail(service, site, defaultDomain) {
   return `${slug}@${normalizeDomain(defaultDomain)}`;
 }
 
+function normalizeDate(raw) {
+  const value = String(raw ?? '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '';
+}
+
+export function todayIsoDate() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export function normalizeItem(raw, index = 0) {
   const src = raw && typeof raw === 'object' ? raw : {};
   const service = String(src.service ?? '').trim();
@@ -152,6 +165,7 @@ export function normalizeItem(raw, index = 0) {
     auth: pickEnum(AUTH_MAP, src.auth, 'password'),
     twoFactor: pickEnum(TWO_FACTOR_MAP, src.twoFactor, 'none'),
     status: pickEnum(STATUS_MAP, src.status, 'todo'),
+    passwordUpdatedAt: normalizeDate(src.passwordUpdatedAt),
     note: String(src.note ?? '').trim(),
   };
 }
@@ -175,14 +189,15 @@ export function serializeRegistry(data) {
     items: data.items.map((item) => ({
       id: item.id,
       service: item.service,
-      site: item.site,
-      tier: item.tier,
+      site: item.site || '',
+      tier: item.tier || 'general',
       email: item.email,
-      emailType: item.emailType,
+      emailType: item.emailType || 'native',
       auth: item.auth,
       twoFactor: item.twoFactor,
-      status: item.status,
-      note: item.note,
+      status: item.status || (item.passwordUpdatedAt ? 'done' : 'todo'),
+      passwordUpdatedAt: normalizeDate(item.passwordUpdatedAt),
+      note: item.note || '',
     })),
   };
 }
@@ -210,45 +225,45 @@ export function formatSiteLabel(rawSite) {
 
 export function computeStats(items) {
   const total = items.length;
-  let done = 0;
-  let todo = 0;
-  let emailDone = 0;
-  let closed = 0;
-  let domainCount = 0;
+  let updated = 0;
   for (const item of items) {
-    if (item.status === 'done') done += 1;
-    else if (item.status === 'todo') todo += 1;
-    else if (item.status === 'email-done') emailDone += 1;
-    else if (item.status === 'closed') closed += 1;
-    if (item.emailType === 'domain' && item.status !== 'closed') domainCount += 1;
+    if (item.passwordUpdatedAt) updated += 1;
   }
-  const activeCount = total - closed;
-  const domainRate = activeCount > 0 ? Math.round((domainCount / activeCount) * 100) : 0;
-  return { total, done, todo, emailDone, closed, domainCount, activeCount, domainRate };
+  const pending = total - updated;
+  return { total, updated, pending };
 }
 
-export function filterItems(items, { query = '', tier = 'all', status = 'all' } = {}) {
+export function filterItems(items, { query = '', updatedFilter = 'all' } = {}) {
   const q = query.trim().toLowerCase();
   return items.filter((item) => {
-    if (tier !== 'all' && item.tier !== tier) return false;
-    if (status !== 'all' && item.status !== status) return false;
+    if (updatedFilter === 'pending' && item.passwordUpdatedAt) return false;
+    if (updatedFilter === 'updated' && !item.passwordUpdatedAt) return false;
     if (q) {
-      const hay = `${item.service} ${item.site} ${item.email} ${item.note}`.toLowerCase();
+      const hay = `${item.service} ${item.email}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
   });
 }
 
-export function sortItems(items, sortBy = 'status') {
+export function sortItems(items, sortBy = 'updated-asc') {
   const copy = [...items];
   const compareName = (a, b) => a.service.localeCompare(b.service, 'zh-Hans-CN', { sensitivity: 'base' });
   copy.sort((a, b) => {
     if (sortBy === 'name-asc') return compareName(a, b);
     if (sortBy === 'name-desc') return compareName(b, a);
-    const rankA = STATUS_RANK.has(a.status) ? STATUS_RANK.get(a.status) : 99;
-    const rankB = STATUS_RANK.has(b.status) ? STATUS_RANK.get(b.status) : 99;
-    if (rankA !== rankB) return rankA - rankB;
+    const da = a.passwordUpdatedAt || '';
+    const db = b.passwordUpdatedAt || '';
+    if (sortBy === 'updated-desc') {
+      if (da && !db) return -1;
+      if (!da && db) return 1;
+      if (da !== db) return db.localeCompare(da);
+      return compareName(a, b);
+    }
+    // updated-asc: unmarked first, then oldest updated date first
+    if (!da && db) return -1;
+    if (da && !db) return 1;
+    if (da !== db) return da.localeCompare(db);
     return compareName(a, b);
   });
   return copy;

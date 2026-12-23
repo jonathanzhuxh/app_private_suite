@@ -6,11 +6,11 @@ import { clearSession, readSession } from '/shared/session.js?v=1';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
 import {
-  AUTH_MAP, EMAIL_TYPE_MAP, SORT_OPTIONS, STATUS_MAP, STATUS_OPTIONS, TIER_OPTIONS, TWO_FACTOR_MAP,
-  computeStats, createEmptyRegistry, filterItems, formatSiteLabel, normalizeRegistry,
-  safeSiteHref, serializeRegistry, sortItems,
-} from './model.js?v=2';
-import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=2';
+  AUTH_MAP, SORT_OPTIONS, TWO_FACTOR_MAP, UPDATE_FILTER_OPTIONS,
+  computeStats, createEmptyRegistry, filterItems, normalizeRegistry,
+  serializeRegistry, sortItems,
+} from './model.js?v=3';
+import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=3';
 
 const ROUTE_SLUG = 'accounts';
 const REGISTRY_PATH = 'accounts/registry.json';
@@ -38,9 +38,8 @@ let statusTone = '';
 let statusAction = null;
 
 let filterQuery = '';
-let filterTier = 'all';
-let filterStatus = 'all';
-let sortBy = 'status';
+let updatedFilter = 'all';
+let sortBy = 'updated-asc';
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
@@ -296,47 +295,18 @@ async function copyEmail(email, button) {
 }
 
 function formatMetaSummary(item) {
-  const parts = [];
-  if (item.emailType && item.emailType !== 'domain') {
-    parts.push(EMAIL_TYPE_MAP.get(item.emailType) || item.emailType);
-  } else if (item.email) {
-    parts.push('私有域名');
-  }
-  if (item.auth && item.auth !== 'password') {
-    parts.push(AUTH_MAP.get(item.auth) || item.auth);
-  }
-  if (item.twoFactor && item.twoFactor !== 'none') {
-    parts.push(`2FA ${TWO_FACTOR_MAP.get(item.twoFactor) || item.twoFactor}`);
-  }
-  if (item.tier === 'disposable') {
-    parts.push('临时');
-  } else if (item.tier === 'core') {
-    parts.push('核心');
-  }
-  return parts.join(' · ');
+  const authLabel = AUTH_MAP.get(item.auth) || item.auth || '密码';
+  const twoFaLabel = item.twoFactor === 'none'
+    ? '未开 2FA'
+    : `2FA ${TWO_FACTOR_MAP.get(item.twoFactor) || item.twoFactor}`;
+  return `${authLabel} · ${twoFaLabel}`;
 }
 
 function renderItemRow(item) {
-  const row = el('article', `acc-row${item.status === 'closed' ? ' is-closed' : ''}`);
+  const row = el('article', 'acc-row');
 
   const serviceCell = el('div', 'acc-cell-service');
-  const serviceTop = el('div', 'acc-service-top');
-  serviceTop.append(el('span', 'acc-service-name', item.service));
-  if (item.tier === 'tier0') {
-    serviceTop.append(el('span', 'acc-tier-flag', '根'));
-  }
-  serviceCell.append(serviceTop);
-
-  const href = safeSiteHref(item.site);
-  if (href) {
-    const siteLink = el('a', 'acc-site-link', formatSiteLabel(item.site));
-    siteLink.href = href;
-    siteLink.target = '_blank';
-    siteLink.rel = 'noopener noreferrer';
-    serviceCell.append(siteLink);
-  } else if (item.site) {
-    serviceCell.append(el('span', 'acc-site-link is-static', formatSiteLabel(item.site)));
-  }
+  serviceCell.append(el('span', 'acc-service-name', item.service));
 
   const emailCell = el('div', 'acc-cell-email');
   const emailLine = el('div', 'acc-email-line');
@@ -352,15 +322,14 @@ function renderItemRow(item) {
   } else {
     emailLine.append(el('span', 'acc-email-empty', '未填写邮箱'));
   }
-  emailCell.append(emailLine);
-
-  const metaText = formatMetaSummary(item);
-  if (metaText) {
-    emailCell.append(el('div', 'acc-meta-line', metaText));
-  }
+  emailCell.append(emailLine, el('div', 'acc-meta-line', formatMetaSummary(item)));
 
   const statusCell = el('div', 'acc-cell-status');
-  statusCell.append(el('span', `acc-badge status-${item.status}`, STATUS_MAP.get(item.status) || item.status));
+  if (item.passwordUpdatedAt) {
+    statusCell.append(el('span', 'acc-badge status-done acc-date-badge', item.passwordUpdatedAt));
+  } else {
+    statusCell.append(el('span', 'acc-badge status-todo', '未更新'));
+  }
 
   const opsCell = el('div', 'acc-cell-ops');
   const editBtn = el('button', 'acc-row-icon');
@@ -379,8 +348,7 @@ function renderListContent(listHost, countEl) {
   const filtered = sortItems(
     filterItems(registry.items, {
       query: filterQuery,
-      tier: filterTier,
-      status: filterStatus,
+      updatedFilter,
     }),
     sortBy,
   );
@@ -394,7 +362,7 @@ function renderListContent(listHost, countEl) {
   if (filtered.length === 0) {
     const empty = el('div', 'acc-empty');
     if (registry.items.length === 0) {
-      empty.append(el('p', '', '台账中暂无账号记录。点击上方「+ 新增账号」开始梳理。'));
+      empty.append(el('p', '', '台账中暂无账号记录。点击上方「+ 新增」开始梳理。'));
       const addBtn = el('button', 'acc-btn primary', '+ 新增首个账号');
       addBtn.type = 'button';
       addBtn.addEventListener('click', () => launchItemModal(null));
@@ -405,8 +373,7 @@ function renderListContent(listHost, countEl) {
       resetBtn.type = 'button';
       resetBtn.addEventListener('click', () => {
         filterQuery = '';
-        filterTier = 'all';
-        filterStatus = 'all';
+        updatedFilter = 'all';
         renderApp();
       });
       empty.append(resetBtn);
@@ -430,7 +397,6 @@ function renderApp() {
   const stats = computeStats(registry.items);
   const frag = document.createDocumentFragment();
 
-  // Compact single-line summary bar + single primary action
   const topbar = el('section', 'acc-topbar');
   topbar.setAttribute('aria-label', '概览与操作');
 
@@ -444,13 +410,10 @@ function renderApp() {
   statsLine.append(
     addStat(stats.total, '账号'),
     el('span', 'acc-dot', '·'),
-    addStat(stats.done, '已迁'),
+    addStat(stats.updated, '已更新'),
     el('span', 'acc-dot', '·'),
-    addStat(stats.todo, '待迁'),
+    addStat(stats.pending, '未标记'),
   );
-  if (stats.domainCount > 0) {
-    statsLine.append(el('span', 'acc-dot', '·'), addStat(stats.domainCount, '私有域'));
-  }
 
   const domainBtn = el('button', 'acc-domain-btn', `*@${registry.defaultDomain}`);
   domainBtn.type = 'button';
@@ -476,23 +439,19 @@ function renderApp() {
 
   const searchInput = document.createElement('input');
   searchInput.type = 'search';
-  searchInput.placeholder = '搜索服务、域名或邮箱…';
+  searchInput.placeholder = '搜索服务名称或邮箱…';
   searchInput.setAttribute('aria-label', '搜索账号台账');
   searchInput.value = filterQuery;
 
-  const tierSelect = document.createElement('select');
-  tierSelect.setAttribute('aria-label', '按账号分级筛选');
-  tierSelect.append(buildSelectOptions(TIER_OPTIONS, filterTier, '全部分级'));
-
-  const statusSelect = document.createElement('select');
-  statusSelect.setAttribute('aria-label', '按迁移状态筛选');
-  statusSelect.append(buildSelectOptions(STATUS_OPTIONS, filterStatus, '全部状态'));
+  const updateFilterSelect = document.createElement('select');
+  updateFilterSelect.setAttribute('aria-label', '按更新状态筛选');
+  updateFilterSelect.append(buildSelectOptions(UPDATE_FILTER_OPTIONS, updatedFilter));
 
   const sortSelect = document.createElement('select');
   sortSelect.setAttribute('aria-label', '排序方式');
   sortSelect.append(buildSelectOptions(SORT_OPTIONS, sortBy));
 
-  filters.append(searchInput, tierSelect, statusSelect, sortSelect);
+  filters.append(searchInput, updateFilterSelect, sortSelect);
   frag.append(filters);
 
   const listCard = el('section', 'acc-list-card');
@@ -520,12 +479,8 @@ function renderApp() {
     filterQuery = e.target.value;
     renderListContent(listHost, countEl);
   });
-  tierSelect.addEventListener('change', (e) => {
-    filterTier = e.target.value;
-    renderListContent(listHost, countEl);
-  });
-  statusSelect.addEventListener('change', (e) => {
-    filterStatus = e.target.value;
+  updateFilterSelect.addEventListener('change', (e) => {
+    updatedFilter = e.target.value;
     renderListContent(listHost, countEl);
   });
   sortSelect.addEventListener('change', (e) => {
