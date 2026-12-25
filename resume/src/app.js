@@ -29,13 +29,12 @@ function render() {
   $('nav').innerHTML = pages.map((n, i) => (
     (i === 0 ? '<div class="eyebrow">职业档案</div>' : i === 5 ? '<div class="eyebrow">维护区</div>' : '') +
     '<button type="button" class="nav ' + (page === n ? 'active' : '') + '" data-page="' + n + '">' + n + '</button>'
-  )).join('') + '<div class="nav-crosslink"><a href="/career/">求职工作台 ↗</a></div>';
+  )).join('');
 
   let h = '';
   if (page === 'Basic Info') {
     const p = db.profile;
-    h = title('01 / 职业档案', 'Basic Info', 'Personal information independent of any individual job or project.') +
-      '<div class="basic-info"><div class="card basic-card"><div class="basic-heading"><h2>身份与联系方式</h2></div><div class="basic-grid">' +
+    h = '<div class="basic-info"><div class="card basic-card"><div class="basic-heading"><h2>身份与联系方式</h2></div><div class="basic-grid">' +
       basicField('Full name', 'name', p.name) +
       basicField('所在地', 'location', p.location) +
       basicField('电子邮箱', 'email', p.email) +
@@ -53,8 +52,7 @@ function render() {
   }
   if (page === 'Professional Profile') {
     const p = db.profile;
-    h = title('02 / 职业档案', 'Professional Profile', '职业定位、专业能力与发展方向，供求职材料及面试准备复用。') +
-      '<div class="basic-info"><div class="card basic-card basic-summary"><div class="basic-heading"><h2>职业画像</h2></div>' +
+    h = '<div class="basic-info"><div class="card basic-card basic-summary"><div class="basic-heading"><h2>职业画像</h2></div>' +
       basicField('完整职业定位（生成简历时按 JD 精简）', 'extendedSummary', p.extendedSummary, true) +
       '</div><div class="card basic-card"><div class="basic-heading"><h2>专业能力</h2></div><div class="basic-grid"><div class="basic-wide">' +
       basicField('Skills', 'skills', p.skills, true) +
@@ -66,8 +64,7 @@ function render() {
       '</div><div class="basic-save">' + button('保存职业画像', 'profile', true) + '</div></div>';
   }
   if (page === 'Experience') {
-    h = title('03 / 职业档案', 'Experience', 'Employment history and role responsibilities only.') +
-      '<div class="card-head"><h2>Employment</h2>' + button('Add experience', 'addexperience', true) + '</div>' +
+    h = '<div class="card-head">' + button('Add experience', 'addexperience', true) + '</div>' +
       db.experience.map(e =>
         '<div class="card employment-card"><div class="employment-heading"><h2>' + esc(e.company || 'New experience') + '</h2><span class="muted">' + esc([e.location, e.dates].filter(Boolean).join(' · ')) + '</span></div>' +
         '<div class="employment-grid"><div>' + field('Company', 'company' + e.id, e.company) + '</div><div>' + field('所在城市', 'location' + e.id, e.location || '') + '</div></div>' +
@@ -80,8 +77,7 @@ function render() {
       ).join('');
   }
   if (page === 'Projects') {
-    h = title('04 / 职业档案', 'Projects', 'Record project facts, outcomes and lessons without rewriting your career.') +
-      '<div class="card-head"><h2>代表项目</h2>' + button('Add project', 'addproject', true) + '</div>' +
+    h = '<div class="card-head">' + button('Add project', 'addproject', true) + '</div>' +
       db.projects.map(p =>
         '<div class="card" id="story-' + esc(p.id) + '"><h2>' + esc(p.name || 'New project') + '</h2>' +
         field('Project name', 'name' + p.id, p.name) +
@@ -93,9 +89,8 @@ function render() {
       ).join('');
   }
   if (page === 'Philosophy') {
-    h = title('05 / 职业档案', 'Philosophy', 'Principles and design decisions — not employment achievements.') +
-      '<div class="notice">These records guide AI reasoning and interview narratives. They are not selectable CV achievement facts.</div>' +
-      '<div class="card-head section-gap-top"><h2>Methodology library</h2>' + button('Add principle', 'addphilosophy', true) + '</div>' +
+    h = '<div class="notice">These records guide AI reasoning and interview narratives. They are not selectable CV achievement facts.</div>' +
+      '<div class="card-head section-gap-top">' + button('Add principle', 'addphilosophy', true) + '</div>' +
       db.philosophy.map(p =>
         '<div class="card"><h2>' + esc(p.name || 'New principle') + '</h2>' +
         field('Principle name', 'name' + p.id, p.name) +
@@ -104,7 +99,7 @@ function render() {
       ).join('');
   }
   if (page === 'Archive Maintenance') {
-    h = title('06 / 维护区', 'Archive Maintenance', 'Import local Markdown folders to update career records.');
+    h = '';
   }
 
   $('main').innerHTML = h;

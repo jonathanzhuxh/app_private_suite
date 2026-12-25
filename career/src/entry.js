@@ -20,7 +20,7 @@ const scripts = IS_RESUME
       '/career/src/compatibility.js?v=6',
       '/career/src/i18n.js?v=7',
       '/career/src/ui-shared.js?v=1',
-      '/resume/src/app.js?v=1',
+      '/resume/src/app.js?v=2',
     ]
   : [
       '/career/src/markdown.js?v=8',
