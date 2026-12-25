@@ -17,6 +17,7 @@ export const CACHE_KEYS = Object.freeze([
   'jz:private:newspaper-sources-v1',
   'jz:private:accounts-registry-v1',
   'jz:private:sandbox-data-v1',
+  'jz:private:sandbox-state-v1',
 ]);
 
 const encoder = new TextEncoder();
