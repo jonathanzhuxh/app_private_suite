@@ -3,7 +3,7 @@
 importScripts('/shared/sw-core.js?v=1');
 
 self.initShellServiceWorker({
-  cacheName: 'private-suite-shell-v21',
+  cacheName: 'private-suite-shell-v22',
   cachePrefix: 'private-suite-shell-',
   allowPrefixes: ['/'],
   denyFamilyPrefix: false,
@@ -20,10 +20,10 @@ self.initShellServiceWorker({
     './shared/style.css?v=7',
     './shared/private-shell.css?v=2',
     './shared/shell-base.css?v=1',
-    './shared/app.js?v=5',
+    './shared/app.js?v=6',
     './shared/access.js?v=4',
     './shared/settings.js?v=6',
-    './shared/routes.js?v=5',
+    './shared/routes.js?v=6',
     './shared/routes-core.js?v=1',
     './shared/vault.js?v=1',
     './shared/session.js?v=1',
@@ -56,14 +56,5 @@ self.initShellServiceWorker({
     './accounts/site/modals.js?v=9',
     './sandbox/',
     './sandbox/index.html',
-    './sandbox/site/style.css?v=2',
-    './sandbox/site/app.js?v=3',
-    './sandbox/site/store.js?v=1',
-    './sandbox/site/map.js?v=1',
-    './sandbox/site/drawer.js?v=1',
-    './sandbox/site/panels.js?v=1',
-    './sandbox/site/render.js?v=1',
-    './sandbox/site/diagram.js?v=1',
-    './sandbox/site/markdown.js?v=1',
   ],
 });

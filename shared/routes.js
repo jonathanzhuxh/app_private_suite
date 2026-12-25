@@ -6,7 +6,13 @@ export const PRIVATE_MODULES = Object.freeze([
   { slug: 'resume', title: 'Resume', subtitle: '职业档案与事实源沉淀', path: '/resume/' },
   { slug: 'career', title: 'Career', subtitle: '求职工作台、简历与文本库', path: '/career/' },
   { slug: 'newspaper', title: 'Newspaper', subtitle: '每日精选简报与专题', path: '/newspaper/' },
-  { slug: 'sandbox', title: 'Sandbox', subtitle: '架空历史与制度推演沙盒', path: '/sandbox/' },
+  {
+    slug: 'sandbox',
+    title: 'Sandbox',
+    subtitle: '独立站点 · 架空历史与制度推演工作台',
+    path: 'https://sandbox.jonathanzhuxh.com/',
+    external: true,
+  },
 ]);
 
 export const PRIVATE_SYSTEM_CARDS = Object.freeze([
