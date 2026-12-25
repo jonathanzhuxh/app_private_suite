@@ -3,7 +3,7 @@
 importScripts('/shared/sw-core.js?v=1');
 
 self.initShellServiceWorker({
-  cacheName: 'private-suite-shell-v19',
+  cacheName: 'private-suite-shell-v20',
   cachePrefix: 'private-suite-shell-',
   allowPrefixes: ['/'],
   denyFamilyPrefix: false,
@@ -17,7 +17,7 @@ self.initShellServiceWorker({
     './assets/icon-192.png',
     './assets/icon-512.png',
     './assets/home.css?v=1',
-    './shared/style.css?v=6',
+    './shared/style.css?v=7',
     './shared/private-shell.css?v=2',
     './shared/shell-base.css?v=1',
     './shared/app.js?v=5',
@@ -56,6 +56,10 @@ self.initShellServiceWorker({
     './accounts/site/modals.js?v=9',
     './sandbox/',
     './sandbox/index.html',
-    './sandbox/site/app.js?v=1',
+    './sandbox/site/style.css?v=1',
+    './sandbox/site/app.js?v=2',
+    './sandbox/site/render.js?v=1',
+    './sandbox/site/diagram.js?v=1',
+    './sandbox/site/markdown.js?v=1',
   ],
 });
