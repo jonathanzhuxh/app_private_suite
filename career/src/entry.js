@@ -1,21 +1,37 @@
-import { accessPath } from '/shared/routes.js?v=3';
-import { clearPrivateRepoCaches } from '/shared/private-repo.js?v=2';
+import { accessPath } from '/shared/routes.js?v=4';
+import { clearPrivateRepoCaches } from '/shared/private-repo.js?v=3';
 import { clearSession, readSession } from '/shared/session.js?v=1';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { deriveWriteTokenKey } from '/shared/write-token.js?v=1';
-import { deriveGeminiKey } from '/shared/gemini-config.js?v=1';
-import { createObsidianConnection } from './obsidian.js?v=5';
-import { createGeminiClient } from './gemini.js?v=4';
+import { createObsidianConnection } from './obsidian.js?v=6';
 import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
+
+const MODULE_KEY = document.documentElement.dataset.module === 'resume' ? 'resume' : 'career';
+const IS_RESUME = MODULE_KEY === 'resume';
 
 const app = document.getElementById('career-app');
 const status = document.getElementById('entry-status');
 const error = document.getElementById('entry-error');
 const lockButton = document.getElementById('career-lock');
-const scripts = [
-  'markdown.js?v=7', '../templates/cv.js?v=2', 'compatibility.js?v=5', 'i18n.js?v=6',
-  'docx.js?v=4', 'app.js?v=21',
-];
+
+const scripts = IS_RESUME
+  ? [
+      '/career/src/markdown.js?v=8',
+      '/career/src/compatibility.js?v=6',
+      '/career/src/i18n.js?v=7',
+      '/career/src/ui-shared.js?v=1',
+      '/resume/src/app.js?v=1',
+    ]
+  : [
+      '/career/src/markdown.js?v=8',
+      '/career/templates/cv.js?v=3',
+      '/career/src/compatibility.js?v=6',
+      '/career/src/i18n.js?v=7',
+      '/career/src/docx.js?v=4',
+      '/career/src/ui-shared.js?v=1',
+      '/career/src/app.js?v=22',
+    ];
+
 let expiryTimer;
 const lifecycle = new AbortController();
 
@@ -29,7 +45,7 @@ async function verify(rawKey) {
 function loadScript(path) {
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = new URL(path, import.meta.url).href;
+    script.src = path;
     script.onload = resolve;
     script.onerror = reject;
     document.head.append(script);
@@ -49,7 +65,7 @@ function lock() {
   clearPrivateRepoCaches();
   try { localStorage.removeItem('career-studio-v02'); } catch {}
   conceal();
-  location.replace(accessPath('career'));
+  location.replace(accessPath(MODULE_KEY));
 }
 
 function showError(message) {
@@ -70,7 +86,10 @@ async function start() {
       return;
     }
     if (lifecycle.signal.aborted) return;
-    geminiKey = await deriveGeminiKey(session.rawKey);
+    if (!IS_RESUME) {
+      const { deriveGeminiKey } = await import('/shared/gemini-config.js?v=1');
+      geminiKey = await deriveGeminiKey(session.rawKey);
+    }
     sharedWriteTokenKey = await deriveWriteTokenKey(session.rawKey);
     if (lifecycle.signal.aborted) return;
   } catch {
@@ -87,8 +106,11 @@ async function start() {
     if (lifecycle.signal.aborted) return;
     await createObsidianConnection(lifecycle.signal, sharedWriteTokenKey).restore();
     if (lifecycle.signal.aborted) return;
-    await createGeminiClient(geminiKey, lifecycle.signal).restore();
-    if (lifecycle.signal.aborted) return;
+    if (!IS_RESUME) {
+      const { createGeminiClient } = await import('./gemini.js?v=4');
+      await createGeminiClient(geminiKey, lifecycle.signal).restore();
+      if (lifecycle.signal.aborted) return;
+    }
     if (session.expires <= Date.now()) {
       lock();
       return;
@@ -102,7 +124,9 @@ async function start() {
     status.hidden = true;
     app.hidden = false;
   } catch {
-    if (!lifecycle.signal.aborted) showError('暂时无法加载 Career，请刷新后重试。');
+    if (!lifecycle.signal.aborted) {
+      showError(IS_RESUME ? '暂时无法加载职业档案，请刷新后重试。' : '暂时无法加载 Career，请刷新后重试。');
+    }
   }
 }
 

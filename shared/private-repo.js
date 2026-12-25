@@ -189,7 +189,7 @@ export async function readRepoFile(path, token, { signal, cacheKey = '', force =
   return { status: 'ready', text, sha, fromCache: false };
 }
 
-const CAREER_FILE_RE = /^(?:profile\.md|(?:experience|projects|philosophy|applications)\/[^/_][^/]*\.md)$/i;
+const CAREER_FILE_RE = /^(?:profile\.md|(?:experience|projects|philosophy|applications|snippets)\/[^/_][^/]*\.md)$/i;
 
 export async function listAndReadMarkdownDir(dirPath, token, { signal, cacheKey = '', force = false } = {}) {
   if (!token) return { status: 'missing-token' };

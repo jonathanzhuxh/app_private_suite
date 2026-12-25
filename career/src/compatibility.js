@@ -11,8 +11,9 @@ function seed() {
     experience: [],
     projects: [],
     philosophy: [],
-    templates: cvTemplates(),
+    templates: typeof cvTemplates === 'function' ? cvTemplates() : [],
     jobs: [],
+    snippets: [],
     active: null
   };
 }
@@ -117,6 +118,7 @@ function migrate(d) {
     d.philosophy = [];
     d.projects = d.projects.filter(p => p.id !== 'method');
   }
+  if (!Array.isArray(d.snippets)) d.snippets = [];
   d.profile.certifications ??= '';
   d.profile.languages ??= '';
   return d;
@@ -150,6 +152,13 @@ function applyCareerBundle(d, bundle) {
     if (!d.jobs.some(j => j.id === d.active)) {
       d.active = d.jobs[0]?.id || null;
     }
+  }
+  if (Array.isArray(b.snippets)) {
+    const syncedSnippetIds = new Set(b.snippets.map(s => s.id));
+    const localUnsyncedSnippets = (d.snippets || []).filter(s => !s.sourceFile && !syncedSnippetIds.has(s.id));
+    d.snippets = [...b.snippets, ...localUnsyncedSnippets];
+  } else if (!Array.isArray(d.snippets)) {
+    d.snippets = [];
   }
   d.bundleVersion = b.version;
   return links(d);

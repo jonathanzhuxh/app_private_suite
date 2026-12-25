@@ -1,4 +1,4 @@
-import { githubRequest, listAndReadMarkdownDir, toBase64Utf8 } from '/shared/private-repo.js?v=2';
+import { githubRequest, listAndReadMarkdownDir, toBase64Utf8 } from '/shared/private-repo.js?v=3';
 import { loadSharedWriteToken } from '/shared/write-token.js?v=1';
 
 const REPO_OWNER = 'jonathanzhuxh';
@@ -246,7 +246,9 @@ export function createObsidianConnection(signal, sharedWriteTokenKey = null) {
               ? CareerMarkdown.serializeProject
               : op.section === 'applications'
                 ? CareerMarkdown.serializeApplication
-                : CareerMarkdown.serializePhilosophy;
+                : op.section === 'snippets'
+                  ? CareerMarkdown.serializeSnippet
+                  : CareerMarkdown.serializePhilosophy;
           const md = serializer(op.record);
           await putRepoFile(relPath, md, `chore(career-studio): update ${relPath}`, request.signal);
           if (op.record.sourceFile !== fileName) {

@@ -1,6 +1,6 @@
 import { addPasskey, changePassword, decode, random, removePasskey, unlockWithContentKey } from './vault.js?v=1';
-import { clearPrivateRepoCaches, downloadJson } from './private-repo.js?v=2';
-import { accessPath } from './routes.js?v=3';
+import { clearPrivateRepoCaches, downloadJson } from './private-repo.js?v=3';
+import { accessPath } from './routes.js?v=4';
 import { clearSession, readSession } from './session.js?v=1';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
 import {

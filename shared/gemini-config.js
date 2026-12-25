@@ -3,7 +3,7 @@
 // The API key is encrypted under an AES-256-GCM key derived (HKDF) from the vault content key
 // using the exact legacy career-studio derivation so existing /gemini-key.enc.json decrypts
 // identically without re-entry.
-import { githubRequest, toBase64Utf8 } from './private-repo.js?v=2';
+import { githubRequest, toBase64Utf8 } from './private-repo.js?v=3';
 import { decode, encode } from './vault.js?v=1';
 
 const encoder = new TextEncoder();

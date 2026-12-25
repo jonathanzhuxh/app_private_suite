@@ -114,7 +114,7 @@ const CareerMarkdown = (() => {
     for (const [path, file] of paths) {
       if (!path.startsWith(prefix)) continue;
       const name = path.slice(prefix.length);
-      if (name.toLowerCase() !== 'profile.md' && !/^(experience|projects|philosophy|applications)\/[^/_][^/]*\.md$/i.test(name)) continue;
+      if (name.toLowerCase() !== 'profile.md' && !/^(experience|projects|philosophy|applications|snippets)\/[^/_][^/]*\.md$/i.test(name)) continue;
       if (file.size > 2097152) throw new Error('A career Markdown file is too large.');
       const content = (await file.text()).replace(/^\uFEFF/, '');
       if (!/^---\r?\n[\s\S]+?\r?\n---(?:\r?\n|$)/.test(content)) throw new Error('Invalid Markdown front matter: ' + name);
@@ -276,13 +276,36 @@ const CareerMarkdown = (() => {
         };
       });
 
+    // 6. Snippets (Reusable Q&A / text snippets)
+    const snippets = Array.from(files.keys())
+      .filter(name => name.startsWith('snippets/'))
+      .sort()
+      .map(name => {
+        const file = name.slice('snippets/'.length);
+        const { meta, body } = parseFrontmatter(files.get(name));
+        const id = meta.id || file.slice(0, -3).replace(/^\d+-/, '');
+        const tagsVal = meta.category ?? meta.tags ?? meta.keywords ?? '';
+        const headingMatch = body.match(/^##\s+(?:Content|Answer|Body)\s*$/m);
+        const content = headingMatch
+          ? body.slice(headingMatch.index + headingMatch[0].length).trim()
+          : body.replace(/^#\s+.*$/m, '').trim();
+        return {
+          id,
+          sourceFile: file,
+          title: meta.title || meta.name || '',
+          category: Array.isArray(tagsVal) ? tagsVal.join('、') : tagsVal,
+          content,
+        };
+      });
+
     return {
       version,
       profile,
       experience,
       projects,
       philosophy,
-      jobs
+      jobs,
+      snippets
     };
   }
 
@@ -413,6 +436,20 @@ const CareerMarkdown = (() => {
     return `${fm}\n\n${heading}\n\n${body}\n`;
   }
 
+  function serializeSnippet(record) {
+    const s = record || {};
+    const fm = [
+      '---',
+      `id: ${yamlStr(s.id)}`,
+      `title: ${yamlStr(s.title)}`,
+      `category: ${yamlStr(s.category)}`,
+      '---'
+    ].join('\n');
+    const heading = `# ${(s.title || s.id || '常用文本').trim()}`;
+    const body = String(s.content ?? '').replace(/\r\n/g, '\n').trim();
+    return `${fm}\n\n${heading}\n\n## Content${body ? `\n\n${body}` : ''}\n`;
+  }
+
   function slugifyFileName(text, fallbackId = '') {
     const base = String(text ?? '')
       .toLowerCase()
@@ -437,6 +474,7 @@ const CareerMarkdown = (() => {
     serializeProject,
     serializePhilosophy,
     serializeApplication,
+    serializeSnippet,
     slugifyFileName
   };
 })();

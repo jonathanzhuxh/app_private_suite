@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN" data-module="resume">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Resume">
+  <title>职业档案 · Private Suite</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/assets/private-icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="/career/assets/styles.css?v=18">
+  <link rel="stylesheet" href="/shared/private-shell.css?v=2">
+  <script type="module" src="/career/src/entry.js?v=6"></script>
+</head>
+<body class="private-project">
+  <p id="entry-status" class="project-shell-loading" role="status">加载中</p>
+  <p id="entry-error" class="entry-status" role="alert" hidden></p>
+  <noscript><p class="entry-status"><a href="/login/?next=resume">前往登录</a></p></noscript>
+  <div id="career-app" hidden>
+  <header class="project-shell-bar">
+    <div class="project-shell-identity">
+      <a class="project-shell-action project-shell-home" href="/" aria-label="返回 Private Suite" title="返回 Private Suite">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/>
+          <path d="M9 21v-7h6v7"/>
+        </svg>
+      </a>
+      <span class="project-shell-title"><b>Resume</b></span>
+    </div>
+    <div class="project-shell-tools">
+      <button id="career-sync-btn" class="project-shell-sync" type="button" data-state="idle" title="同步状态：就绪 · 点击检查更新" aria-label="同步职业档案数据">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+          <path d="M16 16h5v5"/>
+        </svg>
+      </button>
+      <button class="project-shell-action" id="career-lock" type="button">锁定</button>
+    </div>
+  </header>
+  <div id="archive-holder" hidden>
+  <section class="obsidian-dialog" id="obsidian-dialog">
+    <section class="obsidian-writeback" id="markdown-import">
+      <h3 data-label="importTitle">导入 Markdown</h3>
+      <p class="obsidian-write-desc" data-label="importDesc">用本地 Obsidian 文件夹（profile.md，及可选的 experience/、projects/、philosophy/）替换职业资料；求职记录、常用文本库与草稿保留。</p>
+      <button type="button" id="import-markdown">导入 Markdown</button>
+      <input id="markdown-folder" type="file" webkitdirectory multiple hidden>
+    </section>
+
+    <p class="obsidian-write-desc obsidian-settings-hint">回写令牌请在 <a href="/settings/?tab=sync">系统设置 → 数据同步</a> 中统一管理。</p>
+  </section>
+  </div>
+  <div class="shell">
+    <aside id="nav"></aside>
+    <main id="main"></main>
+  </div>
+  </div>
+</body>
+</html>

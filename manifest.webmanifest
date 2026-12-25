@@ -1,7 +1,7 @@
 {
   "name": "Private Suite",
   "short_name": "Private Suite",
-  "description": "个人空间统一入口（Memory、Career、Newspaper、Accounts）",
+  "description": "个人空间统一入口（Memory、Resume、Career、Newspaper、Accounts）",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

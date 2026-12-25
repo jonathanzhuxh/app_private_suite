@@ -2,8 +2,9 @@ import { createRouter } from '/shared/routes-core.js?v=1';
 
 export const PRIVATE_MODULES = Object.freeze([
   { slug: 'memory', title: 'Memory', subtitle: '把走过的路好好记下', path: '/memory/' },
-  { slug: 'career', title: 'Career', subtitle: '履历与作品集统一维护', path: '/career/' },
-  { slug: 'newspaper', title: 'Newspaper', subtitle: '每日加密简报与专题', path: '/newspaper/' },
+  { slug: 'resume', title: 'Resume', subtitle: '职业档案与事实源沉淀', path: '/resume/' },
+  { slug: 'career', title: 'Career', subtitle: '求职工作台、简历与文本库', path: '/career/' },
+  { slug: 'newspaper', title: 'Newspaper', subtitle: '每日精选简报与专题', path: '/newspaper/' },
   { slug: 'accounts', title: 'Accounts', subtitle: '账号与域名邮箱台账', path: '/accounts/' },
 ]);
 

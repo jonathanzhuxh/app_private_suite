@@ -226,7 +226,100 @@ button{max-width:100%}
   .row button, .actions button { flex: 1 1 auto; text-align: center; }
   .basic-save button { width: 100%; }
   .card #jd, .card #draft, .card #draftzh { min-height: 200px; }
+  aside#nav .nav-crosslink { display: none; }
 }
+
+/* Split module cross-link & Snippets library */
+.archive-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 16px 0 4px;
+  padding: 11px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--body);
+}
+.archive-summary-bar strong {
+  color: var(--heading);
+  font-variant-numeric: tabular-nums;
+}
+.crosslink-link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.crosslink-link:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+.nav-crosslink {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.nav-crosslink a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.nav-crosslink a:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.tab-num { font-variant-numeric: tabular-nums; }
+.snippet-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+.snippet-pill {
+  min-height: 36px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--body);
+  font-size: 13px;
+  font-weight: 500;
+}
+.snippet-pill.active {
+  background: var(--accent-soft);
+  border-color: #99f6e4;
+  color: var(--accent);
+  font-weight: 600;
+}
+.snippet-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: var(--body);
+  font-size: 12px;
+  font-weight: 600;
+}
+.snippet-actions { flex-wrap: wrap; align-items: center; }
+.copy-wrap { display: inline-flex; align-items: center; gap: 8px; }
+.copy-button { display: inline-flex; align-items: center; gap: 6px; min-inline-size: 44px; min-block-size: 36px; }
+.copy-button[data-copied] { border-color: #99f6e4; background: var(--accent-soft); color: var(--accent); }
+.copy-button[data-failed] { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+.copy-tip { font-size: 12px; font-weight: 600; color: var(--accent); opacity: 0; transition: opacity 0.15s ease-out; white-space: nowrap; }
+.copy-button[data-copied] + .copy-tip { opacity: 1; color: var(--accent); }
+.copy-button[data-failed] + .copy-tip { opacity: 1; color: #b91c1c; }
+.empty-state p { margin: 0; }
 
 /* Phase C: Tablet & Multi-Device Polish */
 body { overflow-x: clip; }
