@@ -3,7 +3,7 @@
 importScripts('/shared/sw-core.js?v=1');
 
 self.initShellServiceWorker({
-  cacheName: 'private-suite-shell-v22',
+  cacheName: 'private-suite-shell-v23',
   cachePrefix: 'private-suite-shell-',
   allowPrefixes: ['/'],
   denyFamilyPrefix: false,
@@ -20,7 +20,7 @@ self.initShellServiceWorker({
     './shared/style.css?v=7',
     './shared/private-shell.css?v=2',
     './shared/shell-base.css?v=1',
-    './shared/app.js?v=6',
+    './shared/app.js?v=7',
     './shared/access.js?v=4',
     './shared/settings.js?v=6',
     './shared/routes.js?v=6',
@@ -56,5 +56,6 @@ self.initShellServiceWorker({
     './accounts/site/modals.js?v=9',
     './sandbox/',
     './sandbox/index.html',
+    './sandbox/handoff.js?v=1',
   ],
 });
