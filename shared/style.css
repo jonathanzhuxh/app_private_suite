@@ -99,11 +99,11 @@
 
 /* Colored module icons */
 .priv-icon-memory         { background: #f0fdfa; border-color: #99f6e4; color: #0f766e; }
-.priv-icon-resume         { background: #f0fdfa; border-color: #99f6e4; color: #0f766e; }
+.priv-icon-resume         { background: #eef2ff; border-color: #c7d2fe; color: #4f46e5; }
 .priv-icon-career         { background: #eff6ff; border-color: #bfdbfe; color: #2563eb; }
 .priv-icon-newspaper      { background: #ecfdf5; border-color: #a7f3d0; color: #059669; }
-.priv-icon-accounts       { background: #f0fdfa; border-color: #99f6e4; color: #0f766e; }
-.priv-icon-sandbox        { background: #f1f5f9; border-color: #cbd5e1; color: #0f766e; }
+.priv-icon-accounts       { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+.priv-icon-sandbox        { background: #fff1f2; border-color: #fecdd3; color: #e11d48; }
 .priv-icon-security       { background: #f0fdfa; border-color: #99f6e4; color: #0f766e; }
 .priv-icon-sync           { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
 
