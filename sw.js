@@ -3,7 +3,7 @@
 importScripts('/shared/sw-core.js?v=1');
 
 self.initShellServiceWorker({
-  cacheName: 'private-suite-shell-v18',
+  cacheName: 'private-suite-shell-v19',
   cachePrefix: 'private-suite-shell-',
   allowPrefixes: ['/'],
   denyFamilyPrefix: false,
