@@ -21,10 +21,6 @@ function projectEmployer(p) {
     '</select>';
 }
 
-function archiveSummaryBar() {
-  return '<div class="archive-summary-bar"><span>已沉淀 <strong>' + db.experience.length + '</strong> 段经历 · <strong>' + db.projects.length + '</strong> 个项目 · <strong>' + facts().length + '</strong> 条职业事实</span><a class="crosslink-link" href="/career/">前往求职工作台 →</a></div>';
-}
-
 function render() {
   const holder = $('archive-holder');
   const panel = $('obsidian-dialog');
@@ -39,7 +35,6 @@ function render() {
   if (page === 'Basic Info') {
     const p = db.profile;
     h = title('01 / 职业档案', 'Basic Info', 'Personal information independent of any individual job or project.') +
-      archiveSummaryBar() +
       '<div class="basic-info"><div class="card basic-card"><div class="basic-heading"><h2>身份与联系方式</h2></div><div class="basic-grid">' +
       basicField('Full name', 'name', p.name) +
       basicField('所在地', 'location', p.location) +
