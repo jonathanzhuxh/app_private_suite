@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Sandbox">
+  <title>Sandbox · Private Suite</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/assets/private-icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="/shared/style.css?v=6">
+  <link rel="stylesheet" href="/shared/private-shell.css?v=2">
+  <script type="module" src="./site/app.js?v=1"></script>
+</head>
+<body class="private-project private-theme">
+  <p id="entry-status" class="project-shell-loading" role="status">加载中</p>
+  <p id="entry-error" class="entry-status" role="alert" hidden></p>
+  <noscript><p class="entry-status"><a href="/login/?next=sandbox">前往登录</a></p></noscript>
+  <div id="sandbox-app" hidden>
+    <header class="project-shell-bar">
+      <div class="project-shell-identity">
+        <a class="project-shell-action project-shell-home" href="/" aria-label="返回 Private Suite" title="返回 Private Suite">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/>
+            <path d="M9 21v-7h6v7"/>
+          </svg>
+        </a>
+        <span class="project-shell-title"><b>Sandbox</b></span>
+      </div>
+      <div class="project-shell-tools">
+        <button class="project-shell-action" id="sandbox-lock" type="button">锁定</button>
+      </div>
+    </header>
+    <main class="outer">
+      <section class="proj-card priv-compact-card">
+        <div class="priv-card-head">
+          <h1 class="proj-title">Sandbox · 架空历史与制度推演沙盒</h1>
+        </div>
+        <p class="proj-desc">V1 极简版筹备中：将基于既有历史切片与制度设想素材，以轻量时间线、制度维度对照及静态矢量简图呈现。</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
