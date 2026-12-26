@@ -81,7 +81,7 @@ function isMilitaryMarker(mk) {
   return u.includes('司令部') || u.includes('舰队') || u.includes('师') || u.includes('旅');
 }
 
-function buildNewRegionCard(world, onCreateRegion) {
+function buildNewRegionCard(world, onCreateRegion, { primary = true } = {}) {
   const box = el('details', 'sbx-subcard');
   box.append(el('summary', 'sbx-subcard-summary', '＋ 新建政区 / 道'));
   const form = el('form', 'sbx-form');
@@ -104,7 +104,7 @@ function buildNewRegionCard(world, onCreateRegion) {
   const notesIn = makeTextarea('', 2);
   notesIn.placeholder = '政区辖境与备注';
 
-  const submitBtn = el('button', 'sbx-btn sbx-btn-primary', '创建政区');
+  const submitBtn = el('button', `sbx-btn${primary ? ' sbx-btn-primary' : ''}`, '创建政区');
   submitBtn.type = 'submit';
 
   form.append(
@@ -200,7 +200,7 @@ function renderUnitDetail(body, { basemap, world, unitId, editEnabled, actions }
       event.preventDefault();
       if (targetSel.value) actions.onAssignUnit?.(unit.id, targetSel.value);
     });
-    body.append(reassignForm, buildNewRegionCard(world, (payload) => actions.onCreateRegion?.(payload, unit.id)));
+    body.append(reassignForm, buildNewRegionCard(world, (payload) => actions.onCreateRegion?.(payload, unit.id), { primary: false }));
   }
 }
 

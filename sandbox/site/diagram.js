@@ -105,7 +105,7 @@ export function createDiagramWidget(diagram) {
         y: g.y,
         width: g.w,
         height: g.h,
-        rx: 10,
+        rx: 8,
       }),
       svgEl(
         'text',
@@ -213,6 +213,21 @@ export function createDiagramWidget(diagram) {
       'aria-label': `${node.label}：${node.role || node.sublabel || ''}`,
     });
 
+    const hitH = Math.max(50, Number(node.h) || 50);
+    const hitY = node.y - Math.max(0, (hitH - node.h) / 2);
+    if (hitH > node.h) {
+      group.append(
+        svgEl('rect', {
+          x: node.x,
+          y: hitY,
+          width: node.w,
+          height: hitH,
+          rx: 6,
+          fill: 'transparent',
+        }),
+      );
+    }
+
     group.append(
       svgEl('rect', {
         class: 'sbx-svg-node-box',
@@ -220,7 +235,7 @@ export function createDiagramWidget(diagram) {
         y: node.y,
         width: node.w,
         height: node.h,
-        rx: 8,
+        rx: 6,
       }),
     );
 

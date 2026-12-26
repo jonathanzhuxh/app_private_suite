@@ -43,10 +43,15 @@ function appendInlineNodes(parent, text, resolveDoc, onNavigateDoc) {
       const label = (match[4] || target).trim();
       const hit = typeof resolveDoc === 'function' ? resolveDoc(target) : null;
       if (hit && typeof onNavigateDoc === 'function') {
-        const btn = createEl('button', 'sbx-wikilink', label);
-        btn.type = 'button';
-        btn.addEventListener('click', () => onNavigateDoc(hit.world, hit.doc));
-        parent.append(btn);
+        const docId = hit.doc?.id || '';
+        const link = createEl('a', 'sbx-wikilink', label);
+        link.href = docId ? `/sandbox/?tab=docs&doc=${encodeURIComponent(docId)}` : '/sandbox/?tab=docs';
+        link.addEventListener('click', (event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+          event.preventDefault();
+          onNavigateDoc(hit.world, hit.doc);
+        });
+        parent.append(link);
       } else {
         parent.append(createEl('span', 'sbx-wikilink-ref', label));
       }

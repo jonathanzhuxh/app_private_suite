@@ -1,4 +1,4 @@
-import { renderMarkdownToFragment } from './markdown.js?v=1';
+import { renderMarkdownToFragment } from './markdown.js?v=2';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -41,7 +41,8 @@ export function renderReaderView(container, {
   const coreGroupTitle = el('p', 'sbx-reader-group-title', '核心设定文库');
   const coreNav = el('nav', 'sbx-reader-nav');
 
-  function makeDocBtn(doc, badgeText) {
+  let activeMobileBtn = null;
+  function makeDocBtn(doc, badgeText, { isMobile = false } = {}) {
     const isActive = doc.id === activeDoc.id;
     const btn = el('button', `sbx-reader-item${isActive ? ' active' : ''}`);
     btn.type = 'button';
@@ -50,12 +51,8 @@ export function renderReaderView(container, {
       el('span', 'sbx-reader-item-badge', badgeText),
       el('span', 'sbx-reader-item-title', doc.title),
     );
-    btn.addEventListener('click', () => {
-      onSelectDoc?.(doc.id);
-      if (window.innerWidth <= 820) {
-        btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
-      }
-    });
+    btn.addEventListener('click', () => onSelectDoc?.(doc.id));
+    if (isMobile && isActive) activeMobileBtn = btn;
     return btn;
   }
 
@@ -83,6 +80,24 @@ export function renderReaderView(container, {
   sideFoot.append(settingsLink);
   sidebar.append(sideFoot);
 
+  // Mobile <= 820px: single-line horizontal scrollable pills (no <details> dropdown)
+  const mobileNav = el('nav', 'sbx-reader-mobile-nav');
+  mobileNav.setAttribute('aria-label', '文库章节快速切换');
+  const mobileTrack = el('div', 'sbx-reader-mobile-track');
+  for (const doc of coreDocs) {
+    mobileTrack.append(makeDocBtn(doc, doc.category || '设定', { isMobile: true }));
+  }
+  if (archiveDocs.length > 0) {
+    const sep = el('span', 'sbx-topic-sep');
+    sep.setAttribute('aria-hidden', 'true');
+    mobileTrack.append(sep);
+    for (const doc of archiveDocs) {
+      const shortSeries = (doc.series || '').split(' ')[0] || '原型';
+      mobileTrack.append(makeDocBtn(doc, shortSeries, { isMobile: true }));
+    }
+  }
+  mobileNav.append(mobileTrack);
+
   const articleCol = el('div', 'sbx-reader-main');
   const articleWrap = el('div', 'sbx-reader-article');
 
@@ -106,7 +121,16 @@ export function renderReaderView(container, {
   articleWrap.append(docCard);
 
   articleCol.append(articleWrap);
-  shell.append(sidebar, articleCol);
+  shell.append(sidebar, mobileNav, articleCol);
   container.append(shell);
   articleCol.scrollTop = 0;
+
+  if (activeMobileBtn && window.innerWidth <= 820) {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    activeMobileBtn.scrollIntoView({
+      inline: 'center',
+      block: 'nearest',
+      behavior: reduced ? 'auto' : 'smooth',
+    });
+  }
 }

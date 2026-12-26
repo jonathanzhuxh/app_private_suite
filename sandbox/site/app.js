@@ -22,11 +22,11 @@ import {
   saveEditableState,
   verifySessionKey,
 } from './store.js?v=1';
-import { createMapEngine } from './map.js?v=1';
+import { createMapEngine } from './map.js?v=2';
 import { createWorldMutations, renderEditToolbarEl } from './editor.js?v=1';
-import { renderNarrativePanel, renderMapFloatingSheet } from './narrative.js?v=1';
-import { renderInstitutionsView } from './institutions.js?v=1';
-import { renderReaderView } from './reader.js?v=1';
+import { renderNarrativePanel, renderMapFloatingSheet } from './narrative.js?v=2';
+import { renderInstitutionsView } from './institutions.js?v=2';
+import { renderReaderView } from './reader.js?v=2';
 
 const MAX_UNDO = 30;
 

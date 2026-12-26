@@ -1,4 +1,4 @@
-import { createDiagramWidget } from './diagram.js?v=1';
+import { createDiagramWidget } from './diagram.js?v=2';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);

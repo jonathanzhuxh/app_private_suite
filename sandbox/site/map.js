@@ -354,7 +354,7 @@ export function createMapEngine(stageEl, callbacks) {
       riverLayer.append(path);
     }
 
-    // Subtle, translucent, slightly angled italic topographic labels ONLY (no stick polylines)
+    // Subtle, translucent, slightly angled topographic labels ONLY (no stick polylines)
     mountainLayer.replaceChildren();
     for (const mt of basemap.mountains || []) {
       const pts = (mt.pts || []).map(([lng, lat]) => project(lng, lat));
