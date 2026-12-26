@@ -1,4 +1,5 @@
-import { htmlEl } from './map-geo.js?v=1';
+import { htmlEl } from './map-geo.js?v=2';
+import { MAP_LAYER_PRESETS } from './routes.js?v=3';
 
 export const VIEW_PRESETS = {
   global: { label: '东亚全局', rect: null },
@@ -20,7 +21,7 @@ export const LAYER_DEFS = [
   { key: 'modernProvinces', label: '现代省界参照' },
 ];
 
-export function createMapHud(layers, { onToggleLayer, onSelectPreset, onToggleFullscreen }) {
+export function createMapHud(layers, { onToggleLayer, onSelectViewPreset, onSelectLayerPreset }) {
   const zoomDock = htmlEl('div', 'sbx-map-zoom-dock');
   const zoomInBtn = htmlEl('button', 'sbx-map-ctrl-btn', '+');
   zoomInBtn.type = 'button';
@@ -36,27 +37,37 @@ export function createMapHud(layers, { onToggleLayer, onSelectPreset, onToggleFu
   zoomResetBtn.setAttribute('aria-label', '重置为东亚全局视野');
   zoomDock.append(zoomInBtn, zoomOutBtn, zoomResetBtn);
 
+  // Top-left: compact one-tap layer preset bar + coordinate badge (desktop)
+  const hudTl = htmlEl('div', 'sbx-hud-tl');
+  const presetBar = htmlEl('div', 'sbx-preset-bar');
+  presetBar.setAttribute('role', 'group');
+  presetBar.setAttribute('aria-label', '图层快捷预设');
+
+  const presetBarButtons = new Map();
+  const popoverPresetButtons = new Map();
+
+  for (const [key, spec] of Object.entries(MAP_LAYER_PRESETS)) {
+    const btn = htmlEl('button', 'sbx-preset-bar-btn', spec.label);
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', 'false');
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeLayerPopover();
+      onSelectLayerPreset?.(key);
+    });
+    presetBar.append(btn);
+    presetBarButtons.set(key, btn);
+  }
+
   const coordBadge = htmlEl('div', 'sbx-map-coord', '111.00°E, 35.00°N');
+  hudTl.append(presetBar, coordBadge);
 
+  // Top-right: 图层 button + solid-white popover
   const layerWrap = htmlEl('div', 'sbx-layer-wrap');
-  const trRow = htmlEl('div', 'sbx-hud-tr-row');
-
-  const fullscreenBtn = htmlEl('button', 'sbx-layer-trigger sbx-fullscreen-btn', '全屏地图');
-  fullscreenBtn.type = 'button';
-  fullscreenBtn.setAttribute('aria-pressed', 'false');
-  fullscreenBtn.setAttribute('aria-label', '切换全屏地图与侧栏');
-  fullscreenBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    closeLayerPopover();
-    onToggleFullscreen?.();
-  });
-
   const layerTrigger = htmlEl('button', 'sbx-layer-trigger', '图层');
   layerTrigger.type = 'button';
   layerTrigger.setAttribute('aria-expanded', 'false');
   layerTrigger.setAttribute('aria-label', '切换地图图层与区域视野');
-
-  trRow.append(fullscreenBtn, layerTrigger);
 
   const layerPopover = htmlEl('div', 'sbx-layer-popover');
   layerPopover.hidden = true;
@@ -68,17 +79,38 @@ export function createMapHud(layers, { onToggleLayer, onSelectPreset, onToggleFu
   layerClose.setAttribute('aria-label', '关闭图层面板');
   popoverHead.append(layerClose);
 
-  const presetRow = htmlEl('div', 'sbx-popover-presets');
+  // Section 1: 快捷图层预设
+  const layerPresetSec = htmlEl('div', 'sbx-popover-sec');
+  layerPresetSec.append(htmlEl('span', 'sbx-popover-label', '快捷图层预设'));
+  const layerPresetRow = htmlEl('div', 'sbx-popover-presets');
+  for (const [key, spec] of Object.entries(MAP_LAYER_PRESETS)) {
+    const pBtn = htmlEl('button', 'sbx-preset-pill', spec.label);
+    pBtn.type = 'button';
+    pBtn.setAttribute('aria-pressed', 'false');
+    pBtn.addEventListener('click', () => onSelectLayerPreset?.(key));
+    layerPresetRow.append(pBtn);
+    popoverPresetButtons.set(key, pBtn);
+  }
+  layerPresetSec.append(layerPresetRow);
+
+  // Section 2: 视野定位
+  const viewPresetSec = htmlEl('div', 'sbx-popover-sec');
+  viewPresetSec.append(htmlEl('span', 'sbx-popover-label', '视野定位'));
+  const viewPresetRow = htmlEl('div', 'sbx-popover-presets');
   for (const [key, spec] of Object.entries(VIEW_PRESETS)) {
     const pBtn = htmlEl('button', 'sbx-preset-pill', spec.label);
     pBtn.type = 'button';
     pBtn.addEventListener('click', () => {
-      onSelectPreset?.(key);
+      onSelectViewPreset?.(key);
       closeLayerPopover();
     });
-    presetRow.append(pBtn);
+    viewPresetRow.append(pBtn);
   }
+  viewPresetSec.append(viewPresetRow);
 
+  // Section 3: 细项图层勾选
+  const detailLayerSec = htmlEl('div', 'sbx-popover-sec');
+  detailLayerSec.append(htmlEl('span', 'sbx-popover-label', '细项图层'));
   const layerList = htmlEl('div', 'sbx-popover-layers');
   const layerInputs = new Map();
   for (const def of LAYER_DEFS) {
@@ -91,14 +123,32 @@ export function createMapHud(layers, { onToggleLayer, onSelectPreset, onToggleFu
     row.append(cb, htmlEl('span', '', def.label));
     layerList.append(row);
   }
+  detailLayerSec.append(layerList);
 
-  layerPopover.append(popoverHead, presetRow, layerList);
-  layerWrap.append(trRow, layerPopover);
+  layerPopover.append(popoverHead, layerPresetSec, viewPresetSec, detailLayerSec);
+  layerWrap.append(layerTrigger, layerPopover);
 
   function closeLayerPopover() {
     layerPopover.hidden = true;
     layerTrigger.setAttribute('aria-expanded', 'false');
     layerTrigger.classList.remove('active');
+  }
+
+  function syncPresetState(activeKey) {
+    for (const [key, btn] of presetBarButtons) {
+      const active = key === activeKey;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    for (const [key, btn] of popoverPresetButtons) {
+      const active = key === activeKey;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
+  function setEditMode(enabled) {
+    presetBar.hidden = Boolean(enabled);
   }
 
   layerTrigger.addEventListener('click', (e) => {
@@ -138,16 +188,20 @@ export function createMapHud(layers, { onToggleLayer, onSelectPreset, onToggleFu
   drawCancelBtn.type = 'button';
   drawHud.append(drawHint, drawUndoBtn, drawFinishBtn, drawCancelBtn);
 
+  syncPresetState('regions');
+
   return {
     zoomDock,
     zoomInBtn,
     zoomOutBtn,
     zoomResetBtn,
+    hudTl,
     coordBadge,
     layerWrap,
-    fullscreenBtn,
     layerInputs,
     closeLayerPopover,
+    syncPresetState,
+    setEditMode,
     legendBox,
     legendList,
     drawHud,

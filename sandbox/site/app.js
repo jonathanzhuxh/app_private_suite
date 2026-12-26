@@ -2,15 +2,14 @@ import { accessPath } from '/shared/routes.js?v=7';
 import { deriveWriteTokenKey, loadSharedWriteToken } from '/shared/write-token.js?v=1';
 import { clearSession, readSession } from '/shared/session.js?v=1';
 import {
+  ATLAS_TABS,
   INST_TABS,
-  SPATIAL_TABS,
   TAB_TITLES,
-  TOPIC_LAYER_PRESETS,
   buildDocIndex,
   normalizeTab,
   parseRouteFromLocation,
   tabUrl,
-} from './routes.js?v=2';
+} from './routes.js?v=3';
 import {
   clearSandboxCaches,
   fetchAllData,
@@ -22,9 +21,10 @@ import {
   saveEditableState,
   verifySessionKey,
 } from './store.js?v=1';
-import { createMapEngine } from './map.js?v=2';
+import { createMapEngine } from './map.js?v=3';
 import { createWorldMutations, renderEditToolbarEl } from './editor.js?v=1';
-import { renderNarrativePanel, renderMapFloatingSheet } from './narrative.js?v=3';
+import { renderMapFloatingSheet } from './narrative.js?v=4';
+import { renderAtlasPageView } from './atlas-pages.js?v=1';
 import { renderInstitutionsView } from './institutions.js?v=2';
 import { renderReaderView } from './reader.js?v=2';
 
@@ -57,9 +57,8 @@ let docsSha = '';
 let docTitleIndex = new Map();
 
 // Route & UI state
-let activeTab = 'regions'; // 'regions' | 'military' | 'corridors' | 'central' | 'local' | 'policy' | 'docs'
+let activeTab = 'map'; // 'map' | 'regions' | 'military' | 'corridors' | 'foreign' | 'central' | 'local' | 'policy' | 'docs'
 let activeDocId = '2025-whitepaper';
-let mapFullscreen = false;
 let filterPolityId = '';
 
 // Edit state
@@ -76,9 +75,8 @@ let workbenchEl = null;
 let mapColEl = null;
 let mapStageEl = null;
 let editToolbarEl = null;
-let narrativeEl = null;
 let floatingSheetEl = null;
-let instWrapEl = null;
+let editorialWrapEl = null;
 let readerWrapEl = null;
 let mapEngine = null;
 
@@ -191,17 +189,11 @@ function performUndo() {
   showToast('已撤销上一步修改');
 }
 
-function applySpatialTopicPreset(tab) {
-  const preset = TOPIC_LAYER_PRESETS[tab];
-  if (!preset || !mapEngine) return;
-  mapEngine.applyLayerPreset(preset);
-}
-
 function updateTopBar({ instantScroll = false } = {}) {
-  const isSpatial = SPATIAL_TABS.has(activeTab);
-  editToggleBtn.hidden = !isSpatial;
-  editToggleBtn.classList.toggle('active', editEnabled);
-  editToggleBtn.setAttribute('aria-pressed', editEnabled ? 'true' : 'false');
+  const isMap = activeTab === 'map';
+  editToggleBtn.hidden = !isMap;
+  editToggleBtn.classList.toggle('active', editEnabled && isMap);
+  editToggleBtn.setAttribute('aria-pressed', editEnabled && isMap ? 'true' : 'false');
   editToggleBtn.textContent = editEnabled ? '完成' : '编辑';
 
   document.title = TAB_TITLES[activeTab] || '架空东亚 · Sandbox';
@@ -227,7 +219,7 @@ function updateTopBar({ instantScroll = false } = {}) {
 
 function renderEditToolbar() {
   renderEditToolbarEl(editToolbarEl, {
-    visible: editEnabled && SPATIAL_TABS.has(activeTab),
+    visible: editEnabled && activeTab === 'map',
     activeMode,
     undoCount: undoStack.length,
     dirtyCount,
@@ -266,19 +258,15 @@ function ensureWorkbenchMounted() {
   mapColEl.append(mapStageEl);
   mapStageEl.append(editToolbarEl, floatingSheetEl);
 
-  narrativeEl = document.createElement('aside');
-  narrativeEl.className = 'sbx-narrative-col';
-  narrativeEl.setAttribute('aria-label', '专题导览与详情面板');
-
-  instWrapEl = document.createElement('section');
-  instWrapEl.className = 'sbx-inst-wrap';
-  instWrapEl.hidden = true;
+  editorialWrapEl = document.createElement('section');
+  editorialWrapEl.className = 'sbx-inst-wrap';
+  editorialWrapEl.hidden = true;
 
   readerWrapEl = document.createElement('section');
   readerWrapEl.className = 'sbx-reader-wrap';
   readerWrapEl.hidden = true;
 
-  workbenchEl.append(mapColEl, narrativeEl, instWrapEl, readerWrapEl);
+  workbenchEl.append(mapColEl, editorialWrapEl, readerWrapEl);
   view.replaceChildren(workbenchEl);
 
   const canvasHost = document.createElement('div');
@@ -305,10 +293,6 @@ function ensureWorkbenchMounted() {
       }
     },
     onTogglePolity: togglePolityFilter,
-    onToggleFullscreen: () => {
-      mapFullscreen = !mapFullscreen;
-      syncUI();
-    },
     onPaintUnit: (unitId, targetRegionId) => {
       worldOps.assignUnitToRegion(unitId, targetRegionId, { selectUnit: false });
     },
@@ -366,7 +350,9 @@ function getPanelActions() {
       selected = null;
       syncMapPanels();
     },
-    onTogglePolity: togglePolityFilter,
+    onExitPaintMode: () => {
+      selectMode('browse');
+    },
     onSelectPaintRegion: (rid) => {
       paintRegionId = rid;
       mapEngine?.setPaintRegion(rid);
@@ -385,37 +371,26 @@ function getPanelActions() {
       mapEngine?.focusRegion(reg);
       syncMapPanels();
     },
-    onFocusMarker: (mkId) => {
-      const mk = (currentWorld()?.markers || []).find((m) => m.id === mkId);
-      if (!mk) return;
-      selected = { type: 'marker', id: mkId };
-      mapEngine?.focusLngLat(mk.lng, mk.lat, 320);
-      syncMapPanels();
-    },
-    onFocusLine: (lnId) => {
-      const ln = (currentWorld()?.lines || []).find((l) => l.id === lnId);
-      if (!ln) return;
-      selected = { type: 'line', id: lnId };
-      mapEngine?.focusLine(ln);
-      syncMapPanels();
-    },
-    onSwitchTopic: (topicId) => setTab(topicId),
-    onStartDrawMode: () => {
-      editEnabled = true;
-      activeMode = 'draw';
-      selected = null;
-      syncUI();
-      showToast('已开启「绘线」模式：点击地图添加线路顶点');
-    },
-    onOpenDoc: (docId) => {
-      activeDocId = docId || '2025-whitepaper';
-      setTab('docs', { docId: activeDocId });
-    },
   };
 }
 
+function locateOnMap({ preset, polityFilter = '', selection = null, focusFn = null }) {
+  activeTab = 'map';
+  filterPolityId = polityFilter;
+  selected = selection;
+  if (editEnabled) {
+    editEnabled = false;
+    activeMode = 'browse';
+    mapEngine?.cancelDraw();
+  }
+  mapEngine?.setPolityFilter(polityFilter);
+  if (preset) mapEngine?.applyLayerPreset(preset);
+  history.pushState(null, '', tabUrl('map'));
+  syncUI({ onMapReady: () => focusFn?.(mapEngine) });
+}
+
 function syncMapPanels() {
-  if (!mapEngine || !SPATIAL_TABS.has(activeTab)) return;
+  if (!mapEngine || activeTab !== 'map') return;
   const w = currentWorld();
   mapEngine.setWorldState(w);
   mapEngine.setPolityFilter(filterPolityId);
@@ -424,37 +399,86 @@ function syncMapPanels() {
   mapEngine.setPaintRegion(paintRegionId);
   mapEngine.setSelection(selected);
 
-  const statePayload = {
+  renderMapFloatingSheet(floatingSheetEl, {
     basemap,
     world: w,
-    docsData,
-    activeTab,
     mode: activeMode,
     editEnabled,
     selected,
     paintRegionId,
-    filterPolityId,
     actions: getPanelActions(),
-  };
-
-  if (!mapFullscreen) {
-    floatingSheetEl.hidden = true;
-    renderNarrativePanel(narrativeEl, statePayload);
-  } else {
-    renderMapFloatingSheet(floatingSheetEl, statePayload);
-  }
+  });
 }
 
-function syncInstitutions() {
-  if (!instWrapEl || !INST_TABS.has(activeTab)) return;
-  renderInstitutionsView(instWrapEl, {
-    topic: activeTab,
-    docsData,
-    onOpenDoc: (docId) => {
-      activeDocId = docId || '2025-whitepaper';
-      setTab('docs', { docId: activeDocId });
-    },
-  });
+function syncEditorial() {
+  if (!editorialWrapEl) return;
+  if (ATLAS_TABS.has(activeTab)) {
+    renderAtlasPageView(editorialWrapEl, {
+      topic: activeTab,
+      basemap,
+      world: currentWorld(),
+      docsData,
+      onLocateRegion: (regId) => {
+        const reg = (currentWorld()?.regions || []).find((r) => r.id === regId);
+        if (!reg) return;
+        locateOnMap({
+          preset: 'regions',
+          selection: { type: 'region', id: regId },
+          focusFn: (eng) => eng.focusRegion(reg),
+        });
+      },
+      onLocateMarker: (mkId) => {
+        const mk = (currentWorld()?.markers || []).find((m) => m.id === mkId);
+        if (!mk) return;
+        locateOnMap({
+          preset: 'military',
+          selection: { type: 'marker', id: mkId },
+          focusFn: (eng) => eng.focusLngLat(mk.lng, mk.lat, 320),
+        });
+      },
+      onLocateLine: (lnId) => {
+        const ln = (currentWorld()?.lines || []).find((l) => l.id === lnId);
+        if (!ln) return;
+        locateOnMap({
+          preset: 'corridors',
+          selection: { type: 'line', id: lnId },
+          focusFn: (eng) => eng.focusLine(ln),
+        });
+      },
+      onLocatePolity: (polId) => {
+        locateOnMap({
+          preset: 'regions',
+          polityFilter: polId,
+          selection: null,
+          focusFn: (eng) => eng.focusPolity(polId),
+        });
+      },
+      onOpenMapCorridors: () => {
+        locateOnMap({
+          preset: 'corridors',
+          selection: null,
+          focusFn: (eng) => eng.setPreset('global'),
+        });
+      },
+      onSwitchTopic: (topicId) => setTab(topicId),
+      onOpenDoc: (docId) => {
+        activeDocId = docId || '2025-whitepaper';
+        setTab('docs', { docId: activeDocId });
+      },
+    });
+    return;
+  }
+
+  if (INST_TABS.has(activeTab)) {
+    renderInstitutionsView(editorialWrapEl, {
+      topic: activeTab,
+      docsData,
+      onOpenDoc: (docId) => {
+        activeDocId = docId || '2025-whitepaper';
+        setTab('docs', { docId: activeDocId });
+      },
+    });
+  }
 }
 
 function syncReader() {
@@ -478,7 +502,7 @@ function syncReader() {
   });
 }
 
-function syncUI({ instantScroll = false } = {}) {
+function syncUI({ instantScroll = false, onMapReady = null } = {}) {
   if (concealed || !authorized || !basemap || !editableState) return;
   loading.hidden = true;
   bar.hidden = false;
@@ -490,24 +514,23 @@ function syncUI({ instantScroll = false } = {}) {
   view.className = 'sandbox-main is-workbench';
   ensureWorkbenchMounted();
 
-  const isMapVisible = SPATIAL_TABS.has(activeTab);
+  const isMap = activeTab === 'map';
+  const isEditorial = ATLAS_TABS.has(activeTab) || INST_TABS.has(activeTab);
   workbenchEl.dataset.worldTab = activeTab;
-  workbenchEl.dataset.mapLayout = isMapVisible ? (mapFullscreen ? 'fullscreen' : 'split') : 'page';
 
-  mapColEl.hidden = !isMapVisible;
-  narrativeEl.hidden = !isMapVisible || mapFullscreen;
-  instWrapEl.hidden = !INST_TABS.has(activeTab);
+  mapColEl.hidden = !isMap;
+  editorialWrapEl.hidden = !isEditorial;
   readerWrapEl.hidden = activeTab !== 'docs';
 
-  mapEngine.setFullscreen(mapFullscreen);
   renderEditToolbar();
   syncMapPanels();
-  syncInstitutions();
+  syncEditorial();
   syncReader();
-  if (isMapVisible) {
+  if (isMap) {
     requestAnimationFrame(() => {
-      if (!concealed && mapEngine && SPATIAL_TABS.has(activeTab)) {
+      if (!concealed && mapEngine && activeTab === 'map') {
         mapEngine.refreshLayout({ immediate: true });
+        onMapReady?.();
       }
     });
   }
@@ -519,17 +542,16 @@ function setTab(nextTab, { docId = '', push = true } = {}) {
   activeTab = cleanTab;
   if (docId) activeDocId = docId;
 
-  if (!SPATIAL_TABS.has(cleanTab) && editEnabled) {
+  if (cleanTab !== 'map' && editEnabled) {
     editEnabled = false;
     activeMode = 'browse';
     mapEngine?.cancelDraw();
   }
 
-  if (changed && SPATIAL_TABS.has(cleanTab)) {
+  if (changed && cleanTab === 'map') {
     selected = null;
     filterPolityId = '';
     mapEngine?.setPolityFilter('');
-    applySpatialTopicPreset(cleanTab);
   }
 
   if (push) {
@@ -625,7 +647,7 @@ async function refreshFromRemoteQuietly() {
       syncUI();
     } else if (needsPanelsRefresh) {
       syncMapPanels();
-      syncInstitutions();
+      syncEditorial();
       syncReader();
     }
 
@@ -702,11 +724,10 @@ barBrand?.addEventListener('click', (event) => {
   event.preventDefault();
   selected = null;
   filterPolityId = '';
-  mapFullscreen = false;
   mapEngine?.setPolityFilter('');
+  mapEngine?.applyLayerPreset('regions');
   mapEngine?.setPreset('global');
-  applySpatialTopicPreset('regions');
-  setTab('regions');
+  setTab('map');
 });
 refreshBtn?.addEventListener('click', refreshFromRemote);
 lockBtn?.addEventListener('click', lock);
@@ -717,12 +738,8 @@ topicNav?.addEventListener('click', (event) => {
 });
 
 editToggleBtn?.addEventListener('click', () => {
+  if (activeTab !== 'map') return;
   editEnabled = !editEnabled;
-  if (editEnabled && !SPATIAL_TABS.has(activeTab)) {
-    activeTab = 'regions';
-    applySpatialTopicPreset('regions');
-    history.replaceState(null, '', tabUrl('regions'));
-  }
   if (!editEnabled) {
     activeMode = 'browse';
     mapEngine?.cancelDraw();
@@ -736,13 +753,12 @@ window.addEventListener('popstate', () => {
   const changed = route.tab !== activeTab;
   activeTab = route.tab;
   if (route.doc) activeDocId = route.doc;
-  if (!SPATIAL_TABS.has(activeTab)) {
+  if (activeTab !== 'map') {
     editEnabled = false;
     activeMode = 'browse';
   } else if (changed) {
     filterPolityId = '';
     mapEngine?.setPolityFilter('');
-    applySpatialTopicPreset(activeTab);
   }
   selected = null;
   syncUI();
@@ -753,7 +769,7 @@ window.addEventListener('keydown', (event) => {
   const tag = event.target?.tagName;
   const isEditingInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey && !isEditingInput) {
-    if (editEnabled) {
+    if (editEnabled && activeTab === 'map') {
       event.preventDefault();
       performUndo();
     }
@@ -789,7 +805,7 @@ function mountAndReveal(expires) {
   ensurePaintRegionValid();
   expiryTimer = setTimeout(lock, Math.max(0, expires - Date.now()));
   ensureWorkbenchMounted();
-  if (SPATIAL_TABS.has(activeTab)) applySpatialTopicPreset(activeTab);
+  mapEngine.applyLayerPreset('regions');
   syncUI({ instantScroll: true });
 }
 
@@ -892,7 +908,7 @@ async function start() {
         docsSha = docRes.sha || '';
         docTitleIndex = buildDocIndex(docsData);
         syncMapPanels();
-        syncInstitutions();
+        syncEditorial();
         syncReader();
       }
     });

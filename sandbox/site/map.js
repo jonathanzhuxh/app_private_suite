@@ -1,11 +1,13 @@
 import {
   buildLinePath,
   htmlEl,
+  markerShape,
   projectLngLat,
   svgEl,
   unprojectXY,
-} from './map-geo.js?v=1';
-import { createMapHud, VIEW_PRESETS } from './map-hud.js?v=1';
+} from './map-geo.js?v=2';
+import { createMapHud, VIEW_PRESETS } from './map-hud.js?v=2';
+import { MAP_LAYER_PRESETS } from './routes.js?v=3';
 
 const CORE_MARKER_KINDS = new Set(['capital', 'municipality', 'joint', 'fortress', 'city', 'event']);
 
@@ -16,19 +18,20 @@ export function createMapEngine(stageEl, callbacks) {
   let mode = 'browse'; // 'browse' | 'paint' | 'place' | 'draw'
   let editEnabled = false;
   let softFill = false;
+  let activePresetKey = 'regions';
   let selected = null; // { type: 'unit'|'marker'|'line'|'region', id }
   let paintRegionId = '';
 
   let layers = {
-    fill: true,
-    daoBorders: true,
-    rivers: true,
-    capitals: true,
-    lines: true,
-    alliances: true,
-    allBases: false,
-    mountains: false,
-    modernProvinces: false,
+    fill: MAP_LAYER_PRESETS.regions.fill,
+    daoBorders: MAP_LAYER_PRESETS.regions.daoBorders,
+    rivers: MAP_LAYER_PRESETS.regions.rivers,
+    capitals: MAP_LAYER_PRESETS.regions.capitals,
+    lines: MAP_LAYER_PRESETS.regions.lines,
+    alliances: MAP_LAYER_PRESETS.regions.alliances,
+    allBases: MAP_LAYER_PRESETS.regions.allBases,
+    mountains: MAP_LAYER_PRESETS.regions.mountains,
+    modernProvinces: MAP_LAYER_PRESETS.regions.modernProvinces,
   };
 
   let vb = { x: 0, y: 0, w: 1400, h: 920 };
@@ -70,16 +73,44 @@ export function createMapEngine(stageEl, callbacks) {
     markerLayer,
   );
 
+  function detectMatchingPreset() {
+    for (const [key, spec] of Object.entries(MAP_LAYER_PRESETS)) {
+      if (Boolean(spec.softFill) !== softFill) continue;
+      const matches = Object.keys(layers).every((k) => Boolean(spec[k]) === Boolean(layers[k]));
+      if (matches) return key;
+    }
+    return '';
+  }
+
+  function applyLayerPreset(presetOrKey) {
+    const key = typeof presetOrKey === 'string' ? presetOrKey : '';
+    const preset = key ? MAP_LAYER_PRESETS[key] : presetOrKey;
+    if (!preset) return;
+    for (const k of Object.keys(layers)) {
+      if (Object.hasOwn(preset, k)) {
+        layers[k] = Boolean(preset[k]);
+      }
+    }
+    if (Object.hasOwn(preset, 'softFill')) {
+      softFill = Boolean(preset.softFill);
+    }
+    activePresetKey = key || detectMatchingPreset();
+    syncPresetState(activePresetKey);
+    renderAll();
+  }
+
   const {
     zoomDock,
     zoomInBtn,
     zoomOutBtn,
     zoomResetBtn,
+    hudTl,
     coordBadge,
     layerWrap,
-    fullscreenBtn,
     layerInputs,
     closeLayerPopover,
+    syncPresetState,
+    setEditMode,
     legendBox,
     legendList,
     drawHud,
@@ -89,13 +120,15 @@ export function createMapEngine(stageEl, callbacks) {
   } = createMapHud(layers, {
     onToggleLayer: (key, checked) => {
       layers[key] = checked;
+      activePresetKey = detectMatchingPreset();
+      syncPresetState(activePresetKey);
       renderAll();
     },
-    onSelectPreset: (key) => setPreset(key),
-    onToggleFullscreen: () => callbacks.onToggleFullscreen?.(),
+    onSelectViewPreset: (key) => setPreset(key),
+    onSelectLayerPreset: (key) => applyLayerPreset(key),
   });
 
-  stageEl.append(svg, zoomDock, coordBadge, layerWrap, legendBox, drawHud);
+  stageEl.append(svg, zoomDock, hudTl, layerWrap, legendBox, drawHud);
 
   const unitPathMap = new Map();
   let unitRegionIndex = new Map();
@@ -502,45 +535,6 @@ export function createMapEngine(stageEl, callbacks) {
     }
   }
 
-  function markerShape(kind) {
-    switch (kind) {
-      case 'capital':
-        return [
-          svgEl('circle', { r: 7, class: 'sbx-mk-ring', fill: '#ffffff', stroke: '#0f766e', 'stroke-width': 2 }),
-          svgEl('circle', { r: 3.3, fill: '#0f766e' }),
-        ];
-      case 'municipality':
-        return [
-          svgEl('rect', { x: -4.8, y: -4.8, width: 9.6, height: 9.6, rx: 2, fill: '#0f766e', stroke: '#ffffff', 'stroke-width': 1.5 }),
-        ];
-      case 'joint':
-        return [
-          svgEl('polygon', { points: '0,-7 6.4,0 0,7 -6.4,0', fill: '#0f766e', stroke: '#ffffff', 'stroke-width': 1.5 }),
-          svgEl('circle', { r: 1.8, fill: '#ffffff' }),
-        ];
-      case 'army':
-        return [
-          svgEl('polygon', { points: '0,-5.8 5.4,4.4 -5.4,4.4', fill: '#b45309', stroke: '#ffffff', 'stroke-width': 1.4 }),
-        ];
-      case 'navy':
-        return [
-          svgEl('polygon', { points: '-5.4,-4.4 5.4,-4.4 0,6', fill: '#1d4ed8', stroke: '#ffffff', 'stroke-width': 1.4 }),
-        ];
-      case 'fortress':
-        return [
-          svgEl('polygon', { points: '-5,-5 5,-5 5,1.8 0,6 -5,1.8', fill: '#475569', stroke: '#ffffff', 'stroke-width': 1.4 }),
-        ];
-      case 'event':
-        return [
-          svgEl('polygon', { points: '0,-6 6,0 0,6 -6,0', fill: '#b91c1c', stroke: '#ffffff', 'stroke-width': 1.4 }),
-        ];
-      default:
-        return [
-          svgEl('circle', { r: 4.4, fill: '#334155', stroke: '#ffffff', 'stroke-width': 1.4 }),
-        ];
-    }
-  }
-
   function renderMarkers() {
     markerLayer.replaceChildren();
     if (!basemap || !world) return;
@@ -874,24 +868,7 @@ export function createMapEngine(stageEl, callbacks) {
       world = nextWorld;
       renderAll();
     },
-    applyLayerPreset(preset) {
-      if (!preset) return;
-      for (const key of Object.keys(layers)) {
-        if (Object.hasOwn(preset, key)) {
-          layers[key] = Boolean(preset[key]);
-        }
-      }
-      if (Object.hasOwn(preset, 'softFill')) {
-        softFill = Boolean(preset.softFill);
-      }
-      renderAll();
-    },
-    setFullscreen(isFull) {
-      const active = Boolean(isFull);
-      fullscreenBtn.textContent = active ? '显示侧栏' : '全屏地图';
-      fullscreenBtn.classList.toggle('active', active);
-      fullscreenBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    },
+    applyLayerPreset,
     refreshLayout,
     setPolityFilter(nextPolityId) {
       filterPolityId = nextPolityId || '';
@@ -902,6 +879,7 @@ export function createMapEngine(stageEl, callbacks) {
     setEditEnabled(enabled) {
       editEnabled = Boolean(enabled);
       stageEl.dataset.edit = editEnabled ? 'on' : 'off';
+      setEditMode(editEnabled);
       if (!editEnabled) {
         mode = 'browse';
         drawPts = [];

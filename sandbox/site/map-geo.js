@@ -94,3 +94,42 @@ export function buildLinePath(ln, projection) {
   if (ln.smooth) return buildSmoothPath(pts);
   return `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}` + pts.slice(1).map(([x, y]) => `L${x.toFixed(1)},${y.toFixed(1)}`).join('');
 }
+
+export function markerShape(kind) {
+  switch (kind) {
+    case 'capital':
+      return [
+        svgEl('circle', { r: 7, class: 'sbx-mk-ring', fill: '#ffffff', stroke: '#0f766e', 'stroke-width': 2 }),
+        svgEl('circle', { r: 3.3, fill: '#0f766e' }),
+      ];
+    case 'municipality':
+      return [
+        svgEl('rect', { x: -4.8, y: -4.8, width: 9.6, height: 9.6, rx: 2, fill: '#0f766e', stroke: '#ffffff', 'stroke-width': 1.5 }),
+      ];
+    case 'joint':
+      return [
+        svgEl('polygon', { points: '0,-7 6.4,0 0,7 -6.4,0', fill: '#0f766e', stroke: '#ffffff', 'stroke-width': 1.5 }),
+        svgEl('circle', { r: 1.8, fill: '#ffffff' }),
+      ];
+    case 'army':
+      return [
+        svgEl('polygon', { points: '0,-5.8 5.4,4.4 -5.4,4.4', fill: '#b45309', stroke: '#ffffff', 'stroke-width': 1.4 }),
+      ];
+    case 'navy':
+      return [
+        svgEl('polygon', { points: '-5.4,-4.4 5.4,-4.4 0,6', fill: '#1d4ed8', stroke: '#ffffff', 'stroke-width': 1.4 }),
+      ];
+    case 'fortress':
+      return [
+        svgEl('polygon', { points: '-5,-5 5,-5 5,1.8 0,6 -5,1.8', fill: '#475569', stroke: '#ffffff', 'stroke-width': 1.4 }),
+      ];
+    case 'event':
+      return [
+        svgEl('polygon', { points: '0,-6 6,0 0,6 -6,0', fill: '#b91c1c', stroke: '#ffffff', 'stroke-width': 1.4 }),
+      ];
+    default:
+      return [
+        svgEl('circle', { r: 4.4, fill: '#334155', stroke: '#ffffff', 'stroke-width': 1.4 }),
+      ];
+  }
+}
