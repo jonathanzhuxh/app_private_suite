@@ -45,13 +45,13 @@ export const TOPIC_LAYER_PRESETS = Object.freeze({
 });
 
 export const TAB_TITLES = Object.freeze({
-  regions: '行政区划 · 架空 2000 · Sandbox',
-  military: '军事部署 · 架空 2000 · Sandbox',
-  corridors: '交通走廊 · 架空 2000 · Sandbox',
-  central: '中央制度 · 架空 2000 · Sandbox',
-  local: '地方制度 · 架空 2000 · Sandbox',
-  policy: '基本国策 · 架空 2000 · Sandbox',
-  docs: '文库 · 架空 2000 · Sandbox',
+  regions: '行政区划 · 架空东亚 · Sandbox',
+  military: '军事部署 · 架空东亚 · Sandbox',
+  corridors: '交通走廊 · 架空东亚 · Sandbox',
+  central: '中央制度 · 架空东亚 · Sandbox',
+  local: '地方制度 · 架空东亚 · Sandbox',
+  policy: '基本国策 · 架空东亚 · Sandbox',
+  docs: '文库 · 架空东亚 · Sandbox',
 });
 
 export function normalizeTab(raw) {

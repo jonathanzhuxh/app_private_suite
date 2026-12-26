@@ -101,8 +101,6 @@ body.sbx-body {
   position: sticky;
   top: 0;
   z-index: 35;
-  height: 48px;
-  min-height: 48px;
   border-bottom: 1px solid var(--border);
   background: var(--header-bg);
   -webkit-backdrop-filter: blur(12px);
@@ -116,11 +114,10 @@ body.sbx-body {
 .sbx-topic-nav-inner {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   width: max-content;
-  min-height: 47px;
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 8px 24px;
 }
 .sbx-topic-pill {
   display: inline-flex;
@@ -803,6 +800,7 @@ body.sbx-body {
   .sbx-bar-left { flex: 1 1 auto; }
   .sbx-bar-right { flex: 0 0 auto; gap: 6px; }
   .sbx-topbar .project-shell-action:not(.project-shell-home) { padding: 0 10px; font-size: 13px; }
+  .sbx-topic-nav-inner { padding: 8px 16px; }
   .sbx-panel-head { padding: 14px 16px 12px; }
   .sbx-panel-body { padding: 16px 16px 28px; gap: 16px; }
 

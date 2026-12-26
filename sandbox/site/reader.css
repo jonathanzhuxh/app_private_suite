@@ -524,9 +524,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .sbx-reader-mobile-track {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     width: max-content;
-    padding: 6px 16px;
+    padding: 8px 16px;
   }
   .sbx-reader-mobile-nav .sbx-reader-item {
     width: auto;

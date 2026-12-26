@@ -6,7 +6,7 @@ export const PRIVATE_MODULES = Object.freeze([
   { slug: 'resume', title: 'Resume', subtitle: '职业档案与事实源沉淀', path: '/resume/' },
   { slug: 'career', title: 'Career', subtitle: '求职工作台、简历与文本库', path: '/career/' },
   { slug: 'newspaper', title: 'Newspaper', subtitle: '每日精选简报与专题', path: '/newspaper/' },
-  { slug: 'sandbox', title: 'Sandbox', subtitle: '架空 2000 年版图与制度推演', path: '/sandbox/' },
+  { slug: 'sandbox', title: 'Sandbox', subtitle: '架空东亚版图与制度推演', path: '/sandbox/' },
 ]);
 
 export const PRIVATE_SYSTEM_CARDS = Object.freeze([

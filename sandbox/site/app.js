@@ -10,7 +10,7 @@ import {
   normalizeTab,
   parseRouteFromLocation,
   tabUrl,
-} from './routes.js?v=1';
+} from './routes.js?v=2';
 import {
   clearSandboxCaches,
   fetchAllData,
@@ -24,7 +24,7 @@ import {
 } from './store.js?v=1';
 import { createMapEngine } from './map.js?v=2';
 import { createWorldMutations, renderEditToolbarEl } from './editor.js?v=1';
-import { renderNarrativePanel, renderMapFloatingSheet } from './narrative.js?v=2';
+import { renderNarrativePanel, renderMapFloatingSheet } from './narrative.js?v=3';
 import { renderInstitutionsView } from './institutions.js?v=2';
 import { renderReaderView } from './reader.js?v=2';
 
@@ -204,7 +204,7 @@ function updateTopBar({ instantScroll = false } = {}) {
   editToggleBtn.setAttribute('aria-pressed', editEnabled ? 'true' : 'false');
   editToggleBtn.textContent = editEnabled ? '完成' : '编辑';
 
-  document.title = TAB_TITLES[activeTab] || '架空 2000 · Sandbox';
+  document.title = TAB_TITLES[activeTab] || '架空东亚 · Sandbox';
 
   if (topicNav) {
     let activeBtn = null;

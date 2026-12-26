@@ -381,7 +381,7 @@ function renderRegionsGuide(body, { world, filterPolityId, actions }) {
   const introTitleRow = el('div', 'sbx-guide-title-row');
   introTitleRow.append(
     el('span', 'sbx-era-badge', world.year || '2000'),
-    el('h2', 'sbx-guide-h2', world.title || '架空 2000 年'),
+    el('h2', 'sbx-guide-h2', world.title || '架空东亚'),
   );
   introCard.append(introTitleRow);
   if (world.subtitle) introCard.append(el('p', 'sbx-guide-subtitle', world.subtitle));
