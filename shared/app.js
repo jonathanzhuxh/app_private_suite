@@ -1,5 +1,5 @@
-import { encode, unlockWithContentKey } from './vault.js?v=1';
-import { accessPath, PRIVATE_MODULES, PRIVATE_SYSTEM_CARDS, PROJECTS, safeRoute } from './routes.js?v=6';
+import { unlockWithContentKey } from './vault.js?v=1';
+import { accessPath, PRIVATE_MODULES, PRIVATE_SYSTEM_CARDS, PROJECTS, safeRoute } from './routes.js?v=7';
 import { clearSession, readSession } from './session.js?v=1';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
 
@@ -42,20 +42,11 @@ function hasLocalChanges() {
   return Boolean(vault && archiveFingerprint(vault) !== vaultBase);
 }
 
-function buildSandboxHandoffUrl(rawKey, expires) {
-  const base = PROJECTS.get('sandbox') || 'https://sandbox.jonathanzhuxh.com/';
-  if (!rawKey || rawKey.length !== 32 || !Number.isFinite(expires) || expires <= Date.now()) {
-    return base;
-  }
-  return `${base}#k=${encode(rawKey)}&exp=${expires}`;
-}
-
 function renderCard(item) {
   const iconSvg = CARD_ICONS[item.slug] || '';
   const relAttr = item.external ? ' rel="noopener noreferrer"' : '';
-  const handoffAttr = item.slug === 'sandbox' ? ' data-handoff="sandbox"' : '';
   return `
-    <a class="proj-card priv-compact-card" href="${escapeHtml(item.path)}"${relAttr}${handoffAttr}>
+    <a class="proj-card priv-compact-card" href="${escapeHtml(item.path)}"${relAttr}>
       <div class="priv-card-head">
         <span class="priv-card-icon priv-icon-${escapeHtml(item.slug)}" aria-hidden="true">${iconSvg}</span>
         <h3 class="proj-title">${escapeHtml(item.title)}</h3>
@@ -145,11 +136,8 @@ async function init() {
     return;
   }
   if (PROJECTS.has(route)) {
-    const dest = route === 'sandbox'
-      ? buildSandboxHandoffUrl(saved.rawKey, saved.expires)
-      : PROJECTS.get(route);
     saved.rawKey.fill(0);
-    location.replace(dest);
+    location.replace(PROJECTS.get(route));
     return;
   }
   const local = readLocalVault();
@@ -184,22 +172,10 @@ async function init() {
   }
 }
 
-el('module-grid')?.addEventListener('click', (event) => {
-  const link = event.target.closest?.('a[data-handoff="sandbox"]');
-  if (!link) return;
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-  if (!session?.rawKey || session.rawKey.length !== 32 || !Number.isFinite(sessionExpires) || sessionExpires <= Date.now()) {
-    return;
-  }
-  event.preventDefault();
-  location.assign(buildSandboxHandoffUrl(session.rawKey, sessionExpires));
-});
-
 el('lock')?.addEventListener('click', lock);
 window.addEventListener('hashchange', () => {
   const route = legacyRoute();
   if (route === 'settings') location.replace('/settings/');
-  else if (route === 'sandbox') location.replace(buildSandboxHandoffUrl(session?.rawKey, sessionExpires));
   else if (PROJECTS.has(route)) location.replace(PROJECTS.get(route));
 });
 window.addEventListener('pagehide', conceal);

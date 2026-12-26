@@ -1,7 +1,7 @@
-import { accessPath } from '/shared/routes.js?v=4';
+import { accessPath } from '/shared/routes.js?v=7';
 import {
   clearPrivateRepoCaches, loadPrivateAccess, putRepoFile, readRepoFile,
-} from '/shared/private-repo.js?v=3';
+} from '/shared/private-repo.js?v=4';
 import { clearSession, readSession } from '/shared/session.js?v=1';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';

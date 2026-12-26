@@ -1,6 +1,6 @@
 import { addPasskey, changePassword, decode, random, removePasskey, unlockWithContentKey } from './vault.js?v=1';
-import { clearPrivateRepoCaches, downloadJson } from './private-repo.js?v=3';
-import { accessPath } from './routes.js?v=4';
+import { clearPrivateRepoCaches, downloadJson } from './private-repo.js?v=4';
+import { accessPath } from './routes.js?v=7';
 import { clearSession, readSession } from './session.js?v=1';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
 import {
@@ -10,7 +10,7 @@ import {
 import {
   clearSharedGeminiKey, deriveGeminiKey, loadSharedGeminiKey, maskGeminiKey,
   readGeminiModel, saveGeminiModel, saveSharedGeminiKey,
-} from './gemini-config.js?v=1';
+} from './gemini-config.js?v=2';
 
 const el = (id) => document.getElementById(id);
 const passwordForm = el('change-password');

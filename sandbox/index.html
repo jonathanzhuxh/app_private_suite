@@ -6,27 +6,68 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#0f766e">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Sandbox · 已迁移至独立站点</title>
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Sandbox">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>架空 2000 · Sandbox</title>
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="/assets/private-icon.svg">
-  <link rel="stylesheet" href="/assets/home.css?v=1">
-  <link rel="stylesheet" href="/shared/style.css?v=7">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/shared/private-shell.css?v=2">
-  <script type="module" src="/sandbox/handoff.js?v=1"></script>
+  <link rel="stylesheet" href="./site/style.css?v=1">
+  <link rel="stylesheet" href="./site/reader.css?v=1">
+  <script type="module" src="./site/app.js?v=1"></script>
 </head>
-<body class="access-page private-project private-theme">
-  <main class="access-shell">
-    <header class="access-title">
-      <h1 class="identity-name">Sand<em>box</em></h1>
-      <p class="identity-title">已拆分并托管至独立站点</p>
-    </header>
-    <section class="auth-panel">
-      <p class="feedback">Sandbox 现已独立部署，支持使用同一解锁密码与回写令牌。</p>
-      <div class="actions">
-        <a class="private-button primary" href="https://sandbox.jonathanzhuxh.com/" rel="noopener noreferrer">前往 Sandbox 独立站</a>
-        <a class="private-button" href="/">返回 Private Suite</a>
-      </div>
-    </section>
-  </main>
+<body class="private-project sbx-body">
+  <header id="project-bar" class="project-shell-bar sbx-topbar" hidden>
+    <div class="sbx-bar-left">
+      <a id="return-link" class="project-shell-action project-shell-home" href="/" aria-label="返回 Private Suite" title="返回 Private Suite">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/>
+          <path d="M9 21v-7h6v7"/>
+        </svg>
+      </a>
+      <a id="bar-brand" class="sbx-brand" href="/sandbox/" aria-label="Sandbox 架空 2000"><b>架空 2000</b></a>
+    </div>
+
+    <div class="sbx-bar-right">
+      <button id="edit-toggle-btn" class="project-shell-action sbx-edit-toggle" type="button" aria-pressed="false" hidden>编辑</button>
+      <button id="refresh-btn" class="project-shell-sync" type="button" data-state="idle" aria-label="刷新数据" title="同步状态：就绪 · 点击刷新">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+          <path d="M16 16h5v5"/>
+        </svg>
+      </button>
+      <button id="lock-btn" class="project-shell-action" type="button">锁定</button>
+    </div>
+  </header>
+
+  <nav id="topic-nav" class="sbx-topic-nav" hidden aria-label="专题导航">
+    <div class="sbx-topic-nav-inner">
+      <button class="sbx-topic-pill active" type="button" data-view="regions" aria-pressed="true">行政区划</button>
+      <button class="sbx-topic-pill" type="button" data-view="military" aria-pressed="false">军事部署</button>
+      <button class="sbx-topic-pill" type="button" data-view="corridors" aria-pressed="false">交通走廊</button>
+      <span class="sbx-topic-sep" aria-hidden="true"></span>
+      <button class="sbx-topic-pill" type="button" data-view="central" aria-pressed="false">中央制度</button>
+      <button class="sbx-topic-pill" type="button" data-view="local" aria-pressed="false">地方制度</button>
+      <button class="sbx-topic-pill" type="button" data-view="policy" aria-pressed="false">基本国策</button>
+      <span class="sbx-topic-sep" aria-hidden="true"></span>
+      <button class="sbx-topic-pill" type="button" data-view="docs" aria-pressed="false">文库</button>
+    </div>
+  </nav>
+
+  <p id="project-loading" class="project-shell-loading" role="status">加载中</p>
+  <p id="project-state" role="status"></p>
+  <noscript><p class="noscript-note"><a href="/login/?next=sandbox">前往登录解锁</a></p></noscript>
+
+  <main id="project-view" class="sandbox-main" hidden aria-label="架空 2000 年东亚版图与制度沙盒"></main>
+  <div id="sandbox-toast" class="sbx-toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

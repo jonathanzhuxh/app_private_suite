@@ -1,4 +1,4 @@
-import { githubRequest, listAndReadMarkdownDir, toBase64Utf8 } from '/shared/private-repo.js?v=3';
+import { githubRequest, listAndReadMarkdownDir, toBase64Utf8 } from '/shared/private-repo.js?v=4';
 import { loadSharedWriteToken } from '/shared/write-token.js?v=1';
 
 const REPO_OWNER = 'jonathanzhuxh';

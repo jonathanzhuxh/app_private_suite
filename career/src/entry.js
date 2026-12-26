@@ -1,9 +1,9 @@
-import { accessPath } from '/shared/routes.js?v=4';
-import { clearPrivateRepoCaches } from '/shared/private-repo.js?v=3';
+import { accessPath } from '/shared/routes.js?v=7';
+import { clearPrivateRepoCaches } from '/shared/private-repo.js?v=4';
 import { clearSession, readSession } from '/shared/session.js?v=1';
 import { verifyContentKey } from '/shared/vault.js?v=1';
 import { deriveWriteTokenKey } from '/shared/write-token.js?v=1';
-import { createObsidianConnection } from './obsidian.js?v=6';
+import { createObsidianConnection } from './obsidian.js?v=7';
 import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
 
 const MODULE_KEY = document.documentElement.dataset.module === 'resume' ? 'resume' : 'career';
@@ -87,7 +87,7 @@ async function start() {
     }
     if (lifecycle.signal.aborted) return;
     if (!IS_RESUME) {
-      const { deriveGeminiKey } = await import('/shared/gemini-config.js?v=1');
+      const { deriveGeminiKey } = await import('/shared/gemini-config.js?v=2');
       geminiKey = await deriveGeminiKey(session.rawKey);
     }
     sharedWriteTokenKey = await deriveWriteTokenKey(session.rawKey);
@@ -107,7 +107,7 @@ async function start() {
     await createObsidianConnection(lifecycle.signal, sharedWriteTokenKey).restore();
     if (lifecycle.signal.aborted) return;
     if (!IS_RESUME) {
-      const { createGeminiClient } = await import('./gemini.js?v=4');
+      const { createGeminiClient } = await import('./gemini.js?v=5');
       await createGeminiClient(geminiKey, lifecycle.signal).restore();
       if (lifecycle.signal.aborted) return;
     }
