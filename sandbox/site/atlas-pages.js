@@ -1,5 +1,5 @@
-import { el } from '/shared/dom.js?v=31';
-import { lineKindLabel, markerKindLabel } from './narrative.js?v=31';
+import { el } from '/shared/dom.js?v=32';
+import { lineKindLabel, markerKindLabel } from './narrative.js?v=32';
 
 const MANCHURIA_MARKER_IDS = new Set([
   'm25-sanjiang', 'm25-dalian', 'm25-vladivostok', 'm25-shenyang',
@@ -23,14 +23,6 @@ function makeActionButton(label, onClick, className = 'sbx-btn sbx-btn-inline') 
   btn.type = 'button';
   btn.addEventListener('click', onClick);
   return btn;
-}
-
-function buildSettingsFooter() {
-  const footer = el('footer', 'sbx-subtle-footer');
-  const link = el('a', 'sbx-subtle-link', '账号、密码与回写令牌在 Private Suite 设置中统一维护 →');
-  link.href = '/settings/?tab=security';
-  footer.append(link);
-  return footer;
 }
 
 function classifyMarkerPolity(mk) {
@@ -255,18 +247,16 @@ function renderMilitaryPage(page, { world, docsData, onLocateMarker, onOpenDoc }
   filterCard.append(baseHead);
   page.append(filterCard);
 
-  // Bar 4: 4 KPI Cards (.sbx-mil-stats)
+  // Bar 4: 4 KPI Cards
   if (Array.isArray(mil?.personnel) && mil.personnel.length > 0) {
-    const kpiSec = el('section', 'sbx-card');
-    kpiSec.append(el('h3', 'sbx-section-title', '平时兵力员额编制'));
-    const statGrid = el('div', 'sbx-mil-stats');
+    const statGrid = el('section', 'priv-kpi-grid priv-kpi-grid-4');
+    statGrid.setAttribute('aria-label', '平时兵力员额编制');
     for (const item of mil.personnel) {
-      const card = el('div', 'sbx-mil-stat');
-      card.append(el('span', 'sbx-mil-branch', item.branch), el('strong', 'sbx-mil-count', item.count));
+      const card = el('article', 'priv-kpi-card');
+      card.append(el('span', 'priv-kpi-label', item.branch), el('strong', 'priv-kpi-value', item.count));
       statGrid.append(card);
     }
-    kpiSec.append(statGrid);
-    page.append(kpiSec);
+    page.append(statGrid);
   }
 
   const baseWrap = el('section', 'sbx-card');
@@ -330,7 +320,7 @@ function renderMilitaryPage(page, { world, docsData, onLocateMarker, onOpenDoc }
   renderBases();
 }
 
-function renderCorridorsPage(page, { world, docsData, onLocateLine, onOpenMapCorridors, onOpenDoc }) {
+function renderCorridorsPage(page, { world, docsData, onLocateLine, onOpenDoc }) {
   const cor = docsData?.corridorOverview;
 
   const hero = el('section', 'sbx-card');
@@ -393,19 +383,6 @@ function renderCorridorsPage(page, { world, docsData, onLocateLine, onOpenMapCor
     stdSec.append(ul);
     page.append(stdSec);
   }
-
-  const hintSec = el('section', 'sbx-card');
-  const noteBox = el('div', 'sbx-info-box sbx-info-accent');
-  noteBox.append(
-    el('strong', '', '继续扩建地图干线网络'),
-    el('p', 'sbx-info-notes', '在「地图」页开启编辑 → 绘线，即可继续补充铁路干线与海空走廊。'),
-  );
-  if (cor?.note) noteBox.append(el('p', 'sbx-drawer-hint', cor.note));
-  const foot = el('div', 'sbx-atlas-card-foot');
-  foot.append(makeActionButton('前往「地图」页 →', () => onOpenMapCorridors?.()));
-  noteBox.append(foot);
-  hintSec.append(noteBox);
-  page.append(hintSec);
 }
 
 function renderForeignPage(page, { world, docsData, onLocateRegion, onLocateMarker, onLocatePolity, onOpenDoc }) {
@@ -417,7 +394,7 @@ function renderForeignPage(page, { world, docsData, onLocateRegion, onLocateMark
   const hero = el('section', 'sbx-card');
   const heroTop = el('div', 'sbx-hero-top');
   heroTop.append(
-    el('span', 'sbx-era-badge', '东亚共同体 · 国际关系'),
+    el('span', 'sbx-era-badge', '东亚共同体'),
     el('span', 'sbx-meta-chip', `${foreignPolities.length} 个东亚邻邦`),
     el('span', 'sbx-meta-chip', '济州岛条约 · 首尔总部'),
   );
@@ -547,7 +524,6 @@ export function renderAtlasPageView(container, {
   onLocateMarker,
   onLocateLine,
   onLocatePolity,
-  onOpenMapCorridors,
   onSwitchTopic,
   onOpenDoc,
 }) {
@@ -563,14 +539,13 @@ export function renderAtlasPageView(container, {
   if (topic === 'military') {
     renderMilitaryPage(page, { world, docsData, onLocateMarker, onOpenDoc });
   } else if (topic === 'corridors') {
-    renderCorridorsPage(page, { world, docsData, onLocateLine, onOpenMapCorridors, onOpenDoc });
+    renderCorridorsPage(page, { world, docsData, onLocateLine, onOpenDoc });
   } else if (topic === 'foreign') {
     renderForeignPage(page, { world, docsData, onLocateRegion, onLocateMarker, onLocatePolity, onOpenDoc });
   } else {
     renderRegionsPage(page, { basemap, world, onLocateRegion, onSwitchTopic, onOpenDoc });
   }
 
-  page.append(buildSettingsFooter());
   container.append(page);
   container.scrollTop = 0;
 }

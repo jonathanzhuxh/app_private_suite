@@ -1,5 +1,5 @@
-import { byId, esc, readStore, removeStore, writeStore } from '/shared/dom.js?v=31';
-import { downloadJson, putRepoFile, readRepoFile } from '/shared/private-repo.js?v=31';
+import { byId, esc, readStore, removeStore, writeStore } from '/shared/dom.js?v=32';
+import { downloadJson, putRepoFile, readRepoFile } from '/shared/private-repo.js?v=32';
 
 const SOURCES_CACHE_KEY = 'jz:private:newspaper-sources-v1';
 const SOURCES_STORAGE_KEY = 'newspaper_sources_draft_v1';
@@ -129,8 +129,8 @@ function openSourceModal(ctx, existing = null, defaultSection = '') {
         <p id="sm-f-err" class="sm-status err" hidden></p>
       </div>
       <div class="sm-modal-foot">
-        <button type="button" class="sm-btn" data-close>取消</button>
-        <button type="button" class="sm-btn primary" id="sm-f-save">保存</button>
+        <button type="button" class="priv-btn" data-close>取消</button>
+        <button type="button" class="priv-btn priv-btn-primary" id="sm-f-save">保存</button>
       </div>
     </div>
   `;
@@ -206,6 +206,7 @@ export async function renderSourcesManager(ctx) {
   const sections = sourcesState.sections || [];
   const allSources = sourcesState.sources || [];
   const enabledCount = allSources.filter((s) => s.enabled !== false).length;
+  const hasPendingSave = Boolean(sourcesDirty && accessToken);
 
   const wrapper = document.createElement('div');
   wrapper.className = 'sm-wrap';
@@ -224,24 +225,30 @@ export async function renderSourcesManager(ctx) {
 
   wrapper.innerHTML = `
     <div class="sm-sheet">
-      <div class="sm-header">
-        <div>
-          <h2 class="sm-title">消息源管理</h2>
-          <p class="sm-sub">共 ${allSources.length} 个固定数据源（已启用 ${enabledCount} 个）· 直接读取私有仓库 <code>meta_private/newspaper/sources.json</code>，支持直接写回或导出备份。</p>
-        </div>
+      <div class="sm-toolbar">
+        <span class="sm-count">共 ${allSources.length} 个（已启用 ${enabledCount} 个）</span>
         <div class="sm-actions">
-          <button type="button" class="sm-btn primary" id="sm-add-btn">+ 新增消息源</button>
-          ${sourcesDirty && accessToken ? '<button type="button" class="sm-btn primary" id="sm-save-remote-btn">保存到 meta_private</button>' : ''}
-          <button type="button" class="sm-btn" id="sm-export-btn">导出 sources.json</button>
-          <a class="sm-btn ghost" href="https://github.com/jonathanzhuxh/meta_private/edit/main/newspaper/sources.json" target="_blank" rel="noopener noreferrer">在 GitHub 编辑</a>
-          ${sourcesDirty ? '<button type="button" class="sm-btn danger-ghost" id="sm-reset-btn">放弃本地修改</button>' : ''}
+          <button type="button" class="priv-btn${hasPendingSave ? '' : ' priv-btn-primary'}" id="sm-add-btn">+ 新增消息源</button>
+          ${hasPendingSave ? '<button type="button" class="priv-btn priv-btn-primary" id="sm-save-remote-btn">保存到 meta_private</button>' : ''}
+          <button type="button" class="priv-btn" id="sm-export-btn">导出 sources.json</button>
+          ${sourcesDirty ? '<button type="button" class="priv-btn priv-btn-danger" id="sm-reset-btn">放弃本地修改</button>' : ''}
         </div>
       </div>
       <p id="sm-status" class="sm-status">${sourcesDirty ? '检测到未保存的本地修改：可点击「保存到 meta_private」直接写回仓库，或导出 JSON。' : ''}</p>
-      <div class="sm-filters">
-        <select id="sm-filter-sec" aria-label="按板块筛选">${secOptions}</select>
-        <select id="sm-filter-kind" aria-label="按类型筛选">${kindOptions}</select>
-        <input id="sm-filter-q" type="search" placeholder="搜索名称、URL 或备注…" value="${esc(filterQuery)}">
+      <div class="sm-search-row">
+        <label class="priv-search-box" for="sm-filter-q">
+          <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input id="sm-filter-q" type="search" placeholder="搜索名称、URL 或备注…" aria-label="搜索消息源" value="${esc(filterQuery)}">
+        </label>
+      </div>
+      <div class="priv-filter-bar">
+        <div class="priv-filter-group">
+          <select id="sm-filter-sec" class="priv-select" aria-label="按板块筛选">${secOptions}</select>
+          <select id="sm-filter-kind" class="priv-select" aria-label="按类型筛选">${kindOptions}</select>
+        </div>
       </div>
       <div id="sm-groups" class="sm-groups"></div>
     </div>

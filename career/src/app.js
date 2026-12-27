@@ -72,15 +72,11 @@ function renderSnippetsView() {
       (db.snippets.length ? '当前分类下暂无常用文本。' : '还没有常用文本。可以把自我介绍、离职原因、薪资期望口径或通用面试回答保存在这里，方便投递与面试时一键复制。') +
       '</p></div>';
 
-  return '<div class="card-head"><h2>常用文本列表 · <span class="tab-num">' + visible.length + '</span> 条</h2>' + button('新增文本', 'addsnippet', true) + '</div>' +
+  return '<div class="card-head"><span class="muted">共 <strong class="tab-num">' + visible.length + '</strong> 条</span>' + button('新增文本', 'addsnippet', true) + '</div>' +
     filterBar + cards;
 }
 
 function render() {
-  const holder = $('archive-holder');
-  const panel = $('obsidian-dialog');
-  if (holder && panel) holder.append(panel);
-
   $('nav').innerHTML = '<div class="priv-subnav-inner">' + pages.map(n => (
     '<button type="button" class="nav ' + (page === n ? 'active' : '') + '" data-page="' + n + '">' + PAGE_LABELS[n] + '</button>'
   )).join('') + '</div>';
@@ -90,7 +86,7 @@ function render() {
   if (page === 'Workplace') {
     h = archiveFactSummary() +
       '<div class="card"><div class="card-head"><h2>求职申请</h2><div class="row">' +
-      button('新建申请', 'newjob', true) + (j ? button('删除申请', 'deljob') : '') +
+      button('新建申请', 'newjob') + (j ? button('删除申请', 'deljob') : '') +
       '</div></div><select id="jobs"><option value="">选择申请</option>' +
       db.jobs.map(x => '<option value="' + esc(x.id) + '" ' + (x.id === db.active ? 'selected' : '') + '>' + esc(x.title || '未命名') + '</option>').join('') +
       '</select>';
@@ -98,16 +94,16 @@ function render() {
       h += field('岗位名称 / 公司', 'jobtitle', j.title) +
         field('JD 来源网址', 'joburl', j.url) +
         field('岗位描述（原文）', 'jd', j.jd, true) +
-        '<div class="actions">' + button('保存 JD', 'savejob', true) + button('Gemini 读取网页 JD', 'fetchjd') + button('打开来源网址', 'openurl') + '</div>' +
+        '<div class="actions">' + button('保存 JD', 'savejob') + button('Gemini 读取网页 JD', 'fetchjd') + button('打开来源网址', 'openurl') + '</div>' +
         '<div class="import-box"><label for="jdfile">导入 JD 文本</label><input id="jdfile" type="file" accept=".txt,.md"></div></div>' +
         '<div class="card"><h2>生成求职材料</h2><p class="muted">将自动基于职业档案中的全部 ' + facts().length + ' 条已核实经历与项目，按当前 JD 智能筛选匹配内容生成中英文一页简历与匹配分析。</p>' +
         '<div class="row row-top-sm">' + button('Gemini 生成中英文简历与匹配分析', 'geminicv', true) + button('复制 AI 指令', 'prompt') + '</div>' +
         field('英文一页简历（可编辑）', 'draft', j.draft || '', true) +
-        '<div class="row row-gap-bottom">' + button('下载英文 DOCX', 'docx', true) + button('保存草稿', 'savedraft') + '</div>' +
+        '<div class="row row-gap-bottom">' + button('下载英文 DOCX', 'docx') + button('保存草稿', 'savedraft') + '</div>' +
         field('中文一页简历（可编辑）', 'draftzh', j.draftZh || '', true) +
-        '<div class="row row-gap-bottom">' + button('下载中文 DOCX', 'docxzh', true) + button('保存草稿', 'savedraft') + '</div>' +
+        '<div class="row row-gap-bottom">' + button('下载中文 DOCX', 'docxzh') + button('保存草稿', 'savedraft') + '</div>' +
         field('JD 匹配与缺口分析（Markdown）', 'gapreport', j.gapReport || '', true) +
-        '<div class="row">' + button('下载匹配分析 (.md)', 'downloadgap', true) + button('保存草稿', 'savedraft') + '</div></div>';
+        '<div class="row">' + button('下载匹配分析 (.md)', 'downloadgap') + button('保存草稿', 'savedraft') + '</div></div>';
     } else {
       h += '</div>';
     }

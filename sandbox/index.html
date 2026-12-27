@@ -18,10 +18,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/shared/private-shell.css?v=31">
-  <link rel="stylesheet" href="./site/style.css?v=31">
-  <link rel="stylesheet" href="./site/reader.css?v=31">
-  <script type="module" src="./site/app.js?v=31"></script>
+  <link rel="stylesheet" href="/shared/private-shell.css?v=32">
+  <link rel="stylesheet" href="./site/style.css?v=32">
+  <link rel="stylesheet" href="./site/reader.css?v=32">
+  <script type="module" src="./site/app.js?v=32"></script>
 </head>
 <body class="private-project sbx-body">
   <header id="project-bar" class="project-shell-bar sbx-topbar" hidden>
@@ -47,20 +47,20 @@
     </nav>
   </header>
 
-  <nav id="topic-nav" class="sbx-topic-nav" hidden aria-label="专题导航">
-    <div class="sbx-topic-nav-inner">
-      <button class="sbx-topic-pill active" type="button" data-view="map" aria-pressed="true">地图</button>
+  <nav id="topic-nav" class="priv-subnav" hidden aria-label="专题导航">
+    <div class="priv-subnav-inner">
+      <button class="priv-tab active" type="button" data-view="map" aria-pressed="true">地图</button>
       <span class="sbx-topic-sep" aria-hidden="true"></span>
-      <button class="sbx-topic-pill" type="button" data-view="regions" aria-pressed="false">行政区划</button>
-      <button class="sbx-topic-pill" type="button" data-view="military" aria-pressed="false">军事部署</button>
-      <button class="sbx-topic-pill" type="button" data-view="corridors" aria-pressed="false">交通走廊</button>
-      <button class="sbx-topic-pill" type="button" data-view="foreign" aria-pressed="false">国际关系</button>
+      <button class="priv-tab" type="button" data-view="regions" aria-pressed="false">行政区划</button>
+      <button class="priv-tab" type="button" data-view="military" aria-pressed="false">军事部署</button>
+      <button class="priv-tab" type="button" data-view="corridors" aria-pressed="false">交通走廊</button>
+      <button class="priv-tab" type="button" data-view="foreign" aria-pressed="false">国际关系</button>
       <span class="sbx-topic-sep" aria-hidden="true"></span>
-      <button class="sbx-topic-pill" type="button" data-view="central" aria-pressed="false">中央制度</button>
-      <button class="sbx-topic-pill" type="button" data-view="local" aria-pressed="false">地方制度</button>
-      <button class="sbx-topic-pill" type="button" data-view="policy" aria-pressed="false">基本国策</button>
+      <button class="priv-tab" type="button" data-view="central" aria-pressed="false">中央制度</button>
+      <button class="priv-tab" type="button" data-view="local" aria-pressed="false">地方制度</button>
+      <button class="priv-tab" type="button" data-view="policy" aria-pressed="false">基本国策</button>
       <span class="sbx-topic-sep" aria-hidden="true"></span>
-      <button class="sbx-topic-pill" type="button" data-view="docs" aria-pressed="false">文库</button>
+      <button class="priv-tab" type="button" data-view="docs" aria-pressed="false">文库</button>
     </div>
   </nav>
 
@@ -69,6 +69,6 @@
   <noscript><p class="noscript-note"><a href="/login/?next=sandbox">前往登录解锁</a></p></noscript>
 
   <main id="project-view" class="sandbox-main" hidden aria-label="架空东亚版图与制度沙盒"></main>
-  <div id="sandbox-toast" class="sbx-toast" role="status" aria-live="polite" hidden></div>
+  <div id="sandbox-toast" class="priv-toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

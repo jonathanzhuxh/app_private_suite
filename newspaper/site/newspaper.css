@@ -14,7 +14,7 @@ body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  background: radial-gradient(ellipse at 20% 0, rgba(15, 118, 110, 0.045), transparent 50%), var(--bg);
+  background: var(--bg);
   color: var(--body);
   font: 14px/1.7 var(--font-sans);
   overflow-x: clip;
@@ -135,43 +135,15 @@ body {
 /* ==================== Borderless 消息源管理界面 ==================== */
 .sm-wrap { width: 100%; padding: 0; }
 .sm-sheet { background: transparent; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
-.sm-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
-.sm-title { margin: 0; font-family: var(--font-display); font-size: clamp(22px, 2.4vw, 26px); letter-spacing: 0; color: var(--heading); }
-.sm-sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.sm-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.sm-count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.sm-btn {
-  padding: 8px 13px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--heading);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.sm-btn:hover { border-color: var(--accent); color: var(--accent-hover); }
-.sm-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.sm-btn.primary:hover { background: var(--accent-hover); color: #fff; }
-.sm-btn.ghost { background: var(--surface); color: var(--body); text-decoration: none; }
-.sm-btn.danger-ghost { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
-
-.sm-status { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.sm-status { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
 .sm-status:empty { display: none; }
 .sm-status.err { color: var(--danger); }
 
-.sm-filters { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0; }
-.sm-filters select, .sm-filters input {
-  padding: 8px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--heading);
-  font: inherit;
-  font-size: 13.5px;
-}
-.sm-filters input { flex: 1; min-width: 180px; }
+.sm-search-row { margin-bottom: 10px; }
 
 .sm-groups { display: flex; flex-direction: column; gap: 16px; }
 .sm-group { border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; background: var(--surface); box-shadow: var(--shadow-sm); }
@@ -189,7 +161,7 @@ body {
 .sm-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--surface-muted); }
 .sm-row:last-child { border-bottom: none; }
 .sm-row.disabled { opacity: 0.55; }
-.sm-toggle { padding-top: 3px; cursor: pointer; }
+.sm-toggle { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 44px; cursor: pointer; }
 .sm-toggle input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
 .sm-row-main { flex: 1; min-width: 0; }
 .sm-row-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -208,13 +180,17 @@ body {
 .sm-row-ops { display: flex; gap: 6px; flex-shrink: 0; }
 
 .sm-mini-btn {
-  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface);
   color: var(--body);
   font: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -224,18 +200,30 @@ body {
 .sm-form { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; }
 .sm-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--heading); }
 .sm-form input[type="text"], .sm-form input[type="url"], .sm-form input[type="number"], .sm-form select {
-  padding: 8px 10px;
+  min-height: 44px;
+  padding: 8px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
+  background-color: var(--surface);
   font: inherit;
   font-weight: 400;
   color: var(--heading);
 }
+.sm-form select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 30px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
 .sm-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.sm-form label.sm-check-row { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; }
+.sm-form label.sm-check-row { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; font-weight: 500; }
 
-.sm-btn:focus-visible, .sm-mini-btn:focus-visible, .sm-icon-btn:focus-visible,
-.sm-filters select:focus-visible, .sm-filters input:focus-visible,
+.sm-mini-btn:focus-visible, .sm-icon-btn:focus-visible,
 .sm-form input:focus-visible, .sm-form select:focus-visible,
 .sheet a:focus-visible, .sm-name:focus-visible {
   outline: 2px solid var(--accent);
@@ -244,17 +232,12 @@ body {
 
 @media (max-width: 820px) {
   .np-main { padding: 16px 16px calc(56px + env(safe-area-inset-bottom, 0px)); }
-  .sm-btn, .sm-mini-btn, .sm-icon-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
   .sec { padding: 16px; margin: 12px 0; }
   .sheet h1.masthead-title, .sheet h2.masthead-title { font-size: 23px; }
   .part-banner-sub { display: none; }
   .sm-form-row { grid-template-columns: 1fr; }
   .sm-row { flex-wrap: wrap; }
-  .sm-filters select, .sm-filters input, .sm-form input, .sm-form select { font-size: 16px; }
-}
-
-@media (pointer: coarse) {
-  .sm-btn, .sm-mini-btn, .sm-icon-btn { min-height: 44px; min-width: 44px; }
+  .sm-form input, .sm-form select { font-size: 16px; }
 }
 
 @media print {

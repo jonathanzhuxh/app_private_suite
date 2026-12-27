@@ -17,9 +17,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="/shared/private-shell.css?v=31">
-  <link rel="stylesheet" href="./site/app.css?v=31">
-  <script type="module" src="./site/app.js?v=31"></script>
+  <link rel="stylesheet" href="/shared/private-shell.css?v=32">
+  <link rel="stylesheet" href="./site/app.css?v=32">
+  <script type="module" src="./site/app.js?v=32"></script>
 </head>
 <body class="private-project">
   <section id="authGate" aria-label="Memory 身份验证">
@@ -51,7 +51,7 @@
             <path d="M9 21v-7h6v7"/>
           </svg>
         </a>
-        <span class="project-shell-title"><b>Memory</b></span>
+        <h1 class="project-shell-title"><b>Memory</b></h1>
       </div>
       <nav class="project-shell-tools" aria-label="Memory 工具">
         <button id="refreshBtn" class="project-shell-sync" type="button" data-state="idle" aria-label="刷新 Memory 数据" title="同步状态：就绪 · 点击检查更新">
@@ -74,7 +74,7 @@
 
     <main class="main-container">
       <section class="mem-search-bar" aria-label="全文检索">
-        <label class="nav-search-box" for="searchInput">
+        <label class="priv-search-box" for="searchInput">
           <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7"/>
             <path d="m20 20-3.5-3.5"/>
@@ -96,10 +96,6 @@
 
       <section class="view-section" id="view-chronicle" aria-label="个人编年">
         <header class="section-head">
-          <div>
-            <h1 class="section-title">个人编年</h1>
-            <p class="section-subtitle">按时间脉络记录成长、转折与生活现场。</p>
-          </div>
           <span class="stats-chip" id="chronicleStats"></span>
         </header>
         <div class="chronicle-list" id="chronicleList"></div>
@@ -107,10 +103,6 @@
 
       <section class="view-section hidden" id="view-topics" aria-label="专题日志">
         <header class="section-head">
-          <div>
-            <h1 class="section-title">专题日志</h1>
-            <p class="section-subtitle">长篇纪实与特定主题的长期记录。</p>
-          </div>
           <span class="stats-chip" id="topicsStats"></span>
         </header>
         <div class="cards-grid" id="topicsGrid"></div>
@@ -118,7 +110,7 @@
 
       <section class="view-section hidden" id="view-entry" aria-label="文章正文">
         <div class="entry-breadcrumb">
-          <button type="button" class="ghost-btn" id="entryBackBtn">← 返回</button>
+          <button type="button" class="priv-btn priv-btn-sm" id="entryBackBtn">← 返回</button>
           <span class="entry-chars" id="entryChars"></span>
         </div>
 
@@ -142,11 +134,10 @@
       </section>
 
       <section class="view-section hidden" id="view-search" aria-label="检索结果">
-        <header class="section-head">
-          <h1 class="section-title">检索结果</h1>
-          <button class="ghost-btn" id="clearSearchBtn" type="button">清除</button>
+        <header class="section-head section-head-search">
+          <p class="section-subtitle" id="searchSummary" role="status"></p>
+          <button class="priv-btn priv-btn-sm" id="clearSearchBtn" type="button">清除</button>
         </header>
-        <p class="section-subtitle" id="searchSummary" role="status"></p>
         <div class="search-results" id="searchResults"></div>
       </section>
     </main>

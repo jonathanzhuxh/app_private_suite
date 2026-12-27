@@ -1,5 +1,5 @@
-import { el } from '/shared/dom.js?v=31';
-import { renderMarkdownToFragment } from './markdown.js?v=31';
+import { el } from '/shared/dom.js?v=32';
+import { renderMarkdownToFragment } from './markdown.js?v=32';
 
 function formatCharCount(text) {
   const len = String(text || '').replace(/\s+/g, '').length;
@@ -67,12 +67,6 @@ export function renderReaderView(container, {
     archiveBox.append(summary, archiveNav);
     sidebar.append(archiveBox);
   }
-
-  const sideFoot = el('div', 'sbx-reader-sidebar-foot');
-  const settingsLink = el('a', 'sbx-subtle-link', 'Private Suite 设置 →');
-  settingsLink.href = '/settings/?tab=security';
-  sideFoot.append(settingsLink);
-  sidebar.append(sideFoot);
 
   // Mobile <= 820px: single-line horizontal scrollable pills (no <details> dropdown)
   const mobileNav = el('nav', 'sbx-reader-mobile-nav');

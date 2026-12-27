@@ -1,19 +1,11 @@
-import { el } from '/shared/dom.js?v=31';
-import { createDiagramWidget } from './diagram.js?v=31';
+import { el } from '/shared/dom.js?v=32';
+import { createDiagramWidget } from './diagram.js?v=32';
 
 function makeDocButton(label, docId, onOpenDoc, primary = false) {
   const btn = el('button', `sbx-btn${primary ? ' sbx-btn-primary' : ''}`, label);
   btn.type = 'button';
   btn.addEventListener('click', () => onOpenDoc?.(docId));
   return btn;
-}
-
-function buildSettingsFooter() {
-  const footer = el('footer', 'sbx-subtle-footer');
-  const settingsLink = el('a', 'sbx-subtle-link', '账号、密码与回写令牌在 Private Suite 设置中统一维护 →');
-  settingsLink.href = '/settings/?tab=security';
-  footer.append(settingsLink);
-  return footer;
 }
 
 function renderCentralView(page, docsData, onOpenDoc) {
@@ -23,7 +15,7 @@ function renderCentralView(page, docsData, onOpenDoc) {
   const hero = el('section', 'sbx-card');
   const heroTop = el('div', 'sbx-hero-top');
   heroTop.append(
-    el('span', 'sbx-era-badge', '中央制度 · 2025 进化型政治制度'),
+    el('span', 'sbx-era-badge', '2025 进化型政治制度'),
     el('span', 'sbx-meta-chip', `${(docsData.axioms || []).length} 条基本公理`),
     el('span', 'sbx-meta-chip', '两重维度四权分立'),
   );
@@ -150,7 +142,7 @@ function renderLocalView(page, docsData, onOpenDoc) {
   const hero = el('section', 'sbx-card');
   const heroTop = el('div', 'sbx-hero-top');
   heroTop.append(
-    el('span', 'sbx-era-badge', '地方制度 · 联邦均权体制'),
+    el('span', 'sbx-era-badge', '联邦均权体制'),
     el('span', 'sbx-meta-chip', '县/区 — 郡 — 道/市三级制'),
   );
   hero.append(
@@ -257,7 +249,7 @@ function renderPolicyView(page, docsData, onOpenDoc) {
   const hero = el('section', 'sbx-card');
   const heroTop = el('div', 'sbx-hero-top');
   heroTop.append(
-    el('span', 'sbx-era-badge', '基本国策 · 有限公营与市场开放'),
+    el('span', 'sbx-era-badge', '有限公营与市场开放'),
     el('span', 'sbx-meta-chip', '经济制度 + 国家公共服务系统'),
   );
   hero.append(
@@ -314,7 +306,6 @@ export function renderInstitutionsView(container, { topic = 'central', docsData,
     renderCentralView(page, docsData, onOpenDoc);
   }
 
-  page.append(buildSettingsFooter());
   container.append(page);
   container.scrollTop = 0;
 }

@@ -31,17 +31,6 @@ html[data-project="accounts"] {
   gap: 12px;
   margin-bottom: 10px;
 }
-.acc-list-meta {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-}
-.acc-list-title {
-  margin: 0;
-  font: 700 15px/1.3 var(--font-display);
-  color: var(--heading);
-}
 .acc-list-count {
   font-size: 13px;
   color: var(--muted);
@@ -90,28 +79,6 @@ html[data-project="accounts"] {
   font: 600 13px/1.4 var(--font-mono);
 }
 
-/* Buttons */
-.acc-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--body);
-  font: 600 13.5px/1.3 var(--font-sans);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out;
-}
-.acc-btn:hover { border-color: var(--accent); color: var(--accent-hover); }
-.acc-btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
-.acc-btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #ffffff; }
-.acc-btn.small { min-height: 44px; padding: 0 12px; font-size: 13px; }
-
 .acc-btn-ghost {
   display: inline-flex;
   align-items: center;
@@ -127,21 +94,7 @@ html[data-project="accounts"] {
 }
 .acc-btn-ghost.danger { color: var(--danger); }
 .acc-btn-ghost.danger:hover { background: var(--danger-bg); }
-.acc-btn:disabled, .acc-btn-ghost:disabled { opacity: 0.55; cursor: wait; }
-
-.acc-link-btn {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--muted);
-  font: 500 13px/1.4 var(--font-sans);
-  cursor: pointer;
-}
-.acc-link-btn:hover { color: var(--accent); }
+.acc-btn-ghost:disabled { opacity: 0.55; cursor: wait; }
 
 /* Status Banner */
 .acc-status {
@@ -162,22 +115,6 @@ html[data-project="accounts"] {
 .acc-status[data-tone='ok'] { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-hover); }
 .acc-status[data-tone='error'] { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
 .acc-status a { color: inherit; font-weight: 600; }
-
-/* Filter Row */
-.acc-filters { display: flex; gap: 8px; margin-bottom: 12px; }
-.acc-filters input, .acc-filters select {
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--heading);
-  font: 400 14px/1.4 var(--font-sans);
-  transition: border-color 0.15s ease-out;
-}
-.acc-filters input:hover, .acc-filters select:hover { border-color: var(--border-strong); }
-.acc-filters input { flex: 1 1 auto; min-width: 0; }
-.acc-filters select { flex: 0 0 auto; min-width: 112px; }
 
 /* Clean Editorial List Card */
 .acc-list-card {
@@ -299,7 +236,7 @@ html[data-project="accounts"] {
 .acc-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .acc-date-input-row { display: flex; flex-direction: row; gap: 8px; align-items: center; min-width: 0; }
 .acc-date-input-row input { flex: 1 1 0; min-width: 0; font-family: var(--font-sans); }
-.acc-date-input-row .acc-btn { flex: 0 0 auto; }
+.acc-date-input-row .priv-btn { flex: 0 0 auto; }
 .acc-field-hint { margin: 0; font-size: 12px; color: var(--muted); }
 
 .acc-alert-banner {
@@ -318,9 +255,8 @@ html[data-project="accounts"] {
 .acc-modal-delete { margin-right: auto; }
 .acc-modal-foot-right { display: flex; align-items: center; gap: 8px; }
 
-.acc-btn:focus-visible, .acc-btn-ghost:focus-visible, .acc-link-btn:focus-visible,
+.acc-btn-ghost:focus-visible,
 .acc-row-icon:focus-visible, .acc-icon-btn:focus-visible,
-.acc-filters input:focus-visible, .acc-filters select:focus-visible,
 .acc-field input:focus-visible, .acc-field select:focus-visible, .acc-field textarea:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -339,9 +275,6 @@ html[data-project="accounts"] {
   .acc-cell-username, .acc-username-text { font-size: 12px; color: var(--subtle); }
   .acc-cell-status { justify-self: end; }
   .acc-cell-ops { align-self: center; }
-  .acc-filters { flex-wrap: wrap; }
-  .acc-filters input { flex: 1 1 100%; font-size: 16px; }
-  .acc-filters select { flex: 1 1 0; min-width: 0; font-size: 16px; }
   .acc-field input, .acc-field select, .acc-field textarea { font-size: 16px; }
 }
 

@@ -1,4 +1,4 @@
-body{margin:0;background:radial-gradient(ellipse at 20% 0,#0f766e0b,transparent 50%),var(--bg);color:var(--body);font:14px/1.7 var(--font-sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--body);font:14px/1.7 var(--font-sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--font-display);color:var(--heading);line-height:1.2;letter-spacing:0}
 h1{font-size:30px;margin:8px 0}
 h2{font-size:19px;margin:0 0 12px}
@@ -10,15 +10,15 @@ small,.muted{color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .grid .card{margin:0}
 label{display:block;font-size:12px;font-weight:600;margin:14px 0 5px}
-input,textarea,select{width:100%;font:inherit;color:var(--heading);border:1px solid var(--border-strong);border-radius:8px;padding:10px 12px;background:#fff}
+input,textarea,select{width:100%;min-height:44px;font:inherit;color:var(--heading);border:1px solid var(--border-strong);border-radius:8px;padding:10px 12px;background:var(--surface)}
+select{-webkit-appearance:none;appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
 textarea{min-height:110px;resize:vertical}
-button{cursor:pointer;font:inherit;font-weight:600;border:1px solid var(--border);background:white;color:var(--body);border-radius:8px;padding:8px 13px;max-width:100%}
-button.primary{background:var(--accent);color:white;border-color:var(--accent)}
+button{cursor:pointer;font:inherit;font-weight:600;min-height:44px;border:1px solid var(--border-strong);background:var(--surface);color:var(--body);border-radius:8px;padding:8px 14px;max-width:100%}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 button:hover{filter:brightness(.97)}
 .priv-subnav .nav:hover{filter:none}
 button.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);filter:none}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.notice{border-left:3px solid var(--accent);padding:10px 15px;background:#fff;border-radius:0 8px 8px 0}
 
 main{min-width:0}
 .row h2,.card-head h2{margin:0}
@@ -36,8 +36,8 @@ input[type=file]{max-width:100%;font-size:12px;padding:8px}
 .card .row{margin-top:12px}
 .card .row:first-child{margin-top:0}
 /* Print A4 thumbnail preview intentionally uses 10px/11.5px */
-.paper-preview{background:white;color:#111;border:1px solid var(--border-strong);padding:18px;font:10px/1.3 Arial,sans-serif;min-height:280px;box-shadow:0 3px 10px #0f172a0c}
-.paper-preview h3{font:700 11.5px Arial,sans-serif;border-bottom:1px solid #444;margin:10px 0 4px;padding-bottom:2px}
+.paper-preview{background:var(--surface);color:var(--heading);border:1px solid var(--border-strong);padding:18px;font:10px/1.3 Arial,sans-serif;min-height:280px;box-shadow:var(--shadow-sm)}
+.paper-preview h3{font:700 11.5px Arial,sans-serif;border-bottom:1px solid var(--muted);margin:10px 0 4px;padding-bottom:2px}
 .paper-preview p{margin:4px 0}
 .paper-preview ul{margin:4px 0;padding-left:19px}
 .card[id^=story-]{scroll-margin-top:100px}
@@ -45,7 +45,7 @@ input[type=file]{max-width:100%;font-size:12px;padding:8px}
 .employment-heading h2{margin:0}
 .employment-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .employment-grid>div{min-width:0}
-.featured-project{margin:20px 0 0;padding:16px 18px;border:1px solid #dbe5f4;border-radius:12px;background:var(--bg)}
+.featured-project{margin:20px 0 0;padding:16px 18px;border:1px solid var(--border);border-radius:12px;background:var(--bg)}
 .featured-project-label{font-size:12px;letter-spacing:0;color:var(--accent);font-weight:600;margin-bottom:6px}
 .featured-project-button{display:grid;grid-template-columns:1fr auto;gap:3px 12px;text-align:left;align-items:center;width:100%;padding:0;border:0;background:transparent}
 .featured-project-name{font:600 15px/1.5 var(--font-display);color:var(--heading);overflow-wrap:anywhere}
@@ -61,15 +61,15 @@ input[type=file]{max-width:100%;font-size:12px;padding:8px}
 .basic-wide{grid-column:1/-1;min-width:0}
 .basic-field{min-width:0}
 .basic-field label{margin:0 0 5px}
-.basic-field input,.basic-field textarea{padding:7px 10px;font-size:13px;line-height:1.55}
+.basic-field input,.basic-field textarea{min-height:44px;padding:8px 10px;font-size:13px;line-height:1.55}
 .basic-info .basic-field textarea{min-height:58px;height:64px}
 .basic-info .basic-summary textarea{min-height:100px;height:112px}
 .basic-save{display:flex;justify-content:flex-end;margin:15px 0 0}
 .basic-save button{min-width:140px}
-.save-toast{position:fixed;top:82px;right:24px;z-index:100;display:flex;align-items:center;gap:11px;background:#fff;border:1px solid #bbf7d0;border-radius:12px;padding:12px 18px;box-shadow:0 8px 28px #0f172a16;color:#166534;max-width:calc(100dvw - 32px);font-size:13px}
+.save-toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:11px;background:var(--surface);border:1px solid var(--accent-border);border-radius:12px;padding:12px 18px;box-shadow:var(--shadow-md);color:var(--success);max-width:calc(100dvw - 32px);font-size:13px}
 .save-toast strong{display:block;font-weight:600}
 .save-toast small{display:block;color:var(--muted)}
-.save-toast-icon{display:grid;place-items:center;background:#dcfce7;border-radius:50%;width:28px;height:28px;flex:none;font-size:17px;font-weight:700}
+.save-toast-icon{display:grid;place-items:center;background:var(--success-soft);border-radius:50%;width:28px;height:28px;flex:none;font-size:17px;font-weight:700}
 
 .entry-status{margin:24px 32px;color:var(--muted)}
 .entry-status a,.obsidian-dialog a{color:var(--accent)}
@@ -82,20 +82,18 @@ input[type=file]{max-width:100%;font-size:12px;padding:8px}
 .obsidian-writeback:first-child{margin-top:0;padding-top:0;border-top:0}
 .obsidian-writeback h3{margin:0 0 8px;font-size:1rem}
 .obsidian-write-desc{margin:0 0 12px;color:var(--muted);font-size:.88rem;line-height:1.5}
-.obsidian-settings-hint{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--border)}
 
 .save-toast.is-syncing{border-color:var(--accent-border);color:var(--accent-hover)}
 .save-toast.is-syncing .save-toast-icon{background:var(--accent-soft);color:var(--accent)}
-.save-toast.is-warn{border-color:var(--warning-border);color:#92400e}
+.save-toast.is-warn{border-color:var(--warning-border);color:var(--warning)}
 .save-toast.is-warn .save-toast-icon{background:var(--warning-soft)}
-.save-toast.is-error{border-color:var(--danger-border);color:#991b1b}
+.save-toast.is-error{border-color:var(--danger-border);color:var(--danger)}
 .save-toast.is-error .save-toast-icon{background:var(--danger-bg)}
 
 .card #draft,.card #draftzh{min-height:260px}
 .card #gapreport{min-height:180px}
 .card .row.row-top-sm{margin-top:10px}
 .row-gap-bottom{margin-bottom:14px}
-.section-gap-top{margin-top:20px}
 .paper-name{font-size:16pt}
 .paper-dates{float:right}
 .obsidian-dialog [role="status"].is-error{color:var(--danger)}
@@ -106,7 +104,6 @@ input[type=file]{max-width:100%;font-size:12px;padding:8px}
   h2{font-size:17px}
   .card{padding:16px;border-radius:12px;margin:12px 0}
   .grid{grid-template-columns:1fr;grid-auto-rows:auto;gap:12px}
-  button{min-height:44px}
   .row button,.actions button{flex:1 1 auto;text-align:center}
   .basic-save button{width:100%}
   .card #jd,.card #draft,.card #draftzh{min-height:200px}
@@ -114,12 +111,7 @@ input[type=file]{max-width:100%;font-size:12px;padding:8px}
   .basic-grid{grid-template-columns:1fr;gap:12px}
   .basic-card{padding:16px}
   .basic-wide{grid-column:auto}
-  .save-toast{top:auto;bottom:calc(20px + env(safe-area-inset-bottom));right:16px}
-  button,input,select,textarea,.basic-field input,.basic-field textarea{min-height:44px}
   input,select,textarea,.basic-field input,.basic-field textarea,input[type=file]{font-size:16px}
-}
-@media (pointer:coarse){
-  button,.basic-field input,input,select{min-height:44px}
 }
 
 /* Split module cross-link & Snippets library */

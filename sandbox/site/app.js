@@ -1,6 +1,6 @@
-import { byId, el } from '/shared/dom.js?v=31';
-import { bootModule } from '/shared/module-boot.js?v=31';
-import { deriveWriteTokenKey, loadSharedWriteToken } from '/shared/write-token.js?v=31';
+import { byId, el } from '/shared/dom.js?v=32';
+import { bootModule } from '/shared/module-boot.js?v=32';
+import { deriveWriteTokenKey, loadSharedWriteToken } from '/shared/write-token.js?v=32';
 import {
   ATLAS_TABS,
   INST_TABS,
@@ -9,7 +9,7 @@ import {
   normalizeTab,
   parseRouteFromLocation,
   tabUrl,
-} from './routes.js?v=31';
+} from './routes.js?v=32';
 import {
   fetchAllData,
   loadBasemap,
@@ -18,13 +18,13 @@ import {
   readCachedAll,
   reloadTokenFromSession,
   saveEditableState,
-} from './store.js?v=31';
-import { createMapEngine } from './map.js?v=31';
-import { createWorldMutations, renderEditToolbarEl } from './editor.js?v=31';
-import { renderMapFloatingSheet } from './narrative.js?v=31';
-import { renderAtlasPageView } from './atlas-pages.js?v=31';
-import { renderInstitutionsView } from './institutions.js?v=31';
-import { renderReaderView } from './reader.js?v=31';
+} from './store.js?v=32';
+import { createMapEngine } from './map.js?v=32';
+import { createWorldMutations, renderEditToolbarEl } from './editor.js?v=32';
+import { renderMapFloatingSheet } from './narrative.js?v=32';
+import { renderAtlasPageView } from './atlas-pages.js?v=32';
+import { renderInstitutionsView } from './institutions.js?v=32';
+import { renderReaderView } from './reader.js?v=32';
 
 const MAX_UNDO = 30;
 
@@ -384,7 +384,6 @@ function syncEditorial() {
       onLocateMarker: (id) => locateEntity(world?.markers, id, 'military', 'marker', (eng, m) => eng.focusLngLat(m.lng, m.lat, 320)),
       onLocateLine: (id) => locateEntity(world?.lines, id, 'corridors', 'line', (eng, l) => eng.focusLine(l)),
       onLocatePolity: (polId) => locateOnMap({ preset: 'regions', polityFilter: polId, focusFn: (eng) => eng.focusPolity(polId) }),
-      onOpenMapCorridors: () => locateOnMap({ preset: 'corridors', focusFn: (eng) => eng.setPreset('global') }),
       onSwitchTopic: (topicId) => setTab(topicId),
       onOpenDoc: openDocTab,
     });

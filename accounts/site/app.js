@@ -1,12 +1,12 @@
-import { byId, el, svgEl, writeJsonStore } from '/shared/dom.js?v=31';
-import { bootModule } from '/shared/module-boot.js?v=31';
-import { downloadJson, putRepoFile, readRepoFile } from '/shared/private-repo.js?v=31';
+import { byId, el, svgEl, writeJsonStore } from '/shared/dom.js?v=32';
+import { bootModule } from '/shared/module-boot.js?v=32';
+import { downloadJson, putRepoFile, readRepoFile } from '/shared/private-repo.js?v=32';
 import {
   SORT_OPTIONS, UNGROUPED_VALUE, UPDATE_FILTER_OPTIONS,
   computeStats, createEmptyRegistry, filterItems, getGroupNames, normalizeRegistry,
   serializeRegistry, sortItems,
-} from './model.js?v=31';
-import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=31';
+} from './model.js?v=32';
+import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=32';
 
 const REGISTRY_PATH = 'accounts/registry.json';
 const CACHE_KEY = 'jz:private:accounts-registry-v1';
@@ -74,7 +74,7 @@ function setStatus(message = '', tone = '', action = null) {
       link.textContent = action.label;
       statusEl.append(link);
     } else if (typeof action.onClick === 'function') {
-      const btn = el('button', 'acc-btn small', action.label);
+      const btn = el('button', 'priv-btn priv-btn-sm', action.label);
       btn.type = 'button';
       btn.addEventListener('click', action.onClick);
       statusEl.append(btn);
@@ -169,6 +169,26 @@ function makeEditIcon() {
   return svg;
 }
 
+function makeSearchIcon() {
+  const svg = svgEl('svg', {
+    class: 'search-icon',
+    viewBox: '0 0 24 24',
+    width: '15',
+    height: '15',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '2',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true',
+  });
+  svg.append(
+    svgEl('circle', { cx: '11', cy: '11', r: '7' }),
+    svgEl('path', { d: 'm20 20-3.5-3.5' }),
+  );
+  return svg;
+}
+
 function renderItemRow(item, { showGroup = true } = {}) {
   const row = el('article', 'acc-row');
 
@@ -237,13 +257,13 @@ function renderListContent(listHost, countEl) {
     const empty = el('div', 'acc-empty');
     if (registry.items.length === 0) {
       empty.append(el('p', '', '台账中暂无账号记录。点击上方「+ 新增」开始梳理。'));
-      const addBtn = el('button', 'acc-btn primary', '+ 新增首个账号');
+      const addBtn = el('button', 'priv-btn', '+ 新增首个账号');
       addBtn.type = 'button';
       addBtn.addEventListener('click', () => launchItemModal(null));
       empty.append(addBtn);
     } else {
       empty.append(el('p', '', '当前筛选条件下没有匹配的账号记录。'));
-      const resetBtn = el('button', 'acc-btn', '清空筛选条件');
+      const resetBtn = el('button', 'priv-btn', '清空筛选条件');
       resetBtn.type = 'button';
       resetBtn.addEventListener('click', () => {
         filterQuery = '';
@@ -284,10 +304,15 @@ function renderListContent(listHost, countEl) {
 function syncSubnav() {
   if (!subnav) return;
   subnav.hidden = false;
+  let activeBtn = null;
   for (const btn of subnav.querySelectorAll('button[data-tab]')) {
     const active = btn.dataset.tab === activeTab;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    if (active) activeBtn = btn;
+  }
+  if (activeBtn && window.innerWidth <= 820) {
+    activeBtn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
   }
 }
 
@@ -302,11 +327,11 @@ function makeKpiCard(label, value, valueClass = '') {
 
 function renderSettingsTab(frag, stats) {
   const grid = el('section', 'acc-settings-grid');
-  grid.setAttribute('aria-label', '台账设置');
+  grid.setAttribute('aria-label', '域名与备份');
 
   const domainCard = el('article', 'acc-settings-card');
   const domainPreview = el('span', 'acc-domain-preview', `*@${registry.defaultDomain}`);
-  const domainBtn = el('button', 'acc-btn primary', '修改默认域名');
+  const domainBtn = el('button', 'priv-btn priv-btn-primary', '修改默认域名');
   domainBtn.type = 'button';
   domainBtn.addEventListener('click', launchDomainModal);
   domainCard.append(
@@ -317,7 +342,7 @@ function renderSettingsTab(frag, stats) {
   );
 
   const exportCard = el('article', 'acc-settings-card');
-  const exportBtn = el('button', 'acc-btn', '导出 JSON 备份');
+  const exportBtn = el('button', 'priv-btn', '导出 JSON 备份');
   exportBtn.type = 'button';
   exportBtn.addEventListener('click', () => {
     const stamp = new Date().toISOString().slice(0, 10);
@@ -362,19 +387,20 @@ function renderApp() {
   }
 
   /* Bar 3: Search */
-  const searchBar = el('section', 'acc-filters');
+  const searchBar = el('section', 'priv-filter-bar');
   searchBar.setAttribute('aria-label', '搜索台账');
-
+  const searchBox = el('label', 'priv-search-box');
   const searchInput = document.createElement('input');
   searchInput.type = 'search';
   searchInput.placeholder = '搜索服务、用户名、邮箱或分组…';
   searchInput.setAttribute('aria-label', '搜索账号台账');
   searchInput.value = filterQuery;
-  searchBar.append(searchInput);
+  searchBox.append(makeSearchIcon(), searchInput);
+  searchBar.append(searchBox);
   frag.append(searchBar);
 
-  /* Bar 4: 3 Standard KPI Cards */
-  const kpiGrid = el('section', 'priv-kpi-grid');
+  /* Bar 4: 3 Compact KPI Cards */
+  const kpiGrid = el('section', 'priv-kpi-grid priv-kpi-grid-compact');
   kpiGrid.setAttribute('aria-label', '台账统计');
   kpiGrid.append(
     makeKpiCard('账号总数', stats.total),
@@ -384,10 +410,12 @@ function renderApp() {
   frag.append(kpiGrid);
 
   /* Filters below KPI Cards */
-  const filters = el('section', 'acc-filters');
+  const filters = el('section', 'priv-filter-bar');
   filters.setAttribute('aria-label', '筛选台账');
+  const filterGroup = el('div', 'priv-filter-group');
 
   const groupSelect = document.createElement('select');
+  groupSelect.className = 'priv-select';
   groupSelect.setAttribute('aria-label', '按分组筛选');
   const groupOpts = [
     ...groupNames.map((name) => ({ value: name, label: name })),
@@ -396,27 +424,27 @@ function renderApp() {
   groupSelect.append(buildSelectOptions(groupOpts, groupFilter, '全部分组'));
 
   const updateFilterSelect = document.createElement('select');
+  updateFilterSelect.className = 'priv-select';
   updateFilterSelect.setAttribute('aria-label', '按更新状态筛选');
   updateFilterSelect.append(buildSelectOptions(UPDATE_FILTER_OPTIONS, updatedFilter));
 
   const sortSelect = document.createElement('select');
+  sortSelect.className = 'priv-select';
   sortSelect.setAttribute('aria-label', '排序方式');
   sortSelect.append(buildSelectOptions(SORT_OPTIONS, sortBy));
 
-  filters.append(groupSelect, updateFilterSelect, sortSelect);
+  filterGroup.append(groupSelect, updateFilterSelect, sortSelect);
+  filters.append(filterGroup);
   frag.append(filters);
 
-  /* List Section Header (+ 新增) & List Card */
+  /* List Section Toolbar (+ 新增) & List Card */
   const listHead = el('div', 'acc-list-head');
-  const listMeta = el('div', 'acc-list-meta');
-  const listTitle = el('h2', 'acc-list-title', '账号列表');
   const countEl = el('span', 'acc-list-count');
-  listMeta.append(listTitle, countEl);
 
-  const addBtn = el('button', 'acc-btn primary', '+ 新增');
+  const addBtn = el('button', 'priv-btn priv-btn-primary', '+ 新增');
   addBtn.type = 'button';
   addBtn.addEventListener('click', () => launchItemModal(null));
-  listHead.append(listMeta, addBtn);
+  listHead.append(countEl, addBtn);
   frag.append(listHead);
 
   const listCard = el('section', 'acc-list-card');

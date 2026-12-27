@@ -1,8 +1,8 @@
-import { el } from '/shared/dom.js?v=31';
+import { el } from '/shared/dom.js?v=32';
 import {
   SUGGESTED_GROUPS,
   createItemId, isValidDomainInput, normalizeDomain, todayIsoDate,
-} from './model.js?v=31';
+} from './model.js?v=32';
 
 let modalController = null;
 
@@ -80,7 +80,7 @@ function renderModalError(alertBox, err, { onSyncBaseline, getCountText }) {
     link.href = '/settings/?tab=sync';
     alertBox.append(link);
   } else if (err?.code === 'conflict' && typeof onSyncBaseline === 'function') {
-    const syncBtn = el('button', 'acc-btn small', '同步云端最新基线');
+    const syncBtn = el('button', 'priv-btn priv-btn-sm', '同步云端最新基线');
     syncBtn.type = 'button';
     syncBtn.addEventListener('click', async () => {
       syncBtn.disabled = true;
@@ -112,10 +112,10 @@ export function openDomainModal({ defaultDomain, onSave, onSyncBaseline }) {
   form.append(field, alertBox);
 
   const foot = el('div', 'acc-modal-foot');
-  const cancelBtn = el('button', 'acc-btn', '取消');
+  const cancelBtn = el('button', 'priv-btn', '取消');
   cancelBtn.type = 'button';
   cancelBtn.addEventListener('click', closeModal);
-  const saveBtn = el('button', 'acc-btn primary', '保存并写回');
+  const saveBtn = el('button', 'priv-btn priv-btn-primary', '保存并写回');
   saveBtn.type = 'submit';
   foot.append(cancelBtn, saveBtn);
   form.append(foot);
@@ -217,7 +217,7 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
   dateInput.type = 'date';
   dateInput.value = existing?.passwordUpdatedAt || '';
 
-  const todayBtn = el('button', 'acc-btn', '今天');
+  const todayBtn = el('button', 'priv-btn', '今天');
   todayBtn.type = 'button';
   todayBtn.title = '填入今天的日期';
   dateRow.append(dateInput, todayBtn);
@@ -263,10 +263,10 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
     foot.append(delBtn);
   }
   const footRight = el('div', 'acc-modal-foot-right');
-  const cancelBtn = el('button', 'acc-btn', '取消');
+  const cancelBtn = el('button', 'priv-btn', '取消');
   cancelBtn.type = 'button';
   cancelBtn.addEventListener('click', closeModal);
-  const saveBtn = el('button', 'acc-btn primary', '保存');
+  const saveBtn = el('button', 'priv-btn priv-btn-primary', '保存');
   saveBtn.type = 'submit';
   footRight.append(cancelBtn, saveBtn);
   foot.append(footRight);

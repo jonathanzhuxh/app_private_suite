@@ -1,20 +1,20 @@
-import { byId as el } from './dom.js?v=31';
-import { bindBFCacheGuard, lockModule, registerServiceWorker } from './module-boot.js?v=31';
-import { downloadJson } from './private-repo.js?v=31';
-import { accessPath } from './routes.js?v=31';
-import { clearSession, readSession } from './session.js?v=31';
+import { byId as el } from './dom.js?v=32';
+import { bindBFCacheGuard, lockModule, registerServiceWorker } from './module-boot.js?v=32';
+import { downloadJson } from './private-repo.js?v=32';
+import { accessPath } from './routes.js?v=32';
+import { clearSession, readSession } from './session.js?v=32';
 import {
   addPasskey, changePassword, decode, fingerprint as archiveFingerprint, random,
   readLocalVault, readPublishedVault, removePasskey, saveLocalVault, unlockWithContentKey,
-} from './vault.js?v=31';
+} from './vault.js?v=32';
 import {
   clearSharedWriteToken, deriveWriteTokenKey, loadSharedWriteToken,
   maskWriteToken, saveSharedWriteToken,
-} from './write-token.js?v=31';
+} from './write-token.js?v=32';
 import {
   clearSharedGeminiKey, deriveGeminiKey, loadSharedGeminiKey, maskGeminiKey,
   readGeminiModel, saveGeminiModel, saveSharedGeminiKey,
-} from './gemini-config.js?v=31';
+} from './gemini-config.js?v=32';
 
 const passwordForm = el('change-password');
 const writeTokenForm = el('write-token-form');
@@ -70,10 +70,15 @@ function setActiveTab(tab, { updateUrl = true } = {}) {
 
   const subnav = el('settings-subnav');
   if (subnav) {
+    let activeBtn = null;
     for (const btn of subnav.querySelectorAll('button[data-tab]')) {
       const active = btn.dataset.tab === activeTab;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      if (active) activeBtn = btn;
+    }
+    if (activeBtn && window.innerWidth <= 820) {
+      activeBtn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
     }
   }
 
@@ -160,13 +165,13 @@ function render() {
   const unlocked = Boolean(session);
   el('settings-loading').hidden = unlocked;
   el('settings-header').hidden = !unlocked;
+  if (el('settings-subnav')) el('settings-subnav').hidden = !unlocked;
   el('settings').hidden = !unlocked;
   if (!unlocked) return;
 
   const ownerName = String(session.contents?.name || '').trim();
   const pendingVault = hasLocalChanges();
 
-  if (el('member-badge')) el('member-badge').textContent = ownerName || '个人专属';
   if (el('account-name')) el('account-name').value = ownerName;
   if (el('enroll')) el('enroll').hidden = !canUsePasskey || Boolean(vault?.passkey);
   if (el('remove-passkey')) el('remove-passkey').hidden = !vault?.passkey;

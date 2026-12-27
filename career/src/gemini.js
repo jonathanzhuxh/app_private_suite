@@ -1,4 +1,4 @@
-import { loadSharedGeminiKey, readGeminiModel } from '/shared/gemini-config.js?v=31';
+import { loadSharedGeminiKey, readGeminiModel } from '/shared/gemini-config.js?v=32';
 
 export function createGeminiClient(geminiKey, signal) {
   let apiKey = '';

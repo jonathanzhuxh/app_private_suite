@@ -6,7 +6,7 @@ const PAGE_LABELS = {
   Experience: '任职经历',
   Projects: '代表项目',
   Philosophy: '方法论',
-  'Archive Maintenance': '设置',
+  'Archive Maintenance': '资料导入',
 };
 
 const pages = Object.keys(PAGE_LABELS);
@@ -60,7 +60,7 @@ function render() {
   }
   if (page === 'Professional Profile') {
     const p = db.profile;
-    h = '<div class="basic-info"><div class="card basic-card basic-summary"><div class="basic-heading"><h2>职业画像</h2></div>' +
+    h = '<div class="basic-info"><div class="card basic-card basic-summary">' +
       basicField('完整职业定位（生成简历时按 JD 精简）', 'extendedSummary', p.extendedSummary, true) +
       '</div><div class="card basic-card"><div class="basic-heading"><h2>专业能力</h2></div><div class="basic-grid"><div class="basic-wide">' +
       basicField('技能', 'skills', p.skills, true) +
@@ -97,8 +97,7 @@ function render() {
       ).join('');
   }
   if (page === 'Philosophy') {
-    h = '<div class="notice">用于指导 AI 分析与面试叙事，不作为可选简历业绩事实。</div>' +
-      '<div class="card-head section-gap-top">' + button('添加方法论', 'addphilosophy', true) + '</div>' +
+    h = '<div class="card-head">' + button('添加方法论', 'addphilosophy', true) + '</div>' +
       db.philosophy.map(p =>
         '<div class="card"><h2>' + esc(p.name || '新方法论') + '</h2>' +
         field('方法论名称', 'name' + p.id, p.name) +

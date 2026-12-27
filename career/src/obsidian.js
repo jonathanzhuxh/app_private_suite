@@ -1,10 +1,10 @@
-import { removeStore } from '/shared/dom.js?v=31';
+import { removeStore } from '/shared/dom.js?v=32';
 import {
   META_BRANCH, META_OWNER, META_REPO,
   deleteRepoFile as repoDeleteFile, encodeRepoPath, githubRequest,
   listAndReadMarkdownDir, putRepoFile as repoPutFile,
-} from '/shared/private-repo.js?v=31';
-import { loadSharedWriteToken } from '/shared/write-token.js?v=31';
+} from '/shared/private-repo.js?v=32';
+import { loadSharedWriteToken } from '/shared/write-token.js?v=32';
 
 const CAREER_DIR = 'career';
 const CAREER_CACHE_KEY = 'jz:private:career-tree-v1';
@@ -20,8 +20,6 @@ const zh = {
   syncing: '正在检查 meta_private 更新…',
   ready: 'meta_private 已同步 · 点击检查更新',
   failed: '无法读取 meta_private（已载入本地资料仍可用） · 点击重试',
-  importTitle: '导入 Markdown',
-  importDesc: '用本地 Obsidian 文件夹（profile.md，及可选的 experience/、projects/、philosophy/）替换职业资料；求职记录与草稿保留。',
 };
 
 const SYNC_STATES = {
@@ -34,7 +32,6 @@ const SYNC_STATES = {
 };
 
 export function createObsidianConnection(signal, sharedWriteTokenKey = null) {
-  const dialog = document.getElementById('obsidian-dialog');
   const syncBtn = document.getElementById('career-sync-btn');
   let message = 'syncing';
   let busy = false;
@@ -42,9 +39,6 @@ export function createObsidianConnection(signal, sharedWriteTokenKey = null) {
   let writeQueue = Promise.resolve();
 
   function refresh() {
-    dialog?.querySelectorAll('[data-label]').forEach(node => {
-      if (zh[node.dataset.label]) node.textContent = zh[node.dataset.label];
-    });
     if (!syncBtn) return;
     const state = SYNC_STATES[message] || 'idle';
     const title = zh[message] || '同步状态：就绪 · 点击检查更新';
