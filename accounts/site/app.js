@@ -361,15 +361,31 @@ function renderApp() {
     return;
   }
 
-  /* Bar 3: Search & Filters */
-  const filters = el('section', 'acc-filters');
-  filters.setAttribute('aria-label', '筛选台账');
+  /* Bar 3: Search */
+  const searchBar = el('section', 'acc-filters');
+  searchBar.setAttribute('aria-label', '搜索台账');
 
   const searchInput = document.createElement('input');
   searchInput.type = 'search';
   searchInput.placeholder = '搜索服务、用户名、邮箱或分组…';
   searchInput.setAttribute('aria-label', '搜索账号台账');
   searchInput.value = filterQuery;
+  searchBar.append(searchInput);
+  frag.append(searchBar);
+
+  /* Bar 4: 3 Standard KPI Cards */
+  const kpiGrid = el('section', 'priv-kpi-grid');
+  kpiGrid.setAttribute('aria-label', '台账统计');
+  kpiGrid.append(
+    makeKpiCard('账号总数', stats.total),
+    makeKpiCard('已更新', stats.updated, stats.updated > 0 ? 'is-success' : ''),
+    makeKpiCard('未标记', stats.pending, stats.pending > 0 ? 'is-warning' : ''),
+  );
+  frag.append(kpiGrid);
+
+  /* Filters below KPI Cards */
+  const filters = el('section', 'acc-filters');
+  filters.setAttribute('aria-label', '筛选台账');
 
   const groupSelect = document.createElement('select');
   groupSelect.setAttribute('aria-label', '按分组筛选');
@@ -387,18 +403,8 @@ function renderApp() {
   sortSelect.setAttribute('aria-label', '排序方式');
   sortSelect.append(buildSelectOptions(SORT_OPTIONS, sortBy));
 
-  filters.append(searchInput, groupSelect, updateFilterSelect, sortSelect);
+  filters.append(groupSelect, updateFilterSelect, sortSelect);
   frag.append(filters);
-
-  /* Bar 4: 3 Standard KPI Cards */
-  const kpiGrid = el('section', 'priv-kpi-grid');
-  kpiGrid.setAttribute('aria-label', '台账统计');
-  kpiGrid.append(
-    makeKpiCard('账号总数', stats.total),
-    makeKpiCard('已更新', stats.updated, stats.updated > 0 ? 'is-success' : ''),
-    makeKpiCard('未标记', stats.pending, stats.pending > 0 ? 'is-warning' : ''),
-  );
-  frag.append(kpiGrid);
 
   /* List Section Header (+ 新增) & List Card */
   const listHead = el('div', 'acc-list-head');
