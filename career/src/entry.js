@@ -1,7 +1,7 @@
-import { byId } from '/shared/dom.js?v=28';
-import { bootModule } from '/shared/module-boot.js?v=28';
-import { deriveWriteTokenKey } from '/shared/write-token.js?v=28';
-import { createObsidianConnection } from './obsidian.js?v=28';
+import { byId } from '/shared/dom.js?v=29';
+import { bootModule } from '/shared/module-boot.js?v=29';
+import { deriveWriteTokenKey } from '/shared/write-token.js?v=29';
+import { createObsidianConnection } from './obsidian.js?v=29';
 
 const MODULE_KEY = document.documentElement.dataset.module === 'resume' ? 'resume' : 'career';
 const IS_RESUME = MODULE_KEY === 'resume';
@@ -9,22 +9,21 @@ const IS_RESUME = MODULE_KEY === 'resume';
 const app = byId('career-app');
 const status = byId('entry-status');
 const error = byId('entry-error');
-const lockBtn = byId('career-lock');
 
 const scripts = IS_RESUME
   ? [
-      '/career/src/markdown.js?v=28',
-      '/career/src/compatibility.js?v=28',
-      '/career/src/ui-shared.js?v=28',
-      '/resume/src/app.js?v=28',
+      '/career/src/markdown.js?v=29',
+      '/career/src/compatibility.js?v=29',
+      '/career/src/ui-shared.js?v=29',
+      '/resume/src/app.js?v=29',
     ]
   : [
-      '/career/src/markdown.js?v=28',
-      '/career/templates/cv.js?v=28',
-      '/career/src/compatibility.js?v=28',
-      '/career/src/docx.js?v=28',
-      '/career/src/ui-shared.js?v=28',
-      '/career/src/app.js?v=28',
+      '/career/src/markdown.js?v=29',
+      '/career/templates/cv.js?v=29',
+      '/career/src/compatibility.js?v=29',
+      '/career/src/docx.js?v=29',
+      '/career/src/ui-shared.js?v=29',
+      '/career/src/app.js?v=29',
     ];
 
 const lifecycle = new AbortController();
@@ -55,7 +54,7 @@ function showError(message) {
 
 bootModule({
   route: MODULE_KEY,
-  els: { lockBtn },
+  els: {},
   loadToken: false,
   onConceal: conceal,
   onFail: showError,
@@ -64,7 +63,7 @@ bootModule({
       deriveWriteTokenKey(session.rawKey),
       IS_RESUME
         ? Promise.resolve(null)
-        : import('/shared/gemini-config.js?v=28').then((m) => m.deriveGeminiKey(session.rawKey)),
+        : import('/shared/gemini-config.js?v=29').then((m) => m.deriveGeminiKey(session.rawKey)),
     ]);
     return { sharedWriteTokenKey, geminiKey };
   },
@@ -77,7 +76,7 @@ bootModule({
       const tasks = [createObsidianConnection(lifecycle.signal, sharedWriteTokenKey).restore()];
       if (!IS_RESUME) {
         tasks.push(
-          import('./gemini.js?v=28').then(({ createGeminiClient }) =>
+          import('./gemini.js?v=29').then(({ createGeminiClient }) =>
             createGeminiClient(geminiKey, lifecycle.signal).restore()),
         );
       }

@@ -1,22 +1,22 @@
-import { byId, el, svgEl, writeJsonStore } from '/shared/dom.js?v=28';
-import { bootModule } from '/shared/module-boot.js?v=28';
-import { downloadJson, putRepoFile, readRepoFile } from '/shared/private-repo.js?v=28';
+import { byId, el, svgEl, writeJsonStore } from '/shared/dom.js?v=29';
+import { bootModule } from '/shared/module-boot.js?v=29';
+import { downloadJson, putRepoFile, readRepoFile } from '/shared/private-repo.js?v=29';
 import {
   SORT_OPTIONS, UNGROUPED_VALUE, UPDATE_FILTER_OPTIONS,
   computeStats, createEmptyRegistry, filterItems, getGroupNames, normalizeRegistry,
   serializeRegistry, sortItems,
-} from './model.js?v=28';
-import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=28';
+} from './model.js?v=29';
+import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=29';
 
 const REGISTRY_PATH = 'accounts/registry.json';
 const CACHE_KEY = 'jz:private:accounts-registry-v1';
 
 const bar = byId('project-bar');
+const subnav = byId('accounts-subnav');
 const view = byId('project-view');
 const loading = byId('project-loading');
 const feedback = byId('project-state');
 const refreshBtn = byId('refresh-btn');
-const lockBtn = byId('lock-btn');
 
 let authorized = false;
 let concealed = false;
@@ -30,6 +30,7 @@ let statusMessage = '';
 let statusTone = '';
 let statusAction = null;
 
+let activeTab = 'ledger';
 let filterQuery = '';
 let updatedFilter = 'all';
 let groupFilter = 'all';
@@ -40,6 +41,7 @@ function conceal() {
   authorized = false;
   concealed = true;
   accessToken = '';
+  activeTab = 'ledger';
   registry = createEmptyRegistry();
   registrySha = '';
   registryExists = false;
@@ -47,6 +49,7 @@ function conceal() {
   statusTone = '';
   statusAction = null;
   bar.hidden = true;
+  if (subnav) subnav.hidden = true;
   view.hidden = true;
   loading.hidden = false;
   feedback.replaceChildren();
@@ -278,10 +281,64 @@ function renderListContent(listHost, countEl) {
   listHost.append(frag);
 }
 
+function syncSubnav() {
+  if (!subnav) return;
+  subnav.hidden = false;
+  for (const btn of subnav.querySelectorAll('button[data-tab]')) {
+    const active = btn.dataset.tab === activeTab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+}
+
+function makeKpiCard(label, value, valueClass = '') {
+  const card = el('article', 'priv-kpi-card');
+  card.append(
+    el('span', 'priv-kpi-label', label),
+    el('strong', `priv-kpi-value${valueClass ? ` ${valueClass}` : ''}`, String(value)),
+  );
+  return card;
+}
+
+function renderSettingsTab(frag, stats) {
+  const grid = el('section', 'acc-settings-grid');
+  grid.setAttribute('aria-label', '台账设置');
+
+  const domainCard = el('article', 'acc-settings-card');
+  const domainPreview = el('span', 'acc-domain-preview', `*@${registry.defaultDomain}`);
+  const domainBtn = el('button', 'acc-btn primary', '修改默认域名');
+  domainBtn.type = 'button';
+  domainBtn.addEventListener('click', launchDomainModal);
+  domainCard.append(
+    el('h2', '', '默认私有域名'),
+    domainPreview,
+    el('p', 'acc-settings-desc', '用于一键生成 *@域名 邮箱；修改仅更新默认模板域名，不会自动改写已有账号记录。'),
+    domainBtn,
+  );
+
+  const exportCard = el('article', 'acc-settings-card');
+  const exportBtn = el('button', 'acc-btn', '导出 JSON 备份');
+  exportBtn.type = 'button';
+  exportBtn.addEventListener('click', () => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadJson(`accounts-registry-${stamp}.json`, serializeRegistry(registry));
+    setStatus('✓ 已导出 JSON 备份文件。', 'ok');
+  });
+  exportCard.append(
+    el('h2', '', '台账备份导出'),
+    el('p', 'acc-settings-desc', `当前共 ${stats.total} 条账号记录（已更新 ${stats.updated} 条，未标记 ${stats.pending} 条）。可随时导出完整 JSON 备份到本地。`),
+    exportBtn,
+  );
+
+  grid.append(domainCard, exportCard);
+  frag.append(grid);
+}
+
 function renderApp() {
   if (concealed || !authorized) return;
   loading.hidden = true;
   bar.hidden = false;
+  syncSubnav();
   view.hidden = false;
   feedback.replaceChildren();
 
@@ -292,43 +349,19 @@ function renderApp() {
   }
   const frag = document.createDocumentFragment();
 
-  const topbar = el('section', 'acc-topbar');
-  topbar.setAttribute('aria-label', '概览与操作');
-
-  const summary = el('div', 'acc-summary');
-  const statsLine = el('div', 'acc-stats-line');
-  const addStat = (num, label) => {
-    const item = el('span', 'acc-stat-item');
-    item.append(el('strong', '', String(num)), document.createTextNode(` ${label}`));
-    return item;
-  };
-  statsLine.append(
-    addStat(stats.total, '账号'),
-    el('span', 'acc-dot', '·'),
-    addStat(stats.updated, '已更新'),
-    el('span', 'acc-dot', '·'),
-    addStat(stats.pending, '未标记'),
-  );
-
-  const domainBtn = el('button', 'acc-domain-btn', `*@${registry.defaultDomain}`);
-  domainBtn.type = 'button';
-  domainBtn.title = '点击修改默认私有域名';
-  domainBtn.addEventListener('click', launchDomainModal);
-
-  summary.append(statsLine, domainBtn);
-
-  const addBtn = el('button', 'acc-btn primary', '+ 新增');
-  addBtn.type = 'button';
-  addBtn.addEventListener('click', () => launchItemModal(null));
-
-  topbar.append(summary, addBtn);
-  frag.append(topbar);
-
   const statusEl = el('p', 'acc-status');
   statusEl.id = 'acc-status';
   statusEl.setAttribute('role', 'status');
   frag.append(statusEl);
 
+  if (activeTab === 'settings') {
+    renderSettingsTab(frag, stats);
+    view.replaceChildren(frag);
+    setStatus(statusMessage, statusTone, statusAction);
+    return;
+  }
+
+  /* Bar 3: Search & Filters */
   const filters = el('section', 'acc-filters');
   filters.setAttribute('aria-label', '筛选台账');
 
@@ -357,6 +390,29 @@ function renderApp() {
   filters.append(searchInput, groupSelect, updateFilterSelect, sortSelect);
   frag.append(filters);
 
+  /* Bar 4: 3 Standard KPI Cards */
+  const kpiGrid = el('section', 'priv-kpi-grid');
+  kpiGrid.setAttribute('aria-label', '台账统计');
+  kpiGrid.append(
+    makeKpiCard('账号总数', stats.total),
+    makeKpiCard('已更新', stats.updated, stats.updated > 0 ? 'is-success' : ''),
+    makeKpiCard('未标记', stats.pending, stats.pending > 0 ? 'is-warning' : ''),
+  );
+  frag.append(kpiGrid);
+
+  /* List Section Header (+ 新增) & List Card */
+  const listHead = el('div', 'acc-list-head');
+  const listMeta = el('div', 'acc-list-meta');
+  const listTitle = el('h2', 'acc-list-title', '账号列表');
+  const countEl = el('span', 'acc-list-count');
+  listMeta.append(listTitle, countEl);
+
+  const addBtn = el('button', 'acc-btn primary', '+ 新增');
+  addBtn.type = 'button';
+  addBtn.addEventListener('click', () => launchItemModal(null));
+  listHead.append(listMeta, addBtn);
+  frag.append(listHead);
+
   const listCard = el('section', 'acc-list-card');
   const tableHead = el('div', 'acc-table-head');
   tableHead.setAttribute('aria-hidden', 'true');
@@ -370,18 +426,6 @@ function renderApp() {
   const listHost = el('div', 'acc-list');
   listCard.append(tableHead, listHost);
   frag.append(listCard);
-
-  const footer = el('footer', 'acc-footer');
-  const countEl = el('span', 'acc-list-count');
-  const exportBtn = el('button', 'acc-link-btn', '导出备份');
-  exportBtn.type = 'button';
-  exportBtn.addEventListener('click', () => {
-    const stamp = new Date().toISOString().slice(0, 10);
-    downloadJson(`accounts-registry-${stamp}.json`, serializeRegistry(registry));
-    setStatus('✓ 已导出 JSON 备份文件。', 'ok');
-  });
-  footer.append(countEl, exportBtn);
-  frag.append(footer);
 
   view.replaceChildren(frag);
   setStatus(statusMessage, statusTone, statusAction);
@@ -511,11 +555,21 @@ async function refreshFromRemote(rerender = true) {
   }
 }
 
+subnav?.addEventListener('click', (event) => {
+  const btn = event.target.closest('button[data-tab]');
+  if (!btn || !authorized || concealed) return;
+  const nextTab = btn.dataset.tab;
+  if (!['ledger', 'settings'].includes(nextTab) || nextTab === activeTab) return;
+  activeTab = nextTab;
+  renderApp();
+  window.scrollTo(0, 0);
+});
+
 refreshBtn?.addEventListener('click', () => refreshFromRemote(true));
 
 bootModule({
   route: 'accounts',
-  els: { bar, view, loading, feedback, refreshBtn, lockBtn },
+  els: { bar, view, loading, feedback, refreshBtn, extraHide: subnav },
   onConceal: conceal,
   async onReady(ctx) {
     bootCtx = ctx;

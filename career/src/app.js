@@ -81,10 +81,9 @@ function render() {
   const panel = $('obsidian-dialog');
   if (holder && panel) holder.append(panel);
 
-  $('nav').innerHTML = pages.map((n, i) => (
-    (i === 0 ? '<div class="eyebrow">求职工作台</div>' : i === 3 ? '<div class="eyebrow">维护设置</div>' : '') +
+  $('nav').innerHTML = '<div class="priv-subnav-inner">' + pages.map(n => (
     '<button type="button" class="nav ' + (page === n ? 'active' : '') + '" data-page="' + n + '">' + PAGE_LABELS[n] + '</button>'
-  )).join('') + '<div class="nav-crosslink"><a href="/resume/">职业档案 ↗</a></div>';
+  )).join('') + '</div>';
 
   let h = '';
   const j = job();

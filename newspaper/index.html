@@ -18,9 +18,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/shared/private-shell.css?v=28">
-  <link rel="stylesheet" href="./site/newspaper.css?v=28">
-  <script type="module" src="./site/reader.js?v=28"></script>
+  <link rel="stylesheet" href="/shared/private-shell.css?v=29">
+  <link rel="stylesheet" href="./site/newspaper.css?v=29">
+  <script type="module" src="./site/reader.js?v=29"></script>
 </head>
 <body class="private-project">
   <header id="project-bar" class="project-shell-bar" hidden>
@@ -42,7 +42,6 @@
           <path d="M16 16h5v5"/>
         </svg>
       </button>
-      <button id="lock-btn" class="project-shell-action" type="button">锁定</button>
     </nav>
   </header>
 
@@ -50,24 +49,15 @@
   <p id="project-state" role="status"></p>
   <noscript><p class="noscript-note"><a href="/login/?next=newspaper">前往登录解锁</a></p></noscript>
 
-  <div id="newspaper-shell" class="shell" hidden>
-    <aside id="project-views" class="side-nav" aria-label="版面切换">
-      <div class="eyebrow">阅读</div>
-      <button type="button" class="nav-item" data-view="general" aria-current="page">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
-        <span>常规新闻</span>
-      </button>
-      <button type="button" class="nav-item" data-view="special">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
-        <span>专题新闻</span>
-      </button>
-      <div class="eyebrow">维护</div>
-      <button type="button" class="nav-item" data-view="sources">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
-        <span>消息源管理</span>
-      </button>
-    </aside>
-    <main id="project-view" aria-label="Private Newspaper"></main>
+  <div id="newspaper-shell" class="np-shell" hidden>
+    <nav id="project-views" class="priv-subnav" aria-label="版面切换">
+      <div class="priv-subnav-inner">
+        <button type="button" class="nav-item" data-view="general" aria-current="page">常规新闻</button>
+        <button type="button" class="nav-item" data-view="special">专题新闻</button>
+        <button type="button" class="nav-item" data-view="sources">设置</button>
+      </div>
+    </nav>
+    <main id="project-view" class="np-main" aria-label="Private Newspaper"></main>
   </div>
 </body>
 </html>

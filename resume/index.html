@@ -18,9 +18,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="/shared/private-shell.css?v=28">
-  <link rel="stylesheet" href="/career/assets/styles.css?v=28">
-  <script type="module" src="/career/src/entry.js?v=28"></script>
+  <link rel="stylesheet" href="/shared/private-shell.css?v=29">
+  <link rel="stylesheet" href="/career/assets/styles.css?v=29">
+  <script type="module" src="/career/src/entry.js?v=29"></script>
 </head>
 <body class="private-project">
   <p id="entry-status" class="project-shell-loading" role="status">加载中</p>
@@ -46,7 +46,6 @@
           <path d="M16 16h5v5"/>
         </svg>
       </button>
-      <button class="project-shell-action" id="career-lock" type="button">锁定</button>
     </div>
   </header>
   <div id="archive-holder" hidden>
@@ -61,10 +60,8 @@
     <p class="obsidian-write-desc obsidian-settings-hint">回写令牌请在 <a href="/settings/?tab=sync">系统设置 → 数据同步</a> 中统一管理。</p>
   </section>
   </div>
-  <div class="shell">
-    <aside id="nav"></aside>
-    <main id="main"></main>
-  </div>
+  <nav id="nav" class="priv-subnav" aria-label="Resume 栏目"></nav>
+  <main id="main" class="shell-main"></main>
   </div>
 </body>
 </html>

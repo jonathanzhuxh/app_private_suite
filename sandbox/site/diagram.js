@@ -1,4 +1,4 @@
-import { el as createEl, svgEl } from '/shared/dom.js?v=28';
+import { el as createEl, svgEl } from '/shared/dom.js?v=29';
 
 function computeAnchorPair(a, b) {
   const ax = a.x + a.w / 2;

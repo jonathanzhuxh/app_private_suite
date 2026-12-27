@@ -18,9 +18,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/shared/private-shell.css?v=28">
-  <link rel="stylesheet" href="./site/app.css?v=28">
-  <script type="module" src="./site/app.js?v=28"></script>
+  <link rel="stylesheet" href="/shared/private-shell.css?v=29">
+  <link rel="stylesheet" href="./site/app.css?v=29">
+  <script type="module" src="./site/app.js?v=29"></script>
 </head>
 <body class="private-project">
   <header id="project-bar" class="project-shell-bar" hidden>
@@ -42,9 +42,15 @@
           <path d="M16 16h5v5"/>
         </svg>
       </button>
-      <button id="lock-btn" class="project-shell-action" type="button">锁定</button>
     </nav>
   </header>
+
+  <nav id="accounts-subnav" class="priv-subnav" aria-label="Accounts 栏目" hidden>
+    <div class="priv-subnav-inner">
+      <button type="button" class="priv-tab active" data-tab="ledger" aria-pressed="true">台账</button>
+      <button type="button" class="priv-tab" data-tab="settings" aria-pressed="false">设置</button>
+    </div>
+  </nav>
 
   <p id="project-loading" class="project-shell-loading" role="status">加载中</p>
   <p id="project-state" role="status"></p>

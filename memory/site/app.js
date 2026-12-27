@@ -1,6 +1,6 @@
-import { byId, esc as escapeHtml, readStore, removeStore, writeStore } from '/shared/dom.js?v=28';
-import { bootModule } from '/shared/module-boot.js?v=28';
-import { readRepoFile } from '/shared/private-repo.js?v=28';
+import { byId, esc as escapeHtml, readStore, removeStore, writeStore } from '/shared/dom.js?v=29';
+import { bootModule } from '/shared/module-boot.js?v=29';
+import { readRepoFile } from '/shared/private-repo.js?v=29';
 
 const MEMORY_CACHE_KEY = 'jz:private:memory-archive-v1';
 const returnKey = 'private-memory:return';
@@ -21,7 +21,6 @@ let targetByTitle = new Map();
 const authGate = byId('authGate');
 const archiveApp = byId('archiveApp');
 const refreshBtn = byId('refreshBtn');
-const lockBtn = byId('lockBtn');
 const wikiSubnav = byId('wikiSubnav');
 const searchInput = byId('searchInput');
 const clearSearchBtn = byId('clearSearchBtn');
@@ -454,7 +453,6 @@ function mountArchive(archiveData) {
 
   authGate.classList.add('hidden');
   archiveApp.classList.remove('hidden');
-  lockBtn.classList.remove('hidden');
 
   const introTextEl = document.getElementById('memoryIntroText');
   const introEl = document.getElementById('memoryIntro');
@@ -514,6 +512,16 @@ function bindAppEvents() {
     searchInput.value = '';
     switchView(lastListView);
     searchInput.focus();
+  });
+
+  wikiSubnav?.addEventListener('click', (e) => {
+    const tab = e.target.closest('.wiki-tab[data-nav]');
+    if (!tab) return;
+    const nav = tab.dataset.nav;
+    if (activeView === 'search' && LIST_VIEWS.has(nav)) {
+      if (searchInput) searchInput.value = '';
+      switchView(nav);
+    }
   });
 
   entryBackBtn?.addEventListener('click', () => {
@@ -576,7 +584,7 @@ authGate.classList.remove('hidden');
 
 bootModule({
   route: 'memory',
-  els: { refreshBtn, lockBtn },
+  els: { refreshBtn },
   onConceal: conceal,
   onBeforeLock: () => {
     if (location.hash && location.hash !== '#chronicle') {

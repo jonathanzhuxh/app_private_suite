@@ -1,6 +1,6 @@
-import { byId, el } from '/shared/dom.js?v=28';
-import { bootModule } from '/shared/module-boot.js?v=28';
-import { deriveWriteTokenKey, loadSharedWriteToken } from '/shared/write-token.js?v=28';
+import { byId, el } from '/shared/dom.js?v=29';
+import { bootModule } from '/shared/module-boot.js?v=29';
+import { deriveWriteTokenKey, loadSharedWriteToken } from '/shared/write-token.js?v=29';
 import {
   ATLAS_TABS,
   INST_TABS,
@@ -9,7 +9,7 @@ import {
   normalizeTab,
   parseRouteFromLocation,
   tabUrl,
-} from './routes.js?v=28';
+} from './routes.js?v=29';
 import {
   fetchAllData,
   loadBasemap,
@@ -18,22 +18,19 @@ import {
   readCachedAll,
   reloadTokenFromSession,
   saveEditableState,
-} from './store.js?v=28';
-import { createMapEngine } from './map.js?v=28';
-import { createWorldMutations, renderEditToolbarEl } from './editor.js?v=28';
-import { renderMapFloatingSheet } from './narrative.js?v=28';
-import { renderAtlasPageView } from './atlas-pages.js?v=28';
-import { renderInstitutionsView } from './institutions.js?v=28';
-import { renderReaderView } from './reader.js?v=28';
+} from './store.js?v=29';
+import { createMapEngine } from './map.js?v=29';
+import { createWorldMutations, renderEditToolbarEl } from './editor.js?v=29';
+import { renderMapFloatingSheet } from './narrative.js?v=29';
+import { renderAtlasPageView } from './atlas-pages.js?v=29';
+import { renderInstitutionsView } from './institutions.js?v=29';
+import { renderReaderView } from './reader.js?v=29';
 
 const MAX_UNDO = 30;
 
 const bar = byId('project-bar');
-const barBrand = byId('bar-brand');
 const topicNav = byId('topic-nav');
-const editToggleBtn = byId('edit-toggle-btn');
 const refreshBtn = byId('refresh-btn');
-const lockBtn = byId('lock-btn');
 const view = byId('project-view');
 const loading = byId('project-loading');
 const feedback = byId('project-state');
@@ -151,12 +148,6 @@ function performUndo() {
 }
 
 function updateTopBar({ instantScroll = false } = {}) {
-  const isMap = activeTab === 'map';
-  editToggleBtn.hidden = !isMap;
-  editToggleBtn.classList.toggle('active', editEnabled && isMap);
-  editToggleBtn.setAttribute('aria-pressed', editEnabled && isMap ? 'true' : 'false');
-  editToggleBtn.textContent = editEnabled ? '完成' : '编辑';
-
   document.title = TAB_TITLES[activeTab] || '架空东亚 · Sandbox';
 
   if (topicNav) {
@@ -176,6 +167,16 @@ function updateTopBar({ instantScroll = false } = {}) {
       });
     }
   }
+}
+
+function toggleEditMode() {
+  if (activeTab !== 'map') return;
+  editEnabled = !editEnabled;
+  if (!editEnabled) {
+    activeMode = 'browse';
+    mapEngine?.cancelDraw();
+  }
+  syncUI();
 }
 
 function renderEditToolbar() {
@@ -222,6 +223,7 @@ function ensureWorkbenchMounted() {
   mapStageEl.prepend(canvasHost);
 
   mapEngine = createMapEngine(canvasHost, {
+    onToggleEdit: toggleEditMode,
     onSelectUnit: (unitId) => {
       selected = { type: 'unit', id: unitId };
       syncMapPanels();
@@ -613,29 +615,11 @@ async function refreshFromRemote() {
   }
 }
 
-barBrand?.addEventListener('click', (event) => {
-  event.preventDefault();
-  selected = null;
-  filterPolityId = '';
-  mapEngine?.applyLayerPreset('regions', { silent: true });
-  mapEngine?.setPreset('global');
-  setTab('map');
-});
 refreshBtn?.addEventListener('click', refreshFromRemote);
 
 topicNav?.addEventListener('click', (event) => {
   const btn = event.target.closest?.('[data-view]');
   if (btn) setTab(btn.dataset.view);
-});
-
-editToggleBtn?.addEventListener('click', () => {
-  if (activeTab !== 'map') return;
-  editEnabled = !editEnabled;
-  if (!editEnabled) {
-    activeMode = 'browse';
-    mapEngine?.cancelDraw();
-  }
-  syncUI();
 });
 
 window.addEventListener('popstate', () => {
@@ -708,7 +692,7 @@ function mountAndReveal() {
 
 bootModule({
   route: 'sandbox',
-  els: { bar, view, loading, feedback, refreshBtn, lockBtn, extraHide: topicNav },
+  els: { bar, view, loading, feedback, refreshBtn, extraHide: topicNav },
   loadToken: false,
   onConceal: resetSandboxState,
   onSession: (session) => deriveWriteTokenKey(session.rawKey),

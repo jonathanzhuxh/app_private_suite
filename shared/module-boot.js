@@ -1,7 +1,7 @@
-import { clearAllPrivateCaches, loadPrivateAccess } from './private-repo.js?v=28';
-import { accessPath } from './routes.js?v=28';
-import { clearSession, readSession } from './session.js?v=28';
-import { verifySessionKey } from './vault.js?v=28';
+import { clearAllPrivateCaches, loadPrivateAccess } from './private-repo.js?v=29';
+import { accessPath } from './routes.js?v=29';
+import { clearSession, readSession } from './session.js?v=29';
+import { verifySessionKey } from './vault.js?v=29';
 
 export function registerServiceWorker() {
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

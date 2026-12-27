@@ -1,6 +1,6 @@
-import { byId } from '/shared/dom.js?v=28';
-import { bootModule } from '/shared/module-boot.js?v=28';
-import { readRepoFile } from '/shared/private-repo.js?v=28';
+import { byId } from '/shared/dom.js?v=29';
+import { bootModule } from '/shared/module-boot.js?v=29';
+import { readRepoFile } from '/shared/private-repo.js?v=29';
 
 const EDITION_CACHE_KEY = 'jz:private:newspaper-edition-v1';
 const editions = new Map([['newspaper', 'index']]);
@@ -21,7 +21,6 @@ const viewMenu = byId('project-views');
 const bar = byId('project-bar');
 const loading = byId('project-loading');
 const refreshBtn = byId('refresh-btn');
-const lockBtn = byId('lock-btn');
 
 let bootCtx = null;
 let active = first;
@@ -137,7 +136,7 @@ function renderEdition(route, partView) {
 }
 
 async function getSourcesMod() {
-  if (!sourcesMod) sourcesMod = await import('./sources-manager.js?v=28');
+  if (!sourcesMod) sourcesMod = await import('./sources-manager.js?v=29');
   return sourcesMod;
 }
 
@@ -239,7 +238,7 @@ viewMenu?.addEventListener('click', (event) => {
 
 bootModule({
   route: first || 'newspaper',
-  els: { bar, view, loading, feedback, refreshBtn, lockBtn, extraHide: shell },
+  els: { bar, view, loading, feedback, refreshBtn, extraHide: shell },
   onConceal: conceal,
   async onReady(ctx) {
     bootCtx = ctx;

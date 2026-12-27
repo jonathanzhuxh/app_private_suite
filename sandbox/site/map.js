@@ -1,8 +1,8 @@
-import { el as htmlEl, svgEl } from '/shared/dom.js?v=28';
-import { buildLinePath, markerShape, projectLngLat, unprojectXY } from './map-geo.js?v=28';
-import { createMapHud, VIEW_PRESETS } from './map-hud.js?v=28';
-import { attachMapInteractions } from './map-interact.js?v=28';
-import { MAP_LAYER_PRESETS } from './routes.js?v=28';
+import { el as htmlEl, svgEl } from '/shared/dom.js?v=29';
+import { buildLinePath, markerShape, projectLngLat, unprojectXY } from './map-geo.js?v=29';
+import { createMapHud, VIEW_PRESETS } from './map-hud.js?v=29';
+import { attachMapInteractions } from './map-interact.js?v=29';
+import { MAP_LAYER_PRESETS } from './routes.js?v=29';
 
 const CORE_MARKER_KINDS = new Set(['capital', 'municipality', 'joint', 'fortress', 'city', 'event']);
 
@@ -93,6 +93,7 @@ export function createMapEngine(stageEl, callbacks) {
     },
     onSelectViewPreset: (key) => setPreset(key),
     onSelectLayerPreset: (key) => applyLayerPreset(key),
+    onToggleEdit: () => callbacks.onToggleEdit?.(),
   });
 
   stageEl.append(svg, zoomDock, hudTl, layerWrap, legendBox, drawHud);

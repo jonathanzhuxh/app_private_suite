@@ -1,5 +1,5 @@
-import { el } from '/shared/dom.js?v=28';
-import { lineKindLabel, markerKindLabel } from './narrative.js?v=28';
+import { el } from '/shared/dom.js?v=29';
+import { lineKindLabel, markerKindLabel } from './narrative.js?v=29';
 
 const MANCHURIA_MARKER_IDS = new Set([
   'm25-sanjiang', 'm25-dalian', 'm25-vladivostok', 'm25-shenyang',
@@ -237,6 +237,25 @@ function renderMilitaryPage(page, { world, docsData, onLocateMarker, onOpenDoc }
   hero.append(heroActions);
   page.append(hero);
 
+  // Huaxia ONLY markers
+  const huaxiaMarkers = (world.markers || []).filter((mk) => classifyMarkerPolity(mk) === 'huaxia');
+  const huaxiaBases = huaxiaMarkers.filter((mk) => mk.id === 'm25-nanjing' || HUAXIA_MILITARY_KINDS.has(mk.kind));
+  const huaxiaHubs = huaxiaMarkers.filter((mk) => mk.id !== 'm25-nanjing' && !HUAXIA_MILITARY_KINDS.has(mk.kind));
+
+  // Bar 3: Search / Filter Toolbar placed ABOVE Bar 4 (.sbx-mil-stats)
+  const filterCard = el('section', 'sbx-card');
+  const baseHead = el('div', 'sbx-atlas-toolbar');
+  baseHead.append(el('h3', 'sbx-section-title sbx-no-mb', `华夏基地与枢纽部署（${huaxiaMarkers.length}）`));
+  const searchIn = document.createElement('input');
+  searchIn.type = 'search';
+  searchIn.className = 'sbx-input sbx-atlas-search';
+  searchIn.placeholder = '筛选联合基地、舰队或直辖市…';
+  searchIn.setAttribute('aria-label', '筛选华夏军事基地');
+  baseHead.append(searchIn);
+  filterCard.append(baseHead);
+  page.append(filterCard);
+
+  // Bar 4: 4 KPI Cards (.sbx-mil-stats)
   if (Array.isArray(mil?.personnel) && mil.personnel.length > 0) {
     const kpiSec = el('section', 'sbx-card');
     kpiSec.append(el('h3', 'sbx-section-title', '平时兵力员额编制'));
@@ -249,6 +268,11 @@ function renderMilitaryPage(page, { world, docsData, onLocateMarker, onOpenDoc }
     kpiSec.append(statGrid);
     page.append(kpiSec);
   }
+
+  const baseWrap = el('section', 'sbx-card');
+  const listHost = el('div', 'sbx-atlas-stack');
+  baseWrap.append(listHost);
+  page.append(baseWrap);
 
   if ((Array.isArray(mil?.committee) && mil.committee.length > 0) || (Array.isArray(mil?.commands) && mil.commands.length > 0)) {
     const cmdSec = el('section', 'sbx-card');
@@ -272,26 +296,6 @@ function renderMilitaryPage(page, { world, docsData, onLocateMarker, onOpenDoc }
     }
     page.append(cmdSec);
   }
-
-  // Huaxia ONLY markers
-  const huaxiaMarkers = (world.markers || []).filter((mk) => classifyMarkerPolity(mk) === 'huaxia');
-  const huaxiaBases = huaxiaMarkers.filter((mk) => mk.id === 'm25-nanjing' || HUAXIA_MILITARY_KINDS.has(mk.kind));
-  const huaxiaHubs = huaxiaMarkers.filter((mk) => mk.id !== 'm25-nanjing' && !HUAXIA_MILITARY_KINDS.has(mk.kind));
-
-  const baseWrap = el('section', 'sbx-card');
-  const baseHead = el('div', 'sbx-atlas-toolbar sbx-mb-12');
-  baseHead.append(el('h3', 'sbx-section-title sbx-no-mb', `华夏基地与枢纽部署（${huaxiaMarkers.length}）`));
-  const searchIn = document.createElement('input');
-  searchIn.type = 'search';
-  searchIn.className = 'sbx-input sbx-atlas-search';
-  searchIn.placeholder = '筛选联合基地、舰队或直辖市…';
-  searchIn.setAttribute('aria-label', '筛选华夏军事基地');
-  baseHead.append(searchIn);
-  baseWrap.append(baseHead);
-
-  const listHost = el('div', 'sbx-atlas-stack');
-  baseWrap.append(listHost);
-  page.append(baseWrap);
 
   function renderBases() {
     const term = searchIn.value.trim().toLowerCase();

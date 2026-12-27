@@ -1,20 +1,20 @@
-import { byId as el } from './dom.js?v=28';
-import { bindBFCacheGuard, lockModule, registerServiceWorker } from './module-boot.js?v=28';
-import { downloadJson } from './private-repo.js?v=28';
-import { accessPath } from './routes.js?v=28';
-import { clearSession, readSession } from './session.js?v=28';
+import { byId as el } from './dom.js?v=29';
+import { bindBFCacheGuard, lockModule, registerServiceWorker } from './module-boot.js?v=29';
+import { downloadJson } from './private-repo.js?v=29';
+import { accessPath } from './routes.js?v=29';
+import { clearSession, readSession } from './session.js?v=29';
 import {
   addPasskey, changePassword, decode, fingerprint as archiveFingerprint, random,
   readLocalVault, readPublishedVault, removePasskey, saveLocalVault, unlockWithContentKey,
-} from './vault.js?v=28';
+} from './vault.js?v=29';
 import {
   clearSharedWriteToken, deriveWriteTokenKey, loadSharedWriteToken,
   maskWriteToken, saveSharedWriteToken,
-} from './write-token.js?v=28';
+} from './write-token.js?v=29';
 import {
   clearSharedGeminiKey, deriveGeminiKey, loadSharedGeminiKey, maskGeminiKey,
   readGeminiModel, saveGeminiModel, saveSharedGeminiKey,
-} from './gemini-config.js?v=28';
+} from './gemini-config.js?v=29';
 
 const passwordForm = el('change-password');
 const writeTokenForm = el('write-token-form');
@@ -68,8 +68,16 @@ function setActiveTab(tab, { updateUrl = true } = {}) {
     if (panel) panel.hidden = key !== activeTab;
   }
 
+  const subnav = el('settings-subnav');
+  if (subnav) {
+    for (const btn of subnav.querySelectorAll('button[data-tab]')) {
+      const active = btn.dataset.tab === activeTab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
   const label = TAB_LABELS[activeTab] || '系统管理';
-  if (el('settings-section-title')) el('settings-section-title').textContent = label;
   document.title = `${label} · Private Suite`;
 
   if (updateUrl) {
@@ -496,7 +504,12 @@ function lock() {
   return lockModule('settings', { conceal });
 }
 
-el('lock-btn')?.addEventListener('click', lock);
+el('settings-subnav')?.addEventListener('click', (event) => {
+  const btn = event.target.closest('button[data-tab]');
+  if (!btn || !session) return;
+  setActiveTab(btn.dataset.tab, { updateUrl: true });
+  window.scrollTo(0, 0);
+});
 el('security-lock-btn')?.addEventListener('click', lock);
 bindBFCacheGuard(conceal, () => !session);
 

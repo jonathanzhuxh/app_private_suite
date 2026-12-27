@@ -21,37 +21,23 @@ body {
 .auth-card a:hover { color: var(--accent-hover); }
 .auth-desc { margin: 0 0 20px; font-size: 13.75px; color: var(--muted); line-height: 1.7; }
 
-/* ---------------- 二级导航 ---------------- */
-.wiki-subnav {
-  position: sticky; top: var(--project-shell-height, 69px); z-index: 30;
-  background: var(--header-bg); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
+/* ---------------- 二级导航与第 3 栏搜索 ---------------- */
+#archiveApp { --priv-subnav-max: 960px; }
+@media (min-width: 821px) {
+  .wiki-subnav .priv-subnav-inner { padding: 8px 24px; }
 }
-.wiki-subnav-inner {
-  max-width: 960px; margin: 0 auto; padding: 8px 24px;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-}
-.wiki-tabs { display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-.wiki-tabs::-webkit-scrollbar { display: none; }
-.wiki-tab {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px;
-  border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--muted);
-  text-decoration: none; white-space: nowrap; flex-shrink: 0;
-  transition: color 150ms ease-out, background 150ms ease-out;
-}
-.wiki-tab:hover { color: var(--heading); background: var(--card-hi); }
-.wiki-tab.active { color: var(--accent); background: var(--accent-soft); }
+.mem-search-bar { margin-bottom: 18px; }
 .nav-search-box {
   display: flex; align-items: center; gap: 8px; background: var(--surface);
   border: 1px solid var(--border); border-radius: 8px; padding: 0 12px;
-  height: 44px; width: min(220px, 44vw); flex-shrink: 0;
+  min-height: 44px; width: 100%;
   transition: border-color 150ms ease-out, box-shadow 150ms ease-out, background 150ms ease-out;
 }
 .nav-search-box:focus-within { background: var(--card); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .nav-search-box .search-icon { flex: 0 0 auto; color: var(--muted); }
 .nav-search-box input {
-  width: 100%; border: none; background: transparent; color: var(--heading);
-  font-family: inherit; font-size: 13.5px; outline: none;
+  width: 100%; min-width: 0; border: none; background: transparent; color: var(--heading);
+  font-family: inherit; font-size: 14px; outline: none;
 }
 .nav-search-box input::placeholder { color: var(--muted); }
 
@@ -61,7 +47,7 @@ body {
   border-radius: var(--radius); padding: 16px 20px; margin-bottom: 24px; box-shadow: var(--shadow-sm);
 }
 .memory-intro-text { margin: 0; font-size: 14.5px; line-height: 1.8; color: var(--body); }
-.main-container { max-width: 960px; margin: 0 auto; padding: 28px 24px 72px; }
+.main-container { max-width: 960px; margin: 0 auto; padding: 20px 24px 72px; }
 .section-head {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 14px;
   flex-wrap: wrap; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
@@ -186,23 +172,17 @@ mark { background: var(--accent-soft); color: var(--heading); padding: 0 2px; bo
 
 /* ---------------- 响应式 ---------------- */
 @media (max-width: 820px) {
-  .wiki-subnav-inner { padding: 8px 16px; }
   .nav-search-box input { font-size: 16px; }
 }
 @media (max-width: 620px) {
-  .main-container { padding: 20px 16px 56px; }
+  .main-container { padding: 16px 16px 56px; }
   .chronicle-item { grid-template-columns: 1fr; gap: 6px; padding: 16px; }
   .entry-main { padding: 20px 16px; }
   .ghost-btn, .nav-article-btn, .toc-chip { min-height: 44px; }
-}
-@media (max-width: 540px) {
-  .wiki-subnav-inner { flex-wrap: wrap; row-gap: 8px; }
-  .wiki-tabs { width: 100%; }
-  .nav-search-box { width: 100%; max-width: none; height: 44px; }
 }
 @media (pointer: coarse) {
   .toc-chip, .ghost-btn, .nav-article-btn, .nav-search-box { min-height: 44px; }
 }
 @media print {
-  .project-shell-bar, .wiki-subnav, .entry-breadcrumb, .reader-footer { display: none !important; }
+  .project-shell-bar, .wiki-subnav, .mem-search-bar, .entry-breadcrumb, .reader-footer { display: none !important; }
 }

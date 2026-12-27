@@ -1,5 +1,5 @@
-import { el as htmlEl } from '/shared/dom.js?v=28';
-import { MAP_LAYER_PRESETS } from './routes.js?v=28';
+import { el as htmlEl } from '/shared/dom.js?v=29';
+import { MAP_LAYER_PRESETS } from './routes.js?v=29';
 
 export const VIEW_PRESETS = {
   global: { label: '东亚全局', rect: null },
@@ -21,7 +21,7 @@ export const LAYER_DEFS = [
   { key: 'modernProvinces', label: '现代省界参照' },
 ];
 
-export function createMapHud(layers, { onToggleLayer, onSelectViewPreset, onSelectLayerPreset }) {
+export function createMapHud(layers, { onToggleLayer, onSelectViewPreset, onSelectLayerPreset, onToggleEdit }) {
   const zoomDock = htmlEl('div', 'sbx-map-zoom-dock');
   const zoomInBtn = htmlEl('button', 'sbx-map-ctrl-btn', '+');
   zoomInBtn.type = 'button';
@@ -62,12 +62,25 @@ export function createMapHud(layers, { onToggleLayer, onSelectViewPreset, onSele
   const coordBadge = htmlEl('div', 'sbx-map-coord', '111.00°E, 35.00°N');
   hudTl.append(presetBar, coordBadge);
 
-  // Top-right: 图层 button + solid-white popover
+  // Top-right: 编辑 toggle + 图层 button + solid-white popover
   const layerWrap = htmlEl('div', 'sbx-layer-wrap');
+  const trActions = htmlEl('div', 'sbx-tr-actions');
+
+  const editToggleBtn = htmlEl('button', 'sbx-layer-trigger sbx-edit-toggle', '编辑');
+  editToggleBtn.id = 'edit-toggle-btn';
+  editToggleBtn.type = 'button';
+  editToggleBtn.setAttribute('aria-pressed', 'false');
+  editToggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeLayerPopover();
+    onToggleEdit?.();
+  });
+
   const layerTrigger = htmlEl('button', 'sbx-layer-trigger', '图层');
   layerTrigger.type = 'button';
   layerTrigger.setAttribute('aria-expanded', 'false');
   layerTrigger.setAttribute('aria-label', '切换地图图层与区域视野');
+  trActions.append(editToggleBtn, layerTrigger);
 
   const layerPopover = htmlEl('div', 'sbx-layer-popover');
   layerPopover.hidden = true;
@@ -126,7 +139,7 @@ export function createMapHud(layers, { onToggleLayer, onSelectViewPreset, onSele
   detailLayerSec.append(layerList);
 
   layerPopover.append(popoverHead, layerPresetSec, viewPresetSec, detailLayerSec);
-  layerWrap.append(layerTrigger, layerPopover);
+  layerWrap.append(trActions, layerPopover);
 
   function closeLayerPopover() {
     layerPopover.hidden = true;
@@ -148,7 +161,11 @@ export function createMapHud(layers, { onToggleLayer, onSelectViewPreset, onSele
   }
 
   function setEditMode(enabled) {
-    presetBar.hidden = Boolean(enabled);
+    const isOn = Boolean(enabled);
+    presetBar.hidden = isOn;
+    editToggleBtn.classList.toggle('active', isOn);
+    editToggleBtn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+    editToggleBtn.textContent = isOn ? '完成' : '编辑';
   }
 
   layerTrigger.addEventListener('click', (e) => {

@@ -6,7 +6,7 @@ const PAGE_LABELS = {
   Experience: '任职经历',
   Projects: '代表项目',
   Philosophy: '方法论',
-  'Archive Maintenance': '档案维护',
+  'Archive Maintenance': '设置',
 };
 
 const pages = Object.keys(PAGE_LABELS);
@@ -35,10 +35,9 @@ function render() {
   const panel = $('obsidian-dialog');
   if (holder && panel) holder.append(panel);
 
-  $('nav').innerHTML = pages.map((n, i) => (
-    (i === 0 ? '<div class="eyebrow">职业档案</div>' : i === 5 ? '<div class="eyebrow">维护区</div>' : '') +
+  $('nav').innerHTML = '<div class="priv-subnav-inner">' + pages.map(n => (
     '<button type="button" class="nav ' + (page === n ? 'active' : '') + '" data-page="' + n + '">' + PAGE_LABELS[n] + '</button>'
-  )).join('');
+  )).join('') + '</div>';
 
   let h = '';
   if (page === 'Basic Info') {

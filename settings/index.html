@@ -14,10 +14,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/shared/private-shell.css?v=28">
-  <link rel="stylesheet" href="/assets/home.css?v=28">
-  <link rel="stylesheet" href="/shared/style.css?v=28">
-  <script type="module" src="/shared/settings.js?v=28"></script>
+  <link rel="stylesheet" href="/shared/private-shell.css?v=29">
+  <link rel="stylesheet" href="/assets/home.css?v=29">
+  <link rel="stylesheet" href="/shared/style.css?v=29">
+  <script type="module" src="/shared/settings.js?v=29"></script>
 </head>
 <body class="private-project private-theme">
   <p id="settings-loading" class="private-loading project-shell-loading" role="status">加载中</p>
@@ -29,13 +29,16 @@
           <path d="M9 21v-7h6v7"/>
         </svg>
       </a>
-      <h1 class="project-shell-title"><b id="settings-section-title">系统管理</b></h1>
-    </div>
-    <div class="project-shell-tools">
-      <span id="member-badge" class="project-shell-member"></span>
-      <button id="lock-btn" class="project-shell-action" type="button">锁定</button>
+      <h1 class="project-shell-title"><b>Settings</b></h1>
     </div>
   </header>
+
+  <nav id="settings-subnav" class="priv-subnav" aria-label="Settings 栏目" hidden>
+    <div class="priv-subnav-inner">
+      <button type="button" class="priv-tab active" data-tab="security" aria-pressed="true">安全设置</button>
+      <button type="button" class="priv-tab" data-tab="sync" aria-pressed="false">数据同步</button>
+    </div>
+  </nav>
 
   <main class="outer settings-main">
     <p id="status" class="feedback" role="status" hidden></p>
