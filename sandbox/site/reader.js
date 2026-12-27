@@ -1,5 +1,5 @@
-import { el } from '/shared/dom.js?v=30';
-import { renderMarkdownToFragment } from './markdown.js?v=30';
+import { el } from '/shared/dom.js?v=31';
+import { renderMarkdownToFragment } from './markdown.js?v=31';
 
 function formatCharCount(text) {
   const len = String(text || '').replace(/\s+/g, '').length;

@@ -1,10 +1,10 @@
-import { byId as el, esc as escapeHtml } from './dom.js?v=30';
-import { bindBFCacheGuard, lockModule, registerServiceWorker } from './module-boot.js?v=30';
-import { accessPath, PRIVATE_MODULES, PRIVATE_SYSTEM_CARDS, PROJECTS, safeRoute } from './routes.js?v=30';
-import { clearSession, readSession } from './session.js?v=30';
+import { byId as el, esc as escapeHtml } from './dom.js?v=31';
+import { bindBFCacheGuard, lockModule, registerServiceWorker } from './module-boot.js?v=31';
+import { accessPath, PRIVATE_MODULES, PRIVATE_SYSTEM_CARDS, PROJECTS, safeRoute } from './routes.js?v=31';
+import { clearSession, readSession } from './session.js?v=31';
 import {
   fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault, unlockWithContentKey,
-} from './vault.js?v=30';
+} from './vault.js?v=31';
 
 let vault = null;
 let publishedVault = null;

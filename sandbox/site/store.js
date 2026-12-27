@@ -1,9 +1,9 @@
 import {
   readIdbRecord, readJsonStore, writeIdbRecord, writeJsonStore,
-} from '/shared/dom.js?v=30';
-import { putRepoFile, readRepoFile } from '/shared/private-repo.js?v=30';
-import { readSession } from '/shared/session.js?v=30';
-import { deriveWriteTokenKey, loadSharedWriteToken } from '/shared/write-token.js?v=30';
+} from '/shared/dom.js?v=31';
+import { putRepoFile, readRepoFile } from '/shared/private-repo.js?v=31';
+import { readSession } from '/shared/session.js?v=31';
+import { deriveWriteTokenKey, loadSharedWriteToken } from '/shared/write-token.js?v=31';
 
 export const BASEMAP_PATH = 'sandbox/basemap.json';
 export const STATE_PATH = 'sandbox/state.json';

@@ -1,5 +1,5 @@
-import { el } from '/shared/dom.js?v=30';
-import { lineKindLabel, markerKindLabel } from './narrative.js?v=30';
+import { el } from '/shared/dom.js?v=31';
+import { lineKindLabel, markerKindLabel } from './narrative.js?v=31';
 
 const MANCHURIA_MARKER_IDS = new Set([
   'm25-sanjiang', 'm25-dalian', 'm25-vladivostok', 'm25-shenyang',
