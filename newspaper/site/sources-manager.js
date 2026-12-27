@@ -1,5 +1,5 @@
-import { byId, esc, readStore, removeStore, writeStore } from '/shared/dom.js?v=32';
-import { downloadJson, putRepoFile, readRepoFile } from '/shared/private-repo.js?v=32';
+import { byId, esc, readStore, removeStore, writeStore } from '/shared/dom.js?v=33';
+import { readRepoFile } from '/shared/private-repo.js?v=33';
 
 const SOURCES_CACHE_KEY = 'jz:private:newspaper-sources-v1';
 const SOURCES_STORAGE_KEY = 'newspaper_sources_draft_v1';
@@ -206,7 +206,6 @@ export async function renderSourcesManager(ctx) {
   const sections = sourcesState.sections || [];
   const allSources = sourcesState.sources || [];
   const enabledCount = allSources.filter((s) => s.enabled !== false).length;
-  const hasPendingSave = Boolean(sourcesDirty && accessToken);
 
   const wrapper = document.createElement('div');
   wrapper.className = 'sm-wrap';
@@ -252,6 +251,7 @@ export async function renderSourcesManager(ctx) {
       </div>
       <div id="sm-groups" class="sm-groups"></div>
     </div>
+    <button type="button" class="sm-fab" id="sm-add-btn" aria-label="新增消息源">+ 新增消息源</button>
   `;
 
   const groupsEl = wrapper.querySelector('#sm-groups');
@@ -331,60 +331,6 @@ export async function renderSourcesManager(ctx) {
   renderSourceGroups();
 
   wrapper.querySelector('#sm-add-btn').addEventListener('click', () => openSourceModal(ctx, null, filterSection.startsWith('part:') || filterSection === 'all' ? '' : filterSection));
-  wrapper.querySelector('#sm-export-btn').addEventListener('click', () => downloadJson('sources.json', sourcesState));
-
-  wrapper.querySelector('#sm-save-remote-btn')?.addEventListener('click', async () => {
-    const saveBtn = wrapper.querySelector('#sm-save-remote-btn');
-    const statusEl = wrapper.querySelector('#sm-status');
-    if (!saveBtn || !accessToken) return;
-    saveBtn.disabled = true;
-    if (statusEl) {
-      statusEl.textContent = '正在写回 meta_private/newspaper/sources.json…';
-      statusEl.className = 'sm-status';
-    }
-    try {
-      await putRepoFile(
-        'newspaper/sources.json',
-        JSON.stringify(sourcesState, null, 2) + '\n',
-        'chore(newspaper): update sources.json from Private Suite',
-        accessToken,
-        { signal: ctx.getSignal?.() },
-      );
-      removeStore(SOURCES_STORAGE_KEY);
-      removeStore(SOURCES_CACHE_KEY);
-      sourcesDirty = false;
-      if (isConcealed()) return;
-      await renderSourcesManager(ctx);
-      const nextStatus = view.querySelector('#sm-status');
-      if (nextStatus) {
-        nextStatus.textContent = '✓ 已保存到 meta_private/newspaper/sources.json。';
-        nextStatus.className = 'sm-status';
-      }
-    } catch (err) {
-      if (isConcealed()) return;
-      saveBtn.disabled = false;
-      if (statusEl) {
-        statusEl.textContent = `保存失败：${err?.message || '请检查令牌写权限或网络后重试。'}`;
-        statusEl.className = 'sm-status err';
-      }
-    }
-  });
-
-  wrapper.querySelector('#sm-reset-btn')?.addEventListener('click', async () => {
-    if (!confirm('确定放弃所有未同步的本地修改，重新载入仓库中的 sources.json？')) return;
-    removeStore(SOURCES_STORAGE_KEY);
-    try {
-      await ensureSourcesLoaded(accessToken, true, ctx.getSignal?.());
-      if (!isConcealed()) renderSourcesManager(ctx);
-    } catch {
-      if (isConcealed()) return;
-      const statusEl = wrapper.querySelector('#sm-status');
-      if (statusEl) {
-        statusEl.textContent = '无法重新载入仓库中的 sources.json，请稍后重试。';
-        statusEl.className = 'sm-status err';
-      }
-    }
-  });
 
   wrapper.querySelector('#sm-filter-sec').addEventListener('change', (e) => { filterSection = e.target.value; renderSourceGroups(); });
   wrapper.querySelector('#sm-filter-kind').addEventListener('change', (e) => { filterKind = e.target.value; renderSourceGroups(); });

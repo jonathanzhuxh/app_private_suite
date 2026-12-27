@@ -115,8 +115,6 @@ input[type=file]{max-width:100%;font-size:12px;padding:8px}
 }
 
 /* Split module cross-link & Snippets library */
-.archive-summary-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin:0 0 14px;padding:11px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:13px;color:var(--body)}
-.archive-summary-bar strong{color:var(--heading);font-variant-numeric:tabular-nums}
 .crosslink-link{color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap}
 .crosslink-link:hover{color:var(--accent-hover);text-decoration:underline}
 @media print{.priv-subnav{display:none!important}.shell-main{padding:0}}

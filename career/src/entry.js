@@ -1,7 +1,7 @@
-import { byId } from '/shared/dom.js?v=32';
-import { bootModule } from '/shared/module-boot.js?v=32';
-import { deriveWriteTokenKey } from '/shared/write-token.js?v=32';
-import { createObsidianConnection } from './obsidian.js?v=32';
+import { byId } from '/shared/dom.js?v=33';
+import { bootModule } from '/shared/module-boot.js?v=33';
+import { deriveWriteTokenKey } from '/shared/write-token.js?v=33';
+import { createObsidianConnection } from './obsidian.js?v=33';
 
 const MODULE_KEY = document.documentElement.dataset.module === 'resume' ? 'resume' : 'career';
 const IS_RESUME = MODULE_KEY === 'resume';
@@ -12,18 +12,18 @@ const error = byId('entry-error');
 
 const scripts = IS_RESUME
   ? [
-      '/career/src/markdown.js?v=32',
-      '/career/src/compatibility.js?v=32',
-      '/career/src/ui-shared.js?v=32',
-      '/resume/src/app.js?v=32',
+      '/career/src/markdown.js?v=33',
+      '/career/src/compatibility.js?v=33',
+      '/career/src/ui-shared.js?v=33',
+      '/resume/src/app.js?v=33',
     ]
   : [
-      '/career/src/markdown.js?v=32',
-      '/career/templates/cv.js?v=32',
-      '/career/src/compatibility.js?v=32',
-      '/career/src/docx.js?v=32',
-      '/career/src/ui-shared.js?v=32',
-      '/career/src/app.js?v=32',
+      '/career/src/markdown.js?v=33',
+      '/career/templates/cv.js?v=33',
+      '/career/src/compatibility.js?v=33',
+      '/career/src/docx.js?v=33',
+      '/career/src/ui-shared.js?v=33',
+      '/career/src/app.js?v=33',
     ];
 
 const lifecycle = new AbortController();
@@ -63,7 +63,7 @@ bootModule({
       deriveWriteTokenKey(session.rawKey),
       IS_RESUME
         ? Promise.resolve(null)
-        : import('/shared/gemini-config.js?v=32').then((m) => m.deriveGeminiKey(session.rawKey)),
+        : import('/shared/gemini-config.js?v=33').then((m) => m.deriveGeminiKey(session.rawKey)),
     ]);
     return { sharedWriteTokenKey, geminiKey };
   },
@@ -76,7 +76,7 @@ bootModule({
       const tasks = [createObsidianConnection(lifecycle.signal, sharedWriteTokenKey).restore()];
       if (!IS_RESUME) {
         tasks.push(
-          import('./gemini.js?v=32').then(({ createGeminiClient }) =>
+          import('./gemini.js?v=33').then(({ createGeminiClient }) =>
             createGeminiClient(geminiKey, lifecycle.signal).restore()),
         );
       }

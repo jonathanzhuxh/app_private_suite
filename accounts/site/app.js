@@ -1,12 +1,12 @@
-import { byId, el, svgEl, writeJsonStore } from '/shared/dom.js?v=32';
-import { bootModule } from '/shared/module-boot.js?v=32';
-import { downloadJson, putRepoFile, readRepoFile } from '/shared/private-repo.js?v=32';
+import { byId, el, svgEl, writeJsonStore } from '/shared/dom.js?v=33';
+import { bootModule } from '/shared/module-boot.js?v=33';
+import { downloadJson, putRepoFile, readRepoFile } from '/shared/private-repo.js?v=33';
 import {
   SORT_OPTIONS, UNGROUPED_VALUE, UPDATE_FILTER_OPTIONS,
   computeStats, createEmptyRegistry, filterItems, getGroupNames, normalizeRegistry,
   serializeRegistry, sortItems,
-} from './model.js?v=32';
-import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=32';
+} from './model.js?v=33';
+import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=33';
 
 const REGISTRY_PATH = 'accounts/registry.json';
 const CACHE_KEY = 'jz:private:accounts-registry-v1';

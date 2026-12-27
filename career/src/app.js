@@ -33,10 +33,6 @@ db = links(db);
 
 const job = () => db.jobs.find(j => j.id === db.active);
 
-function archiveFactSummary() {
-  return '<div class="archive-summary-bar"><span>已载入 <strong>' + facts().length + '</strong> 条职业事实（' + db.experience.length + ' 段经历 · ' + db.projects.length + ' 个项目 · ' + db.philosophy.length + ' 条方法论）</span><a class="crosslink-link" href="/resume/">前往「职业档案」编辑 →</a></div>';
-}
-
 function renderSnippetsView() {
   const categories = Array.from(new Set(db.snippets.map(s => String(s.category || '').trim()).filter(Boolean))).sort();
   if (snippetFilter && !categories.includes(snippetFilter)) snippetFilter = '';
@@ -84,7 +80,7 @@ function render() {
   let h = '';
   const j = job();
   if (page === 'Workplace') {
-    h = archiveFactSummary() +
+    h =
       '<div class="card"><div class="card-head"><h2>求职申请</h2><div class="row">' +
       button('新建申请', 'newjob') + (j ? button('删除申请', 'deljob') : '') +
       '</div></div><select id="jobs"><option value="">选择申请</option>' +

@@ -32,7 +32,7 @@ body {
 
 /* ==================== Borderless Newspaper Reading Content ==================== */
 .sheet { background: transparent; border: 0; border-radius: 0; padding: 0; box-shadow: none; font-size: 15px; line-height: 1.75; color: var(--body); }
-.masthead { padding-bottom: 18px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+.masthead { padding-bottom: 18px; margin-bottom: 20px; }
 .masthead-kicker {
   display: inline-flex;
   align-items: center;
@@ -135,9 +135,31 @@ body {
 /* ==================== Borderless 消息源管理界面 ==================== */
 .sm-wrap { width: 100%; padding: 0; }
 .sm-sheet { background: transparent; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
-.sm-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.sm-toolbar { display: flex; justify-content: flex-start; align-items: center; gap: 12px; margin-bottom: 12px; }
 .sm-count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.sm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sm-fab {
+  position: fixed;
+  right: calc(20px + env(safe-area-inset-right));
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 40;
+  min-width: 52px;
+  height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: 600 14px/1 var(--font-sans);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 8px 24px rgba(15, 118, 110, 0.28);
+  cursor: pointer;
+  transition: transform 0.15s ease-out, background-color 0.15s ease-out;
+}
+.sm-fab:hover { background: var(--accent-hover); transform: translateY(-2px); }
+.sm-fab:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .sm-status { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
 .sm-status:empty { display: none; }

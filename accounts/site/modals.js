@@ -1,8 +1,8 @@
-import { el } from '/shared/dom.js?v=32';
+import { el } from '/shared/dom.js?v=33';
 import {
   SUGGESTED_GROUPS,
   createItemId, isValidDomainInput, normalizeDomain, todayIsoDate,
-} from './model.js?v=32';
+} from './model.js?v=33';
 
 let modalController = null;
 

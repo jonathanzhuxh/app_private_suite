@@ -1,6 +1,6 @@
-import { byId, esc as escapeHtml, readStore, removeStore, writeStore } from '/shared/dom.js?v=32';
-import { bootModule } from '/shared/module-boot.js?v=32';
-import { readRepoFile } from '/shared/private-repo.js?v=32';
+import { byId, esc as escapeHtml, readStore, removeStore, writeStore } from '/shared/dom.js?v=33';
+import { bootModule } from '/shared/module-boot.js?v=33';
+import { readRepoFile } from '/shared/private-repo.js?v=33';
 
 const MEMORY_CACHE_KEY = 'jz:private:memory-archive-v1';
 const returnKey = 'private-memory:return';
