@@ -27,7 +27,6 @@ const field = (label, key, value, area = false) => {
     (area ? '<textarea id="' + ek + '">' + esc(value) + '</textarea>' : '<input id="' + ek + '" value="' + esc(value) + '">');
 };
 const button = (label, action, primary = false) => '<button type="button" ' + (primary ? 'class="primary" ' : '') + 'data-action="' + esc(action) + '">' + label + '</button>';
-function title(tag, t, desc) { return '<div class="eyebrow">' + tag + '</div><h1>' + t + '</h1><p class="muted">' + desc + '</p>'; }
 function facts() {
   return [
     ...db.experience.flatMap(e => e.facts.split('\n').filter(Boolean).map((f, i) => ({

@@ -72,8 +72,7 @@ function renderSnippetsView() {
       (db.snippets.length ? '当前分类下暂无常用文本。' : '还没有常用文本。可以把自我介绍、离职原因、薪资期望口径或通用面试回答保存在这里，方便投递与面试时一键复制。') +
       '</p></div>';
 
-  return title('03 / 求职工作台', '常用文本库', '沉淀高频通用问答、自我介绍与标准化投递话术，一键复制复用。') +
-    '<div class="card-head"><h2>常用文本列表 · <span class="tab-num">' + visible.length + '</span> 条</h2>' + button('新增文本', 'addsnippet', true) + '</div>' +
+  return '<div class="card-head"><h2>常用文本列表 · <span class="tab-num">' + visible.length + '</span> 条</h2>' + button('新增文本', 'addsnippet', true) + '</div>' +
     filterBar + cards;
 }
 
@@ -90,8 +89,7 @@ function render() {
   let h = '';
   const j = job();
   if (page === 'Workplace') {
-    h = title('01 / 工作区', '求职工作台', '一套职业事实，多种求职视角。') +
-      archiveFactSummary() +
+    h = archiveFactSummary() +
       '<div class="card"><div class="card-head"><h2>求职申请</h2><div class="row">' +
       button('新建申请', 'newjob', true) + (j ? button('删除申请', 'deljob') : '') +
       '</div></div><select id="jobs"><option value="">选择申请</option>' +
@@ -116,29 +114,27 @@ function render() {
     }
   }
   if (page === 'Interview') {
-    h = title('02 / 工作区', '面试准备', '基于真实经历准备、审核及完善面试答案。') +
-      (j
-        ? '<div class="card"><h2>' + esc(j.title) + '</h2><div class="row">' +
-          button('Gemini 生成面试问答', 'geminiqa', true) + button('创建基础问题', 'starter') + button('复制面试 AI 指令', 'interviewprompt') + button('添加问题', 'addquestion') +
-          '</div></div>' +
-          (j.qa || []).map((q, i) =>
-            '<div class="card">' +
-            field('问题（英文）', 'question' + i, q.question, true) +
-            field('答案 / 笔记（英文）', 'answer' + i, q.answer, true) +
-            field('问题（中文）', 'questionzh' + i, q.questionzh || STARTER_ZH[q.question] || '', true) +
-            field('答案（中文）', 'answerzh' + i, q.answerzh || '', true) +
-            field('事实编号 / 参考资料', 'evidence' + i, q.evidence) +
-            '<div class="employment-actions">' + button('保存答案', 'saveqa:' + i) + ' ' + button('删除', 'delqa:' + i) + '</div></div>'
-          ).join('')
-        : '<div class="card">请先在求职工作台选择或创建申请。</div>');
+    h = j
+      ? '<div class="card"><h2>' + esc(j.title) + '</h2><div class="row">' +
+        button('Gemini 生成面试问答', 'geminiqa', true) + button('创建基础问题', 'starter') + button('复制面试 AI 指令', 'interviewprompt') + button('添加问题', 'addquestion') +
+        '</div></div>' +
+        (j.qa || []).map((q, i) =>
+          '<div class="card">' +
+          field('问题（英文）', 'question' + i, q.question, true) +
+          field('答案 / 笔记（英文）', 'answer' + i, q.answer, true) +
+          field('问题（中文）', 'questionzh' + i, q.questionzh || STARTER_ZH[q.question] || '', true) +
+          field('答案（中文）', 'answerzh' + i, q.answerzh || '', true) +
+          field('事实编号 / 参考资料', 'evidence' + i, q.evidence) +
+          '<div class="employment-actions">' + button('保存答案', 'saveqa:' + i) + ' ' + button('删除', 'delqa:' + i) + '</div></div>'
+        ).join('')
+      : '<div class="card">请先在求职工作台选择或创建申请。</div>';
   }
   if (page === 'Snippets') {
     h = renderSnippetsView();
   }
   if (page === 'Templates') {
     const t = db.templates[0] || master();
-    h = title('04 / 维护设置', '简历模板', '固定采用一页 A4 英文主简历版式，可在此维护 Word 原件与生成规则。') +
-      masterPanel() +
+    h = masterPanel() +
       '<div class="card"><h2>一页 A4 生成规则</h2>' + field('生成规则', 'rules' + t.id, t.rules, true) + button('保存', 'savetemplate:' + t.id, true) + '</div>';
   }
 
