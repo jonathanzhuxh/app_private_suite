@@ -1,5 +1,5 @@
-import { byId, esc, readStore, removeStore, writeStore } from '/shared/dom.js?v=29';
-import { downloadJson, putRepoFile, readRepoFile } from '/shared/private-repo.js?v=29';
+import { byId, esc, readStore, removeStore, writeStore } from '/shared/dom.js?v=30';
+import { downloadJson, putRepoFile, readRepoFile } from '/shared/private-repo.js?v=30';
 
 const SOURCES_CACHE_KEY = 'jz:private:newspaper-sources-v1';
 const SOURCES_STORAGE_KEY = 'newspaper_sources_draft_v1';

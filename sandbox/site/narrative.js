@@ -1,4 +1,4 @@
-import { el } from '/shared/dom.js?v=29';
+import { el } from '/shared/dom.js?v=30';
 
 const MARKER_KINDS = [
   { id: 'capital', label: '首都 / 中枢' },

@@ -1,5 +1,5 @@
 /* Shared presentation, design tokens, and common UI primitives for Private Suite (Teal #0f766e, light-only). */
-@import url('/shared/shell-base.css?v=29');
+@import url('/shared/shell-base.css?v=30');
 
 :root {
   --bg: #f8fafc;
@@ -243,15 +243,23 @@ html { color-scheme: light; }
   }
 }
 
-/* Shared Bar 4 KPI Grid & Cards (2 cols <= 429px, 3 cols >= 430px, 4 cols >= 1080px for 4-card grids) */
+/* Shared Bar 4 KPI Grid & Cards (mobile < 768px: 2 cols with 3-card 2+1; >= 768px: 3 cols; >= 1080px: 4-card 4 cols; 2-card always 2 cols) */
 .priv-kpi-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
-@media (min-width: 430px) {
-  .priv-kpi-grid {
+.priv-kpi-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 767px) {
+  .priv-kpi-grid:not(.priv-kpi-grid-2, .priv-kpi-grid-4) > :nth-child(3):last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 768px) {
+  .priv-kpi-grid:not(.priv-kpi-grid-2, .priv-kpi-grid-4) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
