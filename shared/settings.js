@@ -1,20 +1,20 @@
-import { byId as el } from './dom.js?v=33';
-import { bindBFCacheGuard, lockModule, registerServiceWorker } from './module-boot.js?v=33';
-import { downloadJson } from './private-repo.js?v=33';
-import { accessPath } from './routes.js?v=33';
-import { clearSession, readSession } from './session.js?v=33';
+import { byId as el } from './dom.js?v=34';
+import { bindBFCacheGuard, lockModule, registerServiceWorker } from './module-boot.js?v=34';
+import { downloadJson } from './private-repo.js?v=34';
+import { accessPath } from './routes.js?v=34';
+import { clearSession, readSession } from './session.js?v=34';
 import {
   addPasskey, changePassword, decode, fingerprint as archiveFingerprint, random,
   readLocalVault, readPublishedVault, removePasskey, saveLocalVault, unlockWithContentKey,
-} from './vault.js?v=33';
+} from './vault.js?v=34';
 import {
   clearSharedWriteToken, deriveWriteTokenKey, loadSharedWriteToken,
   maskWriteToken, saveSharedWriteToken,
-} from './write-token.js?v=33';
+} from './write-token.js?v=34';
 import {
   clearSharedGeminiKey, deriveGeminiKey, loadSharedGeminiKey, maskGeminiKey,
   readGeminiModel, saveGeminiModel, saveSharedGeminiKey,
-} from './gemini-config.js?v=33';
+} from './gemini-config.js?v=34';
 
 const passwordForm = el('change-password');
 const writeTokenForm = el('write-token-form');

@@ -1,6 +1,6 @@
-import { byId } from '/shared/dom.js?v=33';
-import { bootModule } from '/shared/module-boot.js?v=33';
-import { readRepoFile } from '/shared/private-repo.js?v=33';
+import { byId } from '/shared/dom.js?v=34';
+import { bootModule } from '/shared/module-boot.js?v=34';
+import { readRepoFile } from '/shared/private-repo.js?v=34';
 
 const EDITION_CACHE_KEY = 'jz:private:newspaper-edition-v1';
 const editions = new Map([['newspaper', 'index']]);
@@ -136,7 +136,7 @@ function renderEdition(route, partView) {
 }
 
 async function getSourcesMod() {
-  if (!sourcesMod) sourcesMod = await import('./sources-manager.js?v=33');
+  if (!sourcesMod) sourcesMod = await import('./sources-manager.js?v=34');
   return sourcesMod;
 }
 
@@ -145,6 +145,7 @@ function sourcesCtx(signal) {
     accessToken,
     signal,
     getSignal: () => viewController?.signal,
+    getPersistSignal: () => bootCtx?.getSignal?.(),
     loading,
     bar,
     shell,
@@ -168,13 +169,16 @@ async function show(route) {
     });
   }
 
-  if (activeView === 'sources') {
+  if (activeView === 'sources' || activeView === 'settings') {
     try {
       const mod = await getSourcesMod();
       if (signal.aborted || bootCtx?.isConcealed()) return;
-      await mod.renderSourcesManager(sourcesCtx(signal));
+      if (activeView === 'sources') await mod.renderSourcesManager(sourcesCtx(signal));
+      else await mod.renderSettingsView(sourcesCtx(signal));
     } catch {
-      if (!signal.aborted && !bootCtx?.isConcealed()) bootCtx?.fail('暂时无法读取消息源配置，请稍后刷新。');
+      if (!signal.aborted && !bootCtx?.isConcealed()) {
+        bootCtx?.fail(activeView === 'settings' ? '暂时无法读取设置配置，请稍后刷新。' : '暂时无法读取消息源配置，请稍后刷新。');
+      }
     }
     return;
   }
@@ -200,11 +204,14 @@ refreshBtn?.addEventListener('click', async () => {
   const setRefreshState = bootCtx?.setRefreshState;
   setRefreshState?.('syncing', '正在检查最新一期报纸…');
   try {
-    if (activeView === 'sources') {
+    if (activeView === 'sources' || activeView === 'settings') {
       const mod = await getSourcesMod();
       if (!mod.isSourcesDirty()) {
         await mod.ensureSourcesLoaded(accessToken, true, viewController?.signal);
-        if (!bootCtx?.isConcealed() && authorized) await mod.renderSourcesManager(sourcesCtx(viewController?.signal));
+        if (!bootCtx?.isConcealed() && authorized) {
+          if (activeView === 'sources') await mod.renderSourcesManager(sourcesCtx(viewController?.signal));
+          else await mod.renderSettingsView(sourcesCtx(viewController?.signal));
+        }
         setRefreshState?.('ok', 'Newspaper 已同步 · 点击检查更新');
         return;
       }
@@ -220,7 +227,7 @@ refreshBtn?.addEventListener('click', async () => {
       return;
     }
     bundle = JSON.parse(res.text);
-    if (activeView !== 'sources') await show(active);
+    if (activeView !== 'sources' && activeView !== 'settings') await show(active);
     setRefreshState?.('ok', 'Newspaper 已同步 · 点击检查更新');
   } catch {
     setRefreshState?.('error', '无法检查更新（点击重试）');
@@ -231,7 +238,7 @@ viewMenu?.addEventListener('click', (event) => {
   const btn = event.target.closest('button[data-view]');
   if (!btn || !authorized) return;
   const nextView = btn.dataset.view;
-  if (!['general', 'special', 'sources'].includes(nextView) || nextView === activeView) return;
+  if (!['general', 'special', 'sources', 'settings'].includes(nextView) || nextView === activeView) return;
   activeView = nextView;
   show(active);
 });

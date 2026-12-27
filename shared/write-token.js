@@ -3,8 +3,8 @@
 // The PAT is encrypted under an AES-256-GCM key derived (HKDF) from the vault content key,
 // cached in localStorage, and published to /write-token.enc.json on app_private_suite
 // so every signed-in device and private app shares a single write-back token automatically.
-import { readStore as readLs, removeStore as removeLs, writeStore as writeLs } from './dom.js?v=33';
-import { decode, encode } from './vault.js?v=33';
+import { readStore as readLs, removeStore as removeLs, writeStore as writeLs } from './dom.js?v=34';
+import { decode, encode } from './vault.js?v=34';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });

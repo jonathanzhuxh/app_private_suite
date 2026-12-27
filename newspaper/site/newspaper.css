@@ -172,7 +172,6 @@ body {
 .sm-group-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; background: var(--bg); border-bottom: 1px solid var(--border); }
 .sm-group-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sm-group-head h3 { margin: 0; font-family: var(--font-display); font-size: 15px; letter-spacing: 0; color: var(--heading); }
-.sm-group-sub { font-size: 12px; color: var(--muted); }
 
 .sm-part { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; }
 .sm-part.general { background: var(--accent-soft); color: var(--accent-hover); }
@@ -252,6 +251,41 @@ body {
   outline-offset: 2px;
 }
 
+/* ==================== 设置页（大板块管理与导出） ==================== */
+.sm-settings { display: flex; flex-direction: column; gap: 16px; }
+.sm-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sm-sec-add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sm-sec-add-row .priv-input { flex: 1 1 200px; }
+.sm-sec-add-row .priv-select { flex: 0 0 auto; width: auto; min-width: 124px; }
+.sm-sec-add-row .priv-btn { flex: 0 0 auto; }
+
+.sm-sec-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.sm-sec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.sm-sec-meta { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.sm-sec-title { font-size: 14px; font-weight: 600; color: var(--heading); }
+.sm-sec-ops { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.sm-move-btn { width: 44px; min-width: 44px; padding: 0; }
+.priv-btn-danger.is-blocked { background: var(--surface-muted); border-color: var(--border); color: var(--muted); }
+.sm-export-panel { align-items: flex-start; }
+
 @media (max-width: 820px) {
   .np-main { padding: 16px 16px calc(56px + env(safe-area-inset-bottom, 0px)); }
   .sec { padding: 16px; margin: 12px 0; }
@@ -260,6 +294,12 @@ body {
   .sm-form-row { grid-template-columns: 1fr; }
   .sm-row { flex-wrap: wrap; }
   .sm-form input, .sm-form select { font-size: 16px; }
+  .sm-panel { padding: 16px; gap: 12px; }
+}
+
+@media (max-width: 540px) {
+  .sm-sec-row { flex-wrap: wrap; }
+  .sm-sec-ops { margin-left: auto; }
 }
 
 @media print {

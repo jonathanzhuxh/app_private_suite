@@ -1,5 +1,5 @@
-import { byId, esc, readStore, removeStore, writeStore } from '/shared/dom.js?v=33';
-import { readRepoFile } from '/shared/private-repo.js?v=33';
+import { byId, esc, readStore, removeStore, writeStore } from '/shared/dom.js?v=34';
+import { downloadJson, putRepoFile, readRepoFile } from '/shared/private-repo.js?v=34';
 
 const SOURCES_CACHE_KEY = 'jz:private:newspaper-sources-v1';
 const SOURCES_STORAGE_KEY = 'newspaper_sources_draft_v1';
@@ -19,6 +19,49 @@ let filterSection = 'all';
 let filterKind = 'all';
 let filterQuery = '';
 let modalController = null;
+let saveInFlight = false;
+let queuedSave = null;
+let statusText = '';
+let statusIsError = false;
+let toastTimer = null;
+
+export function hideToast() {
+  clearTimeout(toastTimer);
+  toastTimer = null;
+  const toastEl = byId('np-toast');
+  if (toastEl) {
+    toastEl.hidden = true;
+    toastEl.textContent = '';
+    delete toastEl.dataset.tone;
+  }
+}
+
+function showToast(msg, tone = 'success') {
+  const toastEl = byId('np-toast');
+  if (!toastEl) return;
+  clearTimeout(toastTimer);
+  toastEl.textContent = msg;
+  if (tone) toastEl.dataset.tone = tone;
+  else delete toastEl.dataset.tone;
+  toastEl.hidden = false;
+  toastTimer = setTimeout(() => {
+    toastEl.hidden = true;
+    toastTimer = null;
+  }, tone === 'error' ? 4000 : 2400);
+}
+
+function syncStatusEl(root = document) {
+  const el = root.querySelector('#sm-status');
+  if (!el) return;
+  el.textContent = statusText;
+  el.className = statusIsError ? 'sm-status err' : 'sm-status';
+}
+
+function setStatus(text = '', isError = false) {
+  statusText = text;
+  statusIsError = isError;
+  syncStatusEl();
+}
 
 export function closeSourceModal() {
   modalController?.abort();
@@ -28,8 +71,13 @@ export function closeSourceModal() {
 
 export function resetSourcesState() {
   closeSourceModal();
+  hideToast();
   sourcesState = null;
   sourcesDirty = false;
+  saveInFlight = false;
+  queuedSave = null;
+  statusText = '';
+  statusIsError = false;
 }
 
 export function isSourcesDirty() {
@@ -46,6 +94,16 @@ function safeHttpUrl(rawHref) {
   }
 }
 
+function normalizeSourcesState(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  return {
+    ...data,
+    version: Number(data.version || 1),
+    sections: Array.isArray(data.sections) ? data.sections : [],
+    sources: Array.isArray(data.sources) ? data.sources : [],
+  };
+}
+
 async function loadRemoteSources(accessToken, signal) {
   if (!accessToken) return { version: 1, sections: [], sources: [] };
   const res = await readRepoFile('newspaper/sources.json', accessToken, {
@@ -53,7 +111,9 @@ async function loadRemoteSources(accessToken, signal) {
     cacheKey: SOURCES_CACHE_KEY,
     force: true,
   });
-  return res.status === 'ready' ? JSON.parse(res.text) : { version: 1, sections: [], sources: [] };
+  return res.status === 'ready'
+    ? normalizeSourcesState(JSON.parse(res.text))
+    : { version: 1, sections: [], sources: [] };
 }
 
 export async function ensureSourcesLoaded(accessToken, forceRemote = false, signal) {
@@ -64,8 +124,9 @@ export async function ensureSourcesLoaded(accessToken, forceRemote = false, sign
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && Array.isArray(parsed.sources)) {
-          sourcesState = parsed;
+          sourcesState = normalizeSourcesState(parsed);
           sourcesDirty = true;
+          if (!statusText) setStatus('存在未同步到仓库的本地草稿，修改后将自动写回。', false);
           return sourcesState;
         }
       }
@@ -73,12 +134,89 @@ export async function ensureSourcesLoaded(accessToken, forceRemote = false, sign
   }
   sourcesState = await loadRemoteSources(accessToken, signal);
   sourcesDirty = false;
+  if (!saveInFlight) setStatus('', false);
   return sourcesState;
 }
 
 function persistLocalSources() {
   sourcesDirty = true;
   writeStore(SOURCES_STORAGE_KEY, JSON.stringify(sourcesState));
+}
+
+function scheduleRemoteSave(ctx, commitMessage) {
+  persistLocalSources();
+  if (!ctx.accessToken) {
+    const msg = '尚未配置统一回写令牌，更改已保留在本地草稿。';
+    setStatus(msg, true);
+    showToast(msg, 'error');
+    return;
+  }
+  if (saveInFlight) {
+    queuedSave = { ctx, commitMessage };
+    setStatus('正在保存到 meta_private/newspaper/sources.json…', false);
+    return;
+  }
+  void runSaveLoop(ctx, commitMessage);
+}
+
+async function runSaveLoop(initialCtx, initialMessage) {
+  saveInFlight = true;
+  let nextTask = { ctx: initialCtx, commitMessage: initialMessage };
+  try {
+    while (nextTask) {
+      const { ctx, commitMessage } = nextTask;
+      queuedSave = null;
+      if (ctx.isConcealed?.()) break;
+
+      setStatus('正在保存到 meta_private/newspaper/sources.json…', false);
+      const payloadText = JSON.stringify(sourcesState, null, 2) + '\n';
+      const signal = ctx.getPersistSignal?.() ?? ctx.getSignal?.();
+
+      await putRepoFile(
+        'newspaper/sources.json',
+        payloadText,
+        commitMessage,
+        ctx.accessToken,
+        { signal },
+      );
+
+      if (ctx.isConcealed?.()) break;
+
+      if (queuedSave) {
+        nextTask = queuedSave;
+        continue;
+      }
+
+      removeStore(SOURCES_STORAGE_KEY);
+      removeStore(SOURCES_CACHE_KEY);
+      sourcesDirty = false;
+      setStatus('', false);
+      showToast('✓ 已保存到 meta_private/newspaper/sources.json', 'success');
+      nextTask = null;
+    }
+  } catch (err) {
+    queuedSave = null;
+    if (err?.name === 'AbortError' || initialCtx.isConcealed?.()) return;
+    const errMsg = (err?.httpStatus === 401 || err?.httpStatus === 403)
+      ? '保存失败：GitHub 令牌无效、已过期或缺少 meta_private 写权限，更改已保留在本地。'
+      : `保存失败：${err?.message || '请检查网络或令牌权限，更改已保留在本地。'}`;
+    setStatus(errMsg, true);
+    showToast(errMsg, 'error');
+  } finally {
+    saveInFlight = false;
+  }
+}
+
+function generateSectionId(title, part, existingIds) {
+  const ascii = String(title || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  const base = ascii || `sec_${part}_${Date.now().toString(36)}`;
+  if (!existingIds.has(base)) return base;
+  let idx = 2;
+  while (existingIds.has(`${base}_${idx}`)) idx += 1;
+  return `${base}_${idx}`;
 }
 
 function openSourceModal(ctx, existing = null, defaultSection = '') {
@@ -146,7 +284,7 @@ function openSourceModal(ctx, existing = null, defaultSection = '') {
     if (e.key === 'Escape') closeSourceModal();
   }, { signal: modalController.signal });
 
-  backdrop.querySelector('#sm-f-save').addEventListener('click', () => {
+  backdrop.querySelector('#sm-f-save').addEventListener('click', async () => {
     const section = backdrop.querySelector('#sm-f-section').value;
     const name = backdrop.querySelector('#sm-f-name').value.trim();
     const kind = backdrop.querySelector('#sm-f-kind').value;
@@ -160,6 +298,11 @@ function openSourceModal(ctx, existing = null, defaultSection = '') {
     const enabled = backdrop.querySelector('#sm-f-enabled').checked;
     const errEl = backdrop.querySelector('#sm-f-err');
 
+    if (!section) {
+      errEl.textContent = '请先在「设置」中新增至少一个板块。';
+      errEl.hidden = false;
+      return;
+    }
     if (!name || !url) {
       errEl.textContent = '请填写名称和链接 URL。';
       errEl.hidden = false;
@@ -172,21 +315,30 @@ function openSourceModal(ctx, existing = null, defaultSection = '') {
     }
 
     const patch = { section, name, kind, url, fallback_url, limit, note, enabled };
+    let targetId = '';
     if (isEdit) {
       Object.assign(existing, patch);
       if (filter_keywords.length) existing.filter_keywords = filter_keywords;
       else delete existing.filter_keywords;
       if (exclude_keywords.length) existing.exclude_keywords = exclude_keywords;
       else delete existing.exclude_keywords;
+      targetId = existing.id;
     } else {
       const slug = `${kind}_${section}_${Date.now().toString(36)}`;
       if (filter_keywords.length) patch.filter_keywords = filter_keywords;
       if (exclude_keywords.length) patch.exclude_keywords = exclude_keywords;
       sourcesState.sources.push({ id: slug, ...patch });
+      targetId = slug;
     }
-    persistLocalSources();
+
     closeSourceModal();
-    renderSourcesManager(ctx);
+    scheduleRemoteSave(
+      ctx,
+      isEdit
+        ? `chore(newspaper): update source ${targetId}`
+        : `chore(newspaper): add source ${targetId}`,
+    );
+    await renderSourcesManager(ctx);
   });
 
   document.body.appendChild(backdrop);
@@ -207,6 +359,10 @@ export async function renderSourcesManager(ctx) {
   const allSources = sourcesState.sources || [];
   const enabledCount = allSources.filter((s) => s.enabled !== false).length;
 
+  if (filterSection !== 'all' && !filterSection.startsWith('part:') && !sections.some((s) => s.id === filterSection)) {
+    filterSection = 'all';
+  }
+
   const wrapper = document.createElement('div');
   wrapper.className = 'sm-wrap';
 
@@ -226,14 +382,8 @@ export async function renderSourcesManager(ctx) {
     <div class="sm-sheet">
       <div class="sm-toolbar">
         <span class="sm-count">共 ${allSources.length} 个（已启用 ${enabledCount} 个）</span>
-        <div class="sm-actions">
-          <button type="button" class="priv-btn${hasPendingSave ? '' : ' priv-btn-primary'}" id="sm-add-btn">+ 新增消息源</button>
-          ${hasPendingSave ? '<button type="button" class="priv-btn priv-btn-primary" id="sm-save-remote-btn">保存到 meta_private</button>' : ''}
-          <button type="button" class="priv-btn" id="sm-export-btn">导出 sources.json</button>
-          ${sourcesDirty ? '<button type="button" class="priv-btn priv-btn-danger" id="sm-reset-btn">放弃本地修改</button>' : ''}
-        </div>
       </div>
-      <p id="sm-status" class="sm-status">${sourcesDirty ? '检测到未保存的本地修改：可点击「保存到 meta_private」直接写回仓库，或导出 JSON。' : ''}</p>
+      <p id="sm-status" class="sm-status" role="status"></p>
       <div class="sm-search-row">
         <label class="priv-search-box" for="sm-filter-q">
           <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -254,6 +404,7 @@ export async function renderSourcesManager(ctx) {
     <button type="button" class="sm-fab" id="sm-add-btn" aria-label="新增消息源">+ 新增消息源</button>
   `;
 
+  syncStatusEl(wrapper);
   const groupsEl = wrapper.querySelector('#sm-groups');
 
   function renderSourceGroups() {
@@ -283,7 +434,6 @@ export async function renderSourcesManager(ctx) {
           <div class="sm-group-title-wrap">
             ${partBadge}
             <h3>${esc(sec.title)}</h3>
-            <span class="sm-group-sub">${esc(sec.subtitle || '')}</span>
             ${secExBadge}
           </div>
           <button type="button" class="sm-mini-btn" data-add-sec="${esc(sec.id)}">+ 添加到本栏</button>
@@ -330,13 +480,15 @@ export async function renderSourcesManager(ctx) {
 
   renderSourceGroups();
 
-  wrapper.querySelector('#sm-add-btn').addEventListener('click', () => openSourceModal(ctx, null, filterSection.startsWith('part:') || filterSection === 'all' ? '' : filterSection));
+  wrapper.querySelector('#sm-add-btn').addEventListener('click', () => {
+    openSourceModal(ctx, null, filterSection.startsWith('part:') || filterSection === 'all' ? '' : filterSection);
+  });
 
   wrapper.querySelector('#sm-filter-sec').addEventListener('change', (e) => { filterSection = e.target.value; renderSourceGroups(); });
   wrapper.querySelector('#sm-filter-kind').addEventListener('change', (e) => { filterKind = e.target.value; renderSourceGroups(); });
   wrapper.querySelector('#sm-filter-q').addEventListener('input', (e) => { filterQuery = e.target.value; renderSourceGroups(); });
 
-  groupsEl.addEventListener('click', (e) => {
+  groupsEl.addEventListener('click', async (e) => {
     const addSec = e.target.closest('[data-add-sec]')?.dataset.addSec;
     if (addSec) { openSourceModal(ctx, null, addSec); return; }
     const editId = e.target.closest('[data-edit]')?.dataset.edit;
@@ -350,21 +502,178 @@ export async function renderSourcesManager(ctx) {
       const target = sourcesState.sources.find((s) => s.id === delId);
       if (target && confirm(`确定删除消息源「${target.name}」？`)) {
         sourcesState.sources = sourcesState.sources.filter((s) => s.id !== delId);
-        persistLocalSources();
-        renderSourcesManager(ctx);
+        scheduleRemoteSave(ctx, `chore(newspaper): remove source ${delId}`);
+        await renderSourcesManager(ctx);
       }
     }
   });
 
-  groupsEl.addEventListener('change', (e) => {
+  groupsEl.addEventListener('change', async (e) => {
     const toggleId = e.target.dataset?.toggle;
     if (!toggleId) return;
     const target = sourcesState.sources.find((s) => s.id === toggleId);
     if (target) {
       target.enabled = e.target.checked;
-      persistLocalSources();
-      renderSourcesManager(ctx);
+      scheduleRemoteSave(ctx, `chore(newspaper): ${target.enabled ? 'enable' : 'disable'} source ${toggleId}`);
+      await renderSourcesManager(ctx);
     }
+  });
+
+  view.replaceChildren(wrapper);
+}
+
+export async function renderSettingsView(ctx) {
+  const { accessToken, signal, loading, bar, shell, feedback, view, isConcealed } = ctx;
+  await ensureSourcesLoaded(accessToken, false, signal);
+  if (signal?.aborted || isConcealed()) return;
+
+  loading.hidden = true;
+  bar.hidden = false;
+  if (shell) shell.hidden = false;
+  feedback.textContent = '';
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'sm-settings';
+  wrapper.innerHTML = `
+    <p id="sm-status" class="sm-status" role="status"></p>
+    <section class="sm-panel" aria-label="大板块管理">
+      <form id="sm-add-sec-form" class="sm-sec-add-row">
+        <input type="text" id="sm-new-sec-title" class="priv-input" placeholder="输入新板块名称，例如：财经新闻" maxlength="30" aria-label="新板块名称" required>
+        <select id="sm-new-sec-part" class="priv-select" aria-label="所属部分">
+          <option value="general">常规新闻</option>
+          <option value="special">专题新闻</option>
+        </select>
+        <button type="submit" class="priv-btn priv-btn-primary">新增</button>
+      </form>
+      <ul id="sm-sec-list" class="sm-sec-list" aria-label="大板块列表"></ul>
+    </section>
+    <section class="sm-panel sm-export-panel" aria-label="导出配置">
+      <button type="button" class="priv-btn" id="sm-export-btn">导出 sources.json</button>
+    </section>
+  `;
+
+  syncStatusEl(wrapper);
+  const listEl = wrapper.querySelector('#sm-sec-list');
+
+  function countSourcesInSection(secId) {
+    return (sourcesState?.sources || []).filter((s) => s.section === secId).length;
+  }
+
+  function renderSectionList() {
+    const sections = sourcesState?.sections || [];
+    if (!sections.length) {
+      listEl.innerHTML = '<li class="sm-empty">暂无板块，请在上方输入名称新增。</li>';
+      return;
+    }
+    const total = sections.length;
+    listEl.innerHTML = sections.map((sec, idx) => {
+      const count = countSourcesInSection(sec.id);
+      const partBadge = sec.part === 'general'
+        ? '<span class="sm-part general">常规</span>'
+        : '<span class="sm-part special">专题</span>';
+      const eId = esc(sec.id);
+      const eTitle = esc(sec.title);
+      return `
+        <li class="sm-sec-row">
+          <div class="sm-sec-meta">
+            ${partBadge}
+            <span class="sm-sec-title">${eTitle}</span>
+            <span class="sm-badge mute">${count} 个源</span>
+          </div>
+          <div class="sm-sec-ops">
+            <button type="button" class="priv-btn priv-btn-sm sm-move-btn" data-sec-move="${eId}" data-delta="-1" aria-label="上移板块 ${eTitle}"${idx === 0 ? ' disabled' : ''}>↑</button>
+            <button type="button" class="priv-btn priv-btn-sm sm-move-btn" data-sec-move="${eId}" data-delta="1" aria-label="下移板块 ${eTitle}"${idx === total - 1 ? ' disabled' : ''}>↓</button>
+            <button type="button" class="priv-btn priv-btn-sm" data-sec-rename="${eId}" aria-label="重命名板块 ${eTitle}">改名</button>
+            <button type="button" class="priv-btn priv-btn-danger priv-btn-sm${count > 0 ? ' is-blocked' : ''}" data-sec-del="${eId}" aria-label="删除板块 ${eTitle}">删除</button>
+          </div>
+        </li>
+      `;
+    }).join('');
+  }
+
+  renderSectionList();
+
+  wrapper.querySelector('#sm-add-sec-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const titleInput = wrapper.querySelector('#sm-new-sec-title');
+    const partSelect = wrapper.querySelector('#sm-new-sec-part');
+    const title = titleInput.value.trim().slice(0, 30);
+    const part = partSelect.value === 'special' ? 'special' : 'general';
+    if (!title) {
+      showToast('请输入板块名称', 'error');
+      return;
+    }
+    if (sourcesState.sections.some((s) => s.title === title)) {
+      showToast(`板块「${title}」已存在`, 'error');
+      return;
+    }
+    const existingIds = new Set(sourcesState.sections.map((s) => s.id));
+    const id = generateSectionId(title, part, existingIds);
+    sourcesState.sections.push({ id, part, title });
+    titleInput.value = '';
+    renderSectionList();
+    scheduleRemoteSave(ctx, `chore(newspaper): add section ${id}`);
+  });
+
+  listEl.addEventListener('click', (e) => {
+    const moveBtn = e.target.closest('[data-sec-move]');
+    if (moveBtn) {
+      const secId = moveBtn.dataset.secMove;
+      const delta = Number(moveBtn.dataset.delta);
+      const sections = sourcesState.sections;
+      const idx = sections.findIndex((s) => s.id === secId);
+      const nextIdx = idx + delta;
+      if (idx < 0 || nextIdx < 0 || nextIdx >= sections.length) return;
+      [sections[idx], sections[nextIdx]] = [sections[nextIdx], sections[idx]];
+      renderSectionList();
+      scheduleRemoteSave(ctx, 'chore(newspaper): reorder sections in sources.json');
+      return;
+    }
+
+    const renameBtn = e.target.closest('[data-sec-rename]');
+    if (renameBtn) {
+      const secId = renameBtn.dataset.secRename;
+      const sec = sourcesState.sections.find((s) => s.id === secId);
+      if (!sec) return;
+      const raw = prompt(`重命名板块「${sec.title}」：`, sec.title);
+      if (raw === null) return;
+      const nextTitle = raw.trim().slice(0, 30);
+      if (!nextTitle) {
+        showToast('板块名称不能为空', 'error');
+        return;
+      }
+      if (nextTitle === sec.title) return;
+      if (sourcesState.sections.some((s) => s.id !== secId && s.title === nextTitle)) {
+        showToast(`板块「${nextTitle}」已存在`, 'error');
+        return;
+      }
+      sec.title = nextTitle;
+      renderSectionList();
+      scheduleRemoteSave(ctx, `chore(newspaper): rename section ${secId}`);
+      return;
+    }
+
+    const delBtn = e.target.closest('[data-sec-del]');
+    if (delBtn) {
+      const secId = delBtn.dataset.secDel;
+      const sec = sourcesState.sections.find((s) => s.id === secId);
+      if (!sec) return;
+      const count = countSourcesInSection(secId);
+      if (count > 0) {
+        showToast(`板块「${sec.title}」下仍有 ${count} 个消息源，请先移走或删除消息源后再删除该板块`, 'error');
+        return;
+      }
+      if (!confirm(`确认删除板块「${sec.title}」？`)) return;
+      sourcesState.sections = sourcesState.sections.filter((s) => s.id !== secId);
+      if (filterSection === secId) filterSection = 'all';
+      renderSectionList();
+      scheduleRemoteSave(ctx, `chore(newspaper): remove section ${secId}`);
+    }
+  });
+
+  wrapper.querySelector('#sm-export-btn').addEventListener('click', () => {
+    downloadJson('sources.json', sourcesState);
+    showToast('✓ 已导出 sources.json', 'success');
   });
 
   view.replaceChildren(wrapper);
