@@ -1,5 +1,5 @@
 /* Shared presentation, design tokens, and common UI primitives for Private Suite (Teal #0f766e, light-only). */
-@import url('/shared/shell-base.css?v=34');
+@import url('/shared/shell-base.css?v=35');
 
 :root {
   --bg: #f8fafc;

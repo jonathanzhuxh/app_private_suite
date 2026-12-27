@@ -1,24 +1,19 @@
-import { byId as el } from './dom.js?v=34';
-import { bindBFCacheGuard, lockModule, registerServiceWorker } from './module-boot.js?v=34';
-import { downloadJson } from './private-repo.js?v=34';
-import { accessPath } from './routes.js?v=34';
-import { clearSession, readSession } from './session.js?v=34';
+import { byId as el } from './dom.js?v=35';
+import { bindBFCacheGuard, lockModule, registerServiceWorker } from './module-boot.js?v=35';
+import { downloadJson } from './private-repo.js?v=35';
+import { accessPath } from './routes.js?v=35';
+import { clearSession, readSession } from './session.js?v=35';
 import {
   addPasskey, changePassword, decode, fingerprint as archiveFingerprint, random,
   readLocalVault, readPublishedVault, removePasskey, saveLocalVault, unlockWithContentKey,
-} from './vault.js?v=34';
+} from './vault.js?v=35';
 import {
   clearSharedWriteToken, deriveWriteTokenKey, loadSharedWriteToken,
   maskWriteToken, saveSharedWriteToken,
-} from './write-token.js?v=34';
-import {
-  clearSharedGeminiKey, deriveGeminiKey, loadSharedGeminiKey, maskGeminiKey,
-  readGeminiModel, saveGeminiModel, saveSharedGeminiKey,
-} from './gemini-config.js?v=34';
+} from './write-token.js?v=35';
 
 const passwordForm = el('change-password');
 const writeTokenForm = el('write-token-form');
-const geminiForm = el('gemini-form');
 const canUsePasskey = Boolean(window.PublicKeyCredential && navigator.credentials);
 
 const TAB_LABELS = Object.freeze({
@@ -37,10 +32,6 @@ let writeTokenKey = null;
 let activeWriteToken = '';
 let writeTokenSource = '';
 let pendingWriteTokenBox = null;
-let geminiKey = null;
-let activeGeminiKey = '';
-let geminiKeySource = '';
-let pendingGeminiKeyBox = null;
 let expiryTimer = null;
 let pendingPasskey = null;
 let ready = false;
@@ -130,27 +121,6 @@ function renderWriteToken() {
   if (noteEl) noteEl.hidden = !pendingWriteTokenBox;
 }
 
-function renderGemini() {
-  const modelEl = el('gemini-model');
-  const stateEl = el('gemini-key-state');
-  const clearBtn = el('gemini-key-clear');
-  const dlBtn = el('gemini-key-download');
-  const noteEl = el('gemini-key-upload-note');
-  if (modelEl) modelEl.value = readGeminiModel();
-  if (!stateEl) return;
-  const connected = Boolean(activeGeminiKey);
-  stateEl.toggleAttribute('data-connected', connected);
-  if (connected) {
-    const scopeText = geminiKeySource === 'remote' ? '全设备已共享' : '仅本设备生效';
-    stateEl.textContent = `✓ 已配置 Gemini API Key（${maskGeminiKey(activeGeminiKey)} · ${scopeText}）`;
-  } else {
-    stateEl.textContent = '未配置 Gemini API Key（保存后 Career 等浏览器端 AI 功能即可使用）';
-  }
-  if (clearBtn) clearBtn.hidden = !connected;
-  if (dlBtn) dlBtn.hidden = !pendingGeminiKeyBox;
-  if (noteEl) noteEl.hidden = !pendingGeminiKeyBox;
-}
-
 function renderSessionSecurity(ownerName) {
   if (el('session-member')) el('session-member').textContent = ownerName || '—';
   if (el('session-mode')) el('session-mode').textContent = '标准会话（8 小时）';
@@ -187,7 +157,6 @@ function render() {
   setActiveTab(activeTab, { updateUrl: false });
   renderSessionSecurity(ownerName);
   renderWriteToken();
-  renderGemini();
 }
 
 function conceal() {
@@ -200,14 +169,9 @@ function conceal() {
   activeWriteToken = '';
   writeTokenSource = '';
   pendingWriteTokenBox = null;
-  geminiKey = null;
-  activeGeminiKey = '';
-  geminiKeySource = '';
-  pendingGeminiKeyBox = null;
   pendingPasskey = null;
   passwordForm?.reset();
   writeTokenForm?.reset();
-  geminiForm?.reset();
   status();
   render();
 }
@@ -228,28 +192,14 @@ async function showUnlocked(opened, started, expires) {
   setActiveTab(activeTab, { updateUrl: true });
   render();
   try {
-    const [tokenKey, gemKey] = await Promise.all([
-      deriveWriteTokenKey(opened.rawKey),
-      deriveGeminiKey(opened.rawKey),
-    ]);
+    const tokenKey = await deriveWriteTokenKey(opened.rawKey);
     if (started !== generation) return;
     writeTokenKey = tokenKey;
-    geminiKey = gemKey;
-    const [tokenRes, geminiRes] = await Promise.allSettled([
-      loadSharedWriteToken(tokenKey),
-      loadSharedGeminiKey(gemKey),
-    ]);
+    const tokenRes = await loadSharedWriteToken(tokenKey);
     if (started !== generation) return;
-    if (tokenRes.status === 'fulfilled') {
-      activeWriteToken = tokenRes.value.token;
-      writeTokenSource = tokenRes.value.source;
-      renderWriteToken();
-    }
-    if (geminiRes.status === 'fulfilled') {
-      activeGeminiKey = geminiRes.value.apiKey;
-      geminiKeySource = geminiRes.value.source;
-      renderGemini();
-    }
+    activeWriteToken = tokenRes.token;
+    writeTokenSource = tokenRes.source;
+    renderWriteToken();
   } catch {
     // Keep settings usable even if shared credential load fails.
   }
@@ -405,79 +355,6 @@ el('clear-write-token')?.addEventListener('click', () => {
 el('download-write-token')?.addEventListener('click', () => {
   if (!pendingWriteTokenBox) return;
   downloadJson('write-token.enc.json', pendingWriteTokenBox);
-});
-
-el('gemini-model')?.addEventListener('change', (event) => {
-  if (!session) return;
-  const chosen = saveGeminiModel(event.target.value);
-  event.target.value = chosen;
-  status(`已切换 Gemini 默认模型为 ${chosen}。`);
-});
-
-geminiForm?.addEventListener('submit', (event) => {
-  event.preventDefault();
-  if (!session) return;
-  const input = el('gemini-api-key');
-  const apiKey = input.value.trim();
-  if (!apiKey) {
-    status('请先输入 Gemini API Key。', true);
-    return;
-  }
-  run(async (started) => {
-    const key = geminiKey || await deriveGeminiKey(session.rawKey);
-    if (started !== generation) return;
-    geminiKey = key;
-    let pat = activeWriteToken;
-    if (!pat) {
-      const tokenKey = writeTokenKey || await deriveWriteTokenKey(session.rawKey);
-      if (started !== generation) return;
-      writeTokenKey = tokenKey;
-      const loaded = await loadSharedWriteToken(tokenKey).catch(() => ({ token: '', source: '' }));
-      if (started !== generation) return;
-      pat = loaded.token || '';
-    }
-    const result = await saveSharedGeminiKey(key, apiKey, pat);
-    if (started !== generation) return;
-    activeGeminiKey = apiKey;
-    geminiKeySource = result.savedRemote ? 'remote' : 'local';
-    pendingGeminiKeyBox = result.savedRemote ? null : result.box;
-    input.value = '';
-    renderGemini();
-    status(
-      result.savedRemote
-        ? `Gemini API Key 已加密保存（${maskGeminiKey(apiKey)}），并已同步至全站所有设备。`
-        : `Gemini API Key 已加密保存至本设备（${maskGeminiKey(apiKey)}）。如需跨设备共享，请先配置带 app_private_suite 写权限的统一令牌后重存，或下载上传 gemini-key.enc.json。`,
-    );
-  }, '加密保存 Gemini API Key 失败。');
-});
-
-el('gemini-key-clear')?.addEventListener('click', () => {
-  if (!session || busy) return;
-  if (!window.confirm('清除 Gemini API Key？清除后 Career 等浏览器端 AI 功能将暂停，直到重新配置。')) return;
-  run(async (started) => {
-    let pat = activeWriteToken;
-    if (!pat) {
-      const tokenKey = writeTokenKey || await deriveWriteTokenKey(session.rawKey);
-      if (started !== generation) return;
-      writeTokenKey = tokenKey;
-      const loaded = await loadSharedWriteToken(tokenKey).catch(() => ({ token: '', source: '' }));
-      if (started !== generation) return;
-      pat = loaded.token || '';
-    }
-    const { removedRemote } = await clearSharedGeminiKey(pat);
-    if (started !== generation) return;
-    activeGeminiKey = '';
-    geminiKeySource = '';
-    pendingGeminiKeyBox = null;
-    if (el('gemini-api-key')) el('gemini-api-key').value = '';
-    renderGemini();
-    status(removedRemote ? '已清除本设备与远端共享的 Gemini API Key。' : '已清除本设备的 Gemini API Key。');
-  }, '清除 Gemini API Key 失败。');
-});
-
-el('gemini-key-download')?.addEventListener('click', () => {
-  if (!pendingGeminiKeyBox) return;
-  downloadJson('gemini-key.enc.json', pendingGeminiKeyBox);
 });
 
 passwordForm?.addEventListener('submit', (event) => {

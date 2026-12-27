@@ -1,7 +1,7 @@
-import { byId } from '/shared/dom.js?v=34';
-import { bootModule } from '/shared/module-boot.js?v=34';
-import { deriveWriteTokenKey } from '/shared/write-token.js?v=34';
-import { createObsidianConnection } from './obsidian.js?v=34';
+import { byId, removeStore } from '/shared/dom.js?v=35';
+import { bootModule } from '/shared/module-boot.js?v=35';
+import { deriveWriteTokenKey } from '/shared/write-token.js?v=35';
+import { createObsidianConnection } from './obsidian.js?v=35';
 
 const MODULE_KEY = document.documentElement.dataset.module === 'resume' ? 'resume' : 'career';
 const IS_RESUME = MODULE_KEY === 'resume';
@@ -12,18 +12,18 @@ const error = byId('entry-error');
 
 const scripts = IS_RESUME
   ? [
-      '/career/src/markdown.js?v=34',
-      '/career/src/compatibility.js?v=34',
-      '/career/src/ui-shared.js?v=34',
-      '/resume/src/app.js?v=34',
+      '/career/src/markdown.js?v=35',
+      '/career/src/compatibility.js?v=35',
+      '/career/src/ui-shared.js?v=35',
+      '/resume/src/app.js?v=35',
     ]
   : [
-      '/career/src/markdown.js?v=34',
-      '/career/templates/cv.js?v=34',
-      '/career/src/compatibility.js?v=34',
-      '/career/src/docx.js?v=34',
-      '/career/src/ui-shared.js?v=34',
-      '/career/src/app.js?v=34',
+      '/career/src/markdown.js?v=35',
+      '/career/templates/cv.js?v=35',
+      '/career/src/compatibility.js?v=35',
+      '/career/src/docx.js?v=35',
+      '/career/src/ui-shared.js?v=35',
+      '/career/src/app.js?v=35',
     ];
 
 const lifecycle = new AbortController();
@@ -59,28 +59,18 @@ bootModule({
   onConceal: conceal,
   onFail: showError,
   async onSession(session) {
-    const [sharedWriteTokenKey, geminiKey] = await Promise.all([
-      deriveWriteTokenKey(session.rawKey),
-      IS_RESUME
-        ? Promise.resolve(null)
-        : import('/shared/gemini-config.js?v=34').then((m) => m.deriveGeminiKey(session.rawKey)),
-    ]);
-    return { sharedWriteTokenKey, geminiKey };
+    removeStore('career-studio-gemini-key-v1');
+    removeStore('career-studio-gemini-model-v1');
+    const sharedWriteTokenKey = await deriveWriteTokenKey(session.rawKey);
+    return { sharedWriteTokenKey };
   },
   async onReady(ctx) {
-    const { sharedWriteTokenKey, geminiKey } = ctx.extra || {};
+    const { sharedWriteTokenKey } = ctx.extra || {};
     try {
       await Promise.all(scripts.map(loadScript));
       if (ctx.isConcealed() || lifecycle.signal.aborted) return;
 
-      const tasks = [createObsidianConnection(lifecycle.signal, sharedWriteTokenKey).restore()];
-      if (!IS_RESUME) {
-        tasks.push(
-          import('./gemini.js?v=34').then(({ createGeminiClient }) =>
-            createGeminiClient(geminiKey, lifecycle.signal).restore()),
-        );
-      }
-      await Promise.all(tasks);
+      await createObsidianConnection(lifecycle.signal, sharedWriteTokenKey).restore();
       if (ctx.isConcealed() || lifecycle.signal.aborted) return;
 
       const url = new URL(location.href);

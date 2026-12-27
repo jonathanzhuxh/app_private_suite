@@ -1,5 +1,5 @@
-import { el as htmlEl } from '/shared/dom.js?v=34';
-import { MAP_LAYER_PRESETS } from './routes.js?v=34';
+import { el as htmlEl } from '/shared/dom.js?v=35';
+import { MAP_LAYER_PRESETS } from './routes.js?v=35';
 
 export const VIEW_PRESETS = {
   global: { label: '东亚全局', rect: null },
