@@ -3,7 +3,8 @@
 // The PAT is encrypted under an AES-256-GCM key derived (HKDF) from the vault content key,
 // cached in localStorage, and published to /write-token.enc.json on app_private_suite
 // so every signed-in device and private app shares a single write-back token automatically.
-import { decode, encode } from './vault.js?v=1';
+import { readStore as readLs, removeStore as removeLs, writeStore as writeLs } from './dom.js?v=28';
+import { decode, encode } from './vault.js?v=28';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -19,25 +20,9 @@ const KEY_SALT = encoder.encode('private-write-token');
 const KEY_INFO = encoder.encode('private/github-write-token/key-v1');
 const BOX_AAD = encoder.encode('private/github-write-token/v1');
 
-function readStore() {
-  try {
-    return localStorage.getItem(LOCAL_STORE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function writeStore(value) {
-  try {
-    localStorage.setItem(LOCAL_STORE_KEY, value);
-  } catch {}
-}
-
-function removeStore() {
-  try {
-    localStorage.removeItem(LOCAL_STORE_KEY);
-  } catch {}
-}
+const readStore = () => readLs(LOCAL_STORE_KEY);
+const writeStore = (value) => writeLs(LOCAL_STORE_KEY, value);
+const removeStore = () => removeLs(LOCAL_STORE_KEY);
 
 function toBase64Utf8(str) {
   const bytes = encoder.encode(str);

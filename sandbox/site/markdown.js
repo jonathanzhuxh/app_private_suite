@@ -1,9 +1,4 @@
-function createEl(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+import { el as createEl } from '/shared/dom.js?v=28';
 
 function stripFrontmatter(md) {
   return String(md || '').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');

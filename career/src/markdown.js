@@ -139,27 +139,18 @@ const CareerMarkdown = (() => {
       ps['Boundaries & Deal-Breakers']
     ].filter(Boolean).join('\n\n');
 
+    const profileKeys = [
+      'name', 'location', 'email', 'phone', 'homepage', 'contactOther',
+      'school', 'faculty', 'degree', 'educationStart', 'educationEnd', 'educationOther',
+      'skills', 'certifications', 'languages'
+    ];
     const profile = {
-      name: pm.name || '',
-      location: pm.location || '',
-      email: pm.email || '',
-      phone: pm.phone || '',
-      homepage: pm.homepage || '',
-      contactOther: pm.contactOther || '',
       contact: '',
-      school: pm.school || '',
-      faculty: pm.faculty || '',
-      degree: pm.degree || '',
-      educationStart: pm.educationStart || '',
-      educationEnd: pm.educationEnd || '',
-      educationOther: pm.educationOther || '',
       education: '',
       extendedSummary: parseParagraphs(ps['Professional Profile'] || ps['Extended Professional Profile'] || ps['Short Summary']),
-      skills: pm.skills || '',
-      certifications: pm.certifications || '',
-      languages: pm.languages || '',
       careerDirection: parseParagraphs(dirRaw)
     };
+    for (const key of profileKeys) profile[key] = pm[key] || '';
     profile.contact = contactLine(profile);
     profile.education = educationLine(profile);
 
@@ -317,6 +308,10 @@ const CareerMarkdown = (() => {
     return JSON.stringify((Array.isArray(values) ? values : []).map(v => String(v ?? '').trim()).filter(Boolean));
   }
 
+  function serializeFm(entries) {
+    return ['---', ...entries.map(([k, v, isList]) => `${k}: ${isList ? yamlList(v) : yamlStr(v)}`), '---'].join('\n');
+  }
+
   function formatPlainParagraphs(text) {
     return String(text ?? '').split(/\r?\n\s*\r?\n/).map(p => p.trim().replace(/\r?\n/g, ' ')).filter(Boolean).join('\n\n');
   }
@@ -325,129 +320,80 @@ const CareerMarkdown = (() => {
     return String(text ?? '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).map(line => `- ${line}`).join('\n');
   }
 
+  function serializeDoc(entries, heading, sections) {
+    const body = sections.map(([title, content]) => (content ? `## ${title}\n\n${content}` : `## ${title}`)).join('\n\n');
+    return `${serializeFm(entries)}\n\n# ${heading}\n\n${body}\n`;
+  }
+
   function serializeProfile(profile) {
     const p = profile || {};
-    const fm = [
-      '---',
-      `name: ${yamlStr(p.name)}`,
-      `location: ${yamlStr(p.location)}`,
-      `email: ${yamlStr(p.email)}`,
-      `phone: ${yamlStr(p.phone)}`,
-      `homepage: ${yamlStr(p.homepage)}`,
-      `contactOther: ${yamlStr(p.contactOther)}`,
-      `school: ${yamlStr(p.school)}`,
-      `faculty: ${yamlStr(p.faculty)}`,
-      `degree: ${yamlStr(p.degree)}`,
-      `educationStart: ${yamlStr(p.educationStart)}`,
-      `educationEnd: ${yamlStr(p.educationEnd)}`,
-      `educationOther: ${yamlStr(p.educationOther)}`,
-      `skills: ${yamlStr(p.skills)}`,
-      `certifications: ${yamlStr(p.certifications)}`,
-      `languages: ${yamlStr(p.languages)}`,
-      '---'
-    ].join('\n');
-
-    const heading = `# ${(p.name || '个人档案').trim()}`;
-    const sections = [
-      ['Professional Profile', formatPlainParagraphs(p.extendedSummary)],
-      ['Career Direction & Boundaries', formatPlainParagraphs(p.careerDirection)]
+    const fmKeys = [
+      'name', 'location', 'email', 'phone', 'homepage', 'contactOther',
+      'school', 'faculty', 'degree', 'educationStart', 'educationEnd', 'educationOther',
+      'skills', 'certifications', 'languages'
     ];
-    const body = sections.map(([title, content]) => content ? `## ${title}\n\n${content}` : `## ${title}`).join('\n\n');
-    return `${fm}\n\n${heading}\n\n${body}\n`;
+    return serializeDoc(
+      fmKeys.map(k => [k, p[k]]),
+      (p.name || '个人档案').trim(),
+      [['Professional Profile', formatPlainParagraphs(p.extendedSummary)], ['Career Direction & Boundaries', formatPlainParagraphs(p.careerDirection)]]
+    );
   }
 
   function serializeExperience(record) {
     const e = record || {};
-    const fm = [
-      '---',
-      `id: ${yamlStr(e.id)}`,
-      `company: ${yamlStr(e.company)}`,
-      `location: ${yamlStr(e.location)}`,
-      `department: ${yamlStr(e.department)}`,
-      `role: ${yamlStr(e.role)}`,
-      `dates: ${yamlStr(e.dates)}`,
-      `keywords: ${yamlStr(e.tags)}`,
-      `projects: ${yamlList(e.projectIds)}`,
-      `source: ${yamlStr(e.source)}`,
-      '---'
-    ].join('\n');
     const deptRole = [e.department, e.role].map(s => String(s || '').trim()).filter(Boolean).join(' | ');
-    const heading = `# ${(e.company || e.id || '任职经历').trim()}${deptRole ? ` — ${deptRole}` : ''}`;
-    const facts = formatPlainList(e.facts);
-    return `${fm}\n\n${heading}\n\n## Facts${facts ? `\n\n${facts}` : ''}\n`;
+    const heading = `${(e.company || e.id || '任职经历').trim()}${deptRole ? ` — ${deptRole}` : ''}`;
+    return serializeDoc(
+      [['id', e.id], ['company', e.company], ['location', e.location], ['department', e.department], ['role', e.role], ['dates', e.dates], ['keywords', e.tags], ['projects', e.projectIds, true], ['source', e.source]],
+      heading,
+      [['Facts', formatPlainList(e.facts)]]
+    );
   }
 
   function serializeProject(record) {
     const p = record || {};
-    const fm = [
-      '---',
-      `id: ${yamlStr(p.id)}`,
-      `name: ${yamlStr(p.name)}`,
-      `company: ${yamlStr(p.company)}`,
-      `keywords: ${yamlStr(p.tags)}`,
-      `source: ${yamlStr(p.source)}`,
-      '---'
-    ].join('\n');
-    const heading = `# ${(p.name || p.id || '项目经历').trim()}`;
-    const facts = formatPlainList(p.facts);
-    return `${fm}\n\n${heading}\n\n## Facts${facts ? `\n\n${facts}` : ''}\n`;
+    return serializeDoc(
+      [['id', p.id], ['name', p.name], ['company', p.company], ['keywords', p.tags], ['source', p.source]],
+      (p.name || p.id || '项目经历').trim(),
+      [['Facts', formatPlainList(p.facts)]]
+    );
   }
 
   function serializePhilosophy(record) {
     const p = record || {};
-    const fm = [
-      '---',
-      `id: ${yamlStr(p.id)}`,
-      `name: ${yamlStr(p.name)}`,
-      '---'
-    ].join('\n');
-    const heading = `# ${(p.name || p.id || '方法论').trim()}`;
-    const principle = formatPlainParagraphs(p.principle);
-    return `${fm}\n\n${heading}\n\n## Principle${principle ? `\n\n${principle}` : ''}\n`;
+    return serializeDoc(
+      [['id', p.id], ['name', p.name]],
+      (p.name || p.id || '方法论').trim(),
+      [['Principle', formatPlainParagraphs(p.principle)]]
+    );
   }
 
   function serializeApplication(record) {
     const j = record || {};
-    const fm = [
-      '---',
-      `id: ${yamlStr(j.id)}`,
-      `title: ${yamlStr(j.title)}`,
-      `url: ${yamlStr(j.url)}`,
-      '---'
-    ].join('\n');
-    const heading = `# ${(j.title || j.id || '求职申请').trim()}`;
-    const qaBlocks = (Array.isArray(j.qa) ? j.qa : []).map((q, idx) => {
-      const parts = [`### Q${idx + 1}`];
-      parts.push(`**Question (EN):**\n${String(q.question || '').trim()}`);
-      parts.push(`**Question (ZH):**\n${String(q.questionzh || '').trim()}`);
-      parts.push(`**Answer (EN):**\n${String(q.answer || '').trim()}`);
-      parts.push(`**Answer (ZH):**\n${String(q.answerzh || '').trim()}`);
-      parts.push(`**Evidence:**\n${String(q.evidence || '').trim()}`);
-      return parts.join('\n\n');
-    }).join('\n\n');
-    const sections = [
-      ['Job Description', String(j.jd || '').trim()],
-      ['English CV Draft', String(j.draft || '').trim()],
-      ['Chinese CV Draft', String(j.draftZh || '').trim()],
-      ['Gap Analysis', String(j.gapReport || '').trim()],
-      ['Interview Q&A', qaBlocks]
-    ];
-    const body = sections.map(([title, content]) => content ? `## ${title}\n\n${content}` : `## ${title}`).join('\n\n');
-    return `${fm}\n\n${heading}\n\n${body}\n`;
+    const qaFields = [['Question (EN)', 'question'], ['Question (ZH)', 'questionzh'], ['Answer (EN)', 'answer'], ['Answer (ZH)', 'answerzh'], ['Evidence', 'evidence']];
+    const qaBlocks = (Array.isArray(j.qa) ? j.qa : []).map((q, idx) =>
+      [`### Q${idx + 1}`, ...qaFields.map(([lbl, key]) => `**${lbl}:**\n${String(q[key] || '').trim()}`)].join('\n\n')
+    ).join('\n\n');
+    return serializeDoc(
+      [['id', j.id], ['title', j.title], ['url', j.url]],
+      (j.title || j.id || '求职申请').trim(),
+      [
+        ['Job Description', String(j.jd || '').trim()],
+        ['English CV Draft', String(j.draft || '').trim()],
+        ['Chinese CV Draft', String(j.draftZh || '').trim()],
+        ['Gap Analysis', String(j.gapReport || '').trim()],
+        ['Interview Q&A', qaBlocks]
+      ]
+    );
   }
 
   function serializeSnippet(record) {
     const s = record || {};
-    const fm = [
-      '---',
-      `id: ${yamlStr(s.id)}`,
-      `title: ${yamlStr(s.title)}`,
-      `category: ${yamlStr(s.category)}`,
-      '---'
-    ].join('\n');
-    const heading = `# ${(s.title || s.id || '常用文本').trim()}`;
-    const body = String(s.content ?? '').replace(/\r\n/g, '\n').trim();
-    return `${fm}\n\n${heading}\n\n## Content${body ? `\n\n${body}` : ''}\n`;
+    return serializeDoc(
+      [['id', s.id], ['title', s.title], ['category', s.category]],
+      (s.title || s.id || '常用文本').trim(),
+      [['Content', String(s.content ?? '').replace(/\r\n/g, '\n').trim()]]
+    );
   }
 
   function slugifyFileName(text, fallbackId = '') {

@@ -9,6 +9,20 @@ function buildCareerPrompt({ kind, templateRules, jd, facts, profile, philosophy
     '\nProfessional philosophy (context only; never present as achievements):\n' + JSON.stringify(philosophy, null, 2);
 }
 
+const STARTER_ZH = {
+  'Walk me through your career.': '请介绍你的职业经历。',
+  'What makes your experience relevant to this role?': '你的经历为什么适合此岗位？',
+  'Describe a difficult project and its outcome.': '介绍一个困难的项目及成果。',
+  'How would you handle a challenge from a senior stakeholder?': '如何应对高级利益相关者的质疑？',
+};
+
+const PAGE_LABELS = {
+  Workplace: '求职工作台',
+  Interview: '面试准备',
+  Snippets: '常用文本库',
+  Templates: '简历模板',
+};
+
 const pages = ['Workplace', 'Interview', 'Snippets', 'Templates'];
 const slug = p => p.toLowerCase().replace(/ /g, '-');
 const route = () => pages.find(p => slug(p) === location.hash.slice(1).toLowerCase()) || 'Workplace';
@@ -58,7 +72,7 @@ function renderSnippetsView() {
       (db.snippets.length ? '当前分类下暂无常用文本。' : '还没有常用文本。可以把自我介绍、离职原因、薪资期望口径或通用面试回答保存在这里，方便投递与面试时一键复制。') +
       '</p></div>';
 
-  return title('03 / 求职工作台', 'Snippets', '沉淀高频通用问答、自我介绍与标准化投递话术，一键复制复用。') +
+  return title('03 / 求职工作台', '常用文本库', '沉淀高频通用问答、自我介绍与标准化投递话术，一键复制复用。') +
     '<div class="card-head"><h2>常用文本列表 · <span class="tab-num">' + visible.length + '</span> 条</h2>' + button('新增文本', 'addsnippet', true) + '</div>' +
     filterBar + cards;
 }
@@ -70,27 +84,27 @@ function render() {
 
   $('nav').innerHTML = pages.map((n, i) => (
     (i === 0 ? '<div class="eyebrow">求职工作台</div>' : i === 3 ? '<div class="eyebrow">维护设置</div>' : '') +
-    '<button type="button" class="nav ' + (page === n ? 'active' : '') + '" data-page="' + n + '">' + n + '</button>'
+    '<button type="button" class="nav ' + (page === n ? 'active' : '') + '" data-page="' + n + '">' + PAGE_LABELS[n] + '</button>'
   )).join('') + '<div class="nav-crosslink"><a href="/resume/">职业档案 ↗</a></div>';
 
   let h = '';
   const j = job();
   if (page === 'Workplace') {
-    h = title('01 / Workspace', 'Workplace', 'One career. Multiple perspectives.') +
+    h = title('01 / 工作区', '求职工作台', '一套职业事实，多种求职视角。') +
       archiveFactSummary() +
-      '<div class="card"><div class="card-head"><h2>Application</h2><div class="row">' +
-      button('New application', 'newjob', true) + (j ? button('删除申请', 'deljob') : '') +
-      '</div></div><select id="jobs"><option value="">Select an application</option>' +
-      db.jobs.map(x => '<option value="' + esc(x.id) + '" ' + (x.id === db.active ? 'selected' : '') + '>' + esc(x.title || 'Untitled') + '</option>').join('') +
+      '<div class="card"><div class="card-head"><h2>求职申请</h2><div class="row">' +
+      button('新建申请', 'newjob', true) + (j ? button('删除申请', 'deljob') : '') +
+      '</div></div><select id="jobs"><option value="">选择申请</option>' +
+      db.jobs.map(x => '<option value="' + esc(x.id) + '" ' + (x.id === db.active ? 'selected' : '') + '>' + esc(x.title || '未命名') + '</option>').join('') +
       '</select>';
     if (j) {
-      h += field('Job title / company', 'jobtitle', j.title) +
-        field('JD source URL', 'joburl', j.url) +
-        field('Job description', 'jd', j.jd, true) +
-        '<div class="actions">' + button('Save JD', 'savejob', true) + button('Gemini 读取网页 JD', 'fetchjd') + button('Open source URL', 'openurl') + '</div>' +
-        '<div class="import-box"><label for="jdfile">Import JD text file</label><input id="jdfile" type="file" accept=".txt,.md"></div></div>' +
-        '<div class="card"><h2>Generate materials</h2><p class="muted">将自动基于职业档案中的全部 ' + facts().length + ' 条已核实经历与项目，按当前 JD 智能筛选匹配内容生成中英文一页简历与匹配分析。</p>' +
-        '<div class="row row-top-sm">' + button('Gemini 生成中英文简历与匹配分析', 'geminicv', true) + button('Copy AI prompt', 'prompt') + '</div>' +
+      h += field('岗位名称 / 公司', 'jobtitle', j.title) +
+        field('JD 来源网址', 'joburl', j.url) +
+        field('岗位描述（原文）', 'jd', j.jd, true) +
+        '<div class="actions">' + button('保存 JD', 'savejob', true) + button('Gemini 读取网页 JD', 'fetchjd') + button('打开来源网址', 'openurl') + '</div>' +
+        '<div class="import-box"><label for="jdfile">导入 JD 文本</label><input id="jdfile" type="file" accept=".txt,.md"></div></div>' +
+        '<div class="card"><h2>生成求职材料</h2><p class="muted">将自动基于职业档案中的全部 ' + facts().length + ' 条已核实经历与项目，按当前 JD 智能筛选匹配内容生成中英文一页简历与匹配分析。</p>' +
+        '<div class="row row-top-sm">' + button('Gemini 生成中英文简历与匹配分析', 'geminicv', true) + button('复制 AI 指令', 'prompt') + '</div>' +
         field('英文一页简历（可编辑）', 'draft', j.draft || '', true) +
         '<div class="row row-gap-bottom">' + button('下载英文 DOCX', 'docx', true) + button('保存草稿', 'savedraft') + '</div>' +
         field('中文一页简历（可编辑）', 'draftzh', j.draftZh || '', true) +
@@ -102,37 +116,36 @@ function render() {
     }
   }
   if (page === 'Interview') {
-    h = title('02 / Workspace', 'Interview', 'Prepare, review and refine answers using real evidence.') +
+    h = title('02 / 工作区', '面试准备', '基于真实经历准备、审核及完善面试答案。') +
       (j
         ? '<div class="card"><h2>' + esc(j.title) + '</h2><div class="row">' +
-          button('Gemini 生成面试问答', 'geminiqa', true) + button('Create starter questions', 'starter') + button('Copy interview AI prompt', 'interviewprompt') + button('Add question', 'addquestion') +
+          button('Gemini 生成面试问答', 'geminiqa', true) + button('创建基础问题', 'starter') + button('复制面试 AI 指令', 'interviewprompt') + button('添加问题', 'addquestion') +
           '</div></div>' +
           (j.qa || []).map((q, i) =>
             '<div class="card">' +
-            field('Question', 'question' + i, q.question, true) +
-            field('Answer / notes', 'answer' + i, q.answer, true) +
-            field('Question (Chinese)', 'questionzh' + i, q.questionzh || dictionary[q.question] || '', true) +
-            field('Answer (Chinese)', 'answerzh' + i, q.answerzh || '', true) +
-            field('Evidence IDs / references', 'evidence' + i, q.evidence) +
-            '<div class="employment-actions">' + button('Save answer', 'saveqa:' + i) + ' ' + button('Delete', 'delqa:' + i) + '</div></div>'
+            field('问题（英文）', 'question' + i, q.question, true) +
+            field('答案 / 笔记（英文）', 'answer' + i, q.answer, true) +
+            field('问题（中文）', 'questionzh' + i, q.questionzh || STARTER_ZH[q.question] || '', true) +
+            field('答案（中文）', 'answerzh' + i, q.answerzh || '', true) +
+            field('事实编号 / 参考资料', 'evidence' + i, q.evidence) +
+            '<div class="employment-actions">' + button('保存答案', 'saveqa:' + i) + ' ' + button('删除', 'delqa:' + i) + '</div></div>'
           ).join('')
-        : '<div class="card">Select or create an application in Workplace first.</div>');
+        : '<div class="card">请先在求职工作台选择或创建申请。</div>');
   }
   if (page === 'Snippets') {
     h = renderSnippetsView();
   }
   if (page === 'Templates') {
     const t = db.templates[0] || master();
-    h = title('04 / 维护设置', 'Templates', '固定采用一页 A4 英文主简历版式，可在此维护 Word 原件与生成规则。') +
+    h = title('04 / 维护设置', '简历模板', '固定采用一页 A4 英文主简历版式，可在此维护 Word 原件与生成规则。') +
       masterPanel() +
-      '<div class="card"><h2>一页 A4 生成规则</h2>' + field('Generation instructions', 'rules' + t.id, t.rules, true) + button('Save', 'savetemplate:' + t.id, true) + '</div>';
+      '<div class="card"><h2>一页 A4 生成规则</h2>' + field('生成规则', 'rules' + t.id, t.rules, true) + button('保存', 'savetemplate:' + t.id, true) + '</div>';
   }
 
   $('main').innerHTML = h;
   if ($('masterfile')) $('masterfile').onchange = attachMaster;
   if ($('jobs')) $('jobs').onchange = e => { persistJob(); db.active = e.target.value; save(); render(); };
   if ($('jdfile')) $('jdfile').onchange = async e => { const f = e.target.files[0]; if (f) $('jd').value = await f.text(); };
-  bilingualUI();
   if (window.innerWidth <= 820) {
     document.querySelector('#nav .nav.active')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
   }
@@ -150,7 +163,7 @@ function download(name, data, type = 'text/plain') {
 async function copy(t) {
   try {
     await navigator.clipboard.writeText(t);
-    alert(tr('Copied. Review the text before sending it to an AI provider.'));
+    alert('已复制。发送给 AI 前请检查内容。');
   } catch {
     download('prompt.txt', t);
   }
@@ -224,7 +237,7 @@ document.addEventListener('click', async e => {
 
   if (a === 'newjob') {
     persistJob();
-    const n = { id: id(), title: 'New application', url: '', jd: '', draft: '', draftZh: '', gapReport: '', qa: [] };
+    const n = { id: id(), title: '未命名', url: '', jd: '', draft: '', draftZh: '', gapReport: '', qa: [] };
     db.jobs.push(n);
     db.active = n.id;
   } else if (a === 'deljob') {
@@ -255,7 +268,7 @@ document.addEventListener('click', async e => {
     return;
   } else if (a === 'openurl') {
     persistJob();
-    try { const u = new URL(j.url); if (!['https:', 'http:'].includes(u.protocol)) throw Error(); window.open(u.href, '_blank', 'noopener,noreferrer'); } catch { alert(tr('Enter a valid HTTP(S) URL.')); }
+    try { const u = new URL(j.url); if (!['https:', 'http:'].includes(u.protocol)) throw Error(); window.open(u.href, '_blank', 'noopener,noreferrer'); } catch { alert('请输入有效网址。'); }
     return;
   } else if (a === 'geminicv') {
     persistJob();
@@ -291,11 +304,11 @@ document.addEventListener('click', async e => {
     return;
   } else if (a === 'prompt') {
     persistJob();
-    if (!facts().length) { alert(tr('Select facts first.')); return; }
+    if (!facts().length) { alert('请先选择事实。'); return; }
     await copy(promptText('Write a tailored CV and evidence mapping.'));
     return;
   } else if (a === 'interviewprompt') {
-    if (!facts().length) { alert(tr('Select facts in Workplace first.')); return; }
+    if (!facts().length) { alert('请先在工作台选择事实。'); return; }
     await copy(promptText('Generate interview questions, short answers and realistic follow-up challenges.'));
     return;
   } else if (a === 'savedraft') {
@@ -324,7 +337,7 @@ document.addEventListener('click', async e => {
     return;
   } else if (a === 'downloadmaster') {
     const b64 = getStore('career-studio-master-docx');
-    if (!b64) { alert(tr('Attach your original Word document first.')); return; }
+    if (!b64) { alert('请先上传原始 Word 文档。'); return; }
     downloadBytes('Master_CV_original.docx', Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
     return;
   } else if (a === 'removemaster') {
@@ -339,12 +352,7 @@ document.addEventListener('click', async e => {
     }
   } else if (a === 'starter') {
     j.qa ??= [];
-    for (const question of [
-      'Walk me through your career.',
-      'What makes your experience relevant to this role?',
-      'Describe a difficult project and its outcome.',
-      'How would you handle a challenge from a senior stakeholder?'
-    ]) {
+    for (const question of Object.keys(STARTER_ZH)) {
       if (!j.qa.some(q => q.question === question)) j.qa.push({ question, answer: '', evidence: '' });
     }
   } else if (a === 'addquestion') {
@@ -361,7 +369,7 @@ document.addEventListener('click', async e => {
     };
     if (j) obsidianOps.push({ op: 'put', section: 'applications', record: cloneData(j) });
   } else if (a === 'delqa') {
-    if (!confirm(tr('Delete this question?'))) return;
+    if (!confirm('删除此问题？')) return;
     j.qa.splice(+k, 1);
     if (j) obsidianOps.push({ op: 'put', section: 'applications', record: cloneData(j) });
   } else if (a === 'addsnippet') {

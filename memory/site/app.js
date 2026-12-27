@@ -1,14 +1,12 @@
-import { clearPrivateRepoCaches, loadPrivateAccess, readRepoFile } from '/shared/private-repo.js?v=4';
-import { clearSession, readSession } from '/shared/session.js?v=1';
-import { accessPath } from '/shared/routes.js?v=7';
-import { verifyContentKey } from '/shared/vault.js?v=1';
-import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
+import { byId, esc as escapeHtml, readStore, removeStore, writeStore } from '/shared/dom.js?v=28';
+import { bootModule } from '/shared/module-boot.js?v=28';
+import { readRepoFile } from '/shared/private-repo.js?v=28';
 
 const MEMORY_CACHE_KEY = 'jz:private:memory-archive-v1';
 const returnKey = 'private-memory:return';
 const LIST_VIEWS = new Set(['chronicle', 'topics']);
 
-let standaloneLock = null;
+let bootCtx = null;
 let DATA = null;
 let accessToken = '';
 let syncBusy = false;
@@ -20,34 +18,16 @@ let currentEntryIndex = -1;
 let entryById = new Map();
 let targetByTitle = new Map();
 
-function safeGet(store, key) {
-  try { return store.getItem(key); } catch { return null; }
-}
-function safeSet(store, key, value) {
-  try { store.setItem(key, value); } catch {}
-}
-function safeRemove(store, key) {
-  try { store.removeItem(key); } catch {}
-}
-
-const authGate = document.getElementById('authGate');
-const archiveApp = document.getElementById('archiveApp');
-const refreshBtn = document.getElementById('refreshBtn');
-const lockBtn = document.getElementById('lockBtn');
-const wikiSubnav = document.getElementById('wikiSubnav');
-const searchInput = document.getElementById('searchInput');
-const clearSearchBtn = document.getElementById('clearSearchBtn');
-const entryBackBtn = document.getElementById('entryBackBtn');
-const prevEntryBtn = document.getElementById('prevEntryBtn');
-const nextEntryBtn = document.getElementById('nextEntryBtn');
-
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
+const authGate = byId('authGate');
+const archiveApp = byId('archiveApp');
+const refreshBtn = byId('refreshBtn');
+const lockBtn = byId('lockBtn');
+const wikiSubnav = byId('wikiSubnav');
+const searchInput = byId('searchInput');
+const clearSearchBtn = byId('clearSearchBtn');
+const entryBackBtn = byId('entryBackBtn');
+const prevEntryBtn = byId('prevEntryBtn');
+const nextEntryBtn = byId('nextEntryBtn');
 
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -66,53 +46,25 @@ function sectionLabel(section) {
   return section === 'chronicle' ? '个人编年' : '专题日志';
 }
 
-// 规范化归档数据（支持 Schema v4，同时平滑兜底旧版 v3 加密文件）
 function normalizeArchiveData(raw) {
   if (!raw || raw._normalized) return raw;
-
-  if (raw.schemaVersion === 4 && Array.isArray(raw.entries)) {
-    const entries = raw.entries.map((e, i) => ({
-      ...e,
-      id: e.id || `${e.section || 'topics'}-${String(i + 1).padStart(2, '0')}`,
-      section: e.section === 'chronicle' ? 'chronicle' : 'topics',
-      order: Number(e.order) || i + 1,
-      years: e.years || e.year || '',
-      paragraphs: Array.isArray(e.paragraphs) ? e.paragraphs : [],
-      blocks: Array.isArray(e.blocks) ? e.blocks : [],
-      charCount: Number(e.charCount) || 0,
-    }));
-    const chronicleCount = entries.filter((e) => e.section === 'chronicle').length;
-    const topicsCount = entries.filter((e) => e.section === 'topics').length;
-    const totalChars = entries.reduce((s, e) => s + e.charCount, 0);
-    return {
-      schemaVersion: 4,
-      meta: { ...(raw.meta || {}), chronicleCount, topicsCount, entryCount: entries.length, totalChars },
-      entries,
-      _normalized: true,
-    };
-  }
-
-  // 兼容过渡：在重新运行 Sync LifeWiki 前若仍读取到旧版 v3 数据
-  const legacyEntries = (Array.isArray(raw.entries) ? raw.entries : []).filter((e) => !e.isDraft && e.charCount > 0);
-  const mapped = legacyEntries.map((e, i) => ({
-    id: e.id || `entry-${i + 1}`,
-    section: e.category === 'events' ? 'chronicle' : 'topics',
-    order: i + 1,
-    title: e.title,
-    years: e.year || '',
-    summary: e.summary || '',
-    charCount: Number(e.charCount) || 0,
+  const entries = (Array.isArray(raw.entries) ? raw.entries : []).map((e, i) => ({
+    ...e,
+    id: e.id || `${e.section || 'topics'}-${String(i + 1).padStart(2, '0')}`,
+    section: e.section === 'chronicle' ? 'chronicle' : 'topics',
+    order: Number(e.order) || i + 1,
+    years: e.years || e.year || '',
     paragraphs: Array.isArray(e.paragraphs) ? e.paragraphs : [],
     blocks: Array.isArray(e.blocks) ? e.blocks : [],
-    toc: e.toc,
+    charCount: Number(e.charCount) || 0,
   }));
-  const chronicleCount = mapped.filter((e) => e.section === 'chronicle').length;
-  const topicsCount = mapped.filter((e) => e.section === 'topics').length;
-  const totalChars = mapped.reduce((s, e) => s + e.charCount, 0);
+  const chronicleCount = entries.filter((e) => e.section === 'chronicle').length;
+  const topicsCount = entries.filter((e) => e.section === 'topics').length;
+  const totalChars = entries.reduce((s, e) => s + e.charCount, 0);
   return {
     schemaVersion: 4,
-    meta: { title: 'LifeWiki · Jonathan ZHU', chronicleCount, topicsCount, entryCount: mapped.length, totalChars },
-    entries: mapped,
+    meta: { ...(raw.meta || {}), chronicleCount, topicsCount, entryCount: entries.length, totalChars },
+    entries,
     _normalized: true,
   };
 }
@@ -523,32 +475,25 @@ function mountArchive(archiveData) {
   applyRouteFromHash({ scroll: false });
 }
 
-function setRefreshState(state, title) {
-  if (!refreshBtn) return;
-  refreshBtn.dataset.state = state;
-  if (state === 'syncing') refreshBtn.setAttribute('aria-busy', 'true');
-  else refreshBtn.removeAttribute('aria-busy');
-  refreshBtn.title = title;
-  refreshBtn.setAttribute('aria-label', title);
-}
-
 async function refreshFromRemote() {
   if (syncBusy || !accessToken) return;
   syncBusy = true;
-  setRefreshState('syncing', '正在检查 Memory 更新…');
+  const setRefreshState = bootCtx?.setRefreshState;
+  setRefreshState?.('syncing', '正在检查 Memory 更新…');
   try {
     const res = await readRepoFile('memory/archive.json', accessToken, {
       cacheKey: MEMORY_CACHE_KEY,
       force: true,
+      signal: bootCtx?.getSignal(),
     });
     if (res.status !== 'ready') {
-      setRefreshState('error', '无法更新 Memory（点击重试）');
+      setRefreshState?.('error', '无法更新 Memory（点击重试）');
       return;
     }
     mountArchive(JSON.parse(res.text));
-    setRefreshState('ok', 'Memory 已同步 · 点击检查更新');
+    setRefreshState?.('ok', 'Memory 已同步 · 点击检查更新');
   } catch {
-    setRefreshState('error', '无法更新 Memory（点击重试）');
+    setRefreshState?.('error', '无法更新 Memory（点击重试）');
   } finally {
     syncBusy = false;
   }
@@ -596,137 +541,91 @@ function bindAppEvents() {
   });
 
   refreshBtn?.addEventListener('click', refreshFromRemote);
-  lockBtn?.addEventListener('click', () => standaloneLock?.());
 }
 
-async function startStandalone() {
+const loadingEl = byId('wikiLoading');
+const errorPanel = byId('wikiError');
+const errorDesc = errorPanel.querySelector('.auth-desc');
+const errorLink = byId('wikiErrorLink');
+
+function showError(message, { linkHref = '/login/?next=memory', linkText = '前往登录' } = {}) {
+  loadingEl.classList.add('hidden');
+  errorDesc.textContent = message;
+  if (errorLink) {
+    errorLink.href = linkHref;
+    errorLink.textContent = linkText;
+  }
+  errorPanel.classList.remove('hidden');
+}
+
+function conceal() {
+  DATA = null;
+  accessToken = '';
+  if (searchInput) searchInput.value = '';
+  archiveApp.classList.add('hidden');
+  archiveApp.replaceChildren();
   authGate.classList.remove('hidden');
-  const loading = document.getElementById('wikiLoading');
-  const errorPanel = document.getElementById('wikiError');
-  const description = errorPanel.querySelector('.auth-desc');
-  const actionLink = document.getElementById('wikiErrorLink');
-  const showError = (message, { linkHref = '/login/?next=memory', linkText = '前往登录' } = {}) => {
-    loading.classList.add('hidden');
-    description.textContent = message;
-    if (actionLink) {
-      actionLink.href = linkHref;
-      actionLink.textContent = linkText;
+  loadingEl.classList.remove('hidden');
+  errorPanel.classList.add('hidden');
+  entryById.clear();
+  targetByTitle.clear();
+  currentEntryList = [];
+}
+
+authGate.classList.remove('hidden');
+
+bootModule({
+  route: 'memory',
+  els: { refreshBtn, lockBtn },
+  onConceal: conceal,
+  onBeforeLock: () => {
+    if (location.hash && location.hash !== '#chronicle') {
+      writeStore(returnKey, location.hash, sessionStorage);
     }
-    errorPanel.classList.remove('hidden');
-  };
-
-  let concealed = false;
-  let session;
-  let timer;
-  const conceal = () => {
-    clearTimeout(timer);
-    concealed = true;
-    DATA = null;
-    accessToken = '';
-    if (searchInput) searchInput.value = '';
-    archiveApp.classList.add('hidden');
-    archiveApp.replaceChildren();
-    authGate.classList.remove('hidden');
-    loading.classList.remove('hidden');
-    errorPanel.classList.add('hidden');
-    entryById.clear();
-    targetByTitle.clear();
-    currentEntryList = [];
-  };
-
-  window.addEventListener('pagehide', conceal);
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted) location.reload();
-  });
-
-  try {
-    const verify = async (key) => {
-      const local = readLocalVault();
-      if (local && await verifyContentKey(local.vault, key)) return true;
-      const published = await readPublishedVault();
-      return Boolean(published && await verifyContentKey(published, key));
-    };
-
-    standaloneLock = () => {
-      clearSession();
-      clearPrivateRepoCaches();
-      if (location.hash && location.hash !== '#chronicle') {
-        safeSet(sessionStorage, returnKey, location.hash);
-      }
-      conceal();
-      location.replace(accessPath('memory'));
-    };
-
-    session = await readSession();
-    if (concealed) return;
-    if (!session || !await verify(session.rawKey) || session.expires <= Date.now()) {
-      if (!concealed) standaloneLock();
-      return;
-    }
-    if (concealed) return;
-
-    const pending = safeGet(sessionStorage, returnKey);
-    safeRemove(sessionStorage, returnKey);
+  },
+  onFail: showError,
+  async onReady(ctx) {
+    bootCtx = ctx;
+    accessToken = ctx.accessToken;
+    const pending = readStore(returnKey, sessionStorage);
+    removeStore(returnKey, sessionStorage);
     if (!location.hash && pending && /^#(?:chronicle|topics|entry\/[A-Za-z0-9_%-]+)$/.test(pending)) {
       history.replaceState(history.state, '', pending);
     }
-
-    const access = await loadPrivateAccess(session.rawKey);
-    session.rawKey.fill(0);
-    if (concealed) return;
-    accessToken = access.token || '';
-    if (!accessToken) {
-      showError('尚未配置数据访问令牌。请前往「系统设置 → 数据同步」保存具备 meta_private 权限的 GitHub PAT。', {
-        linkHref: '/settings/?tab=sync',
-        linkText: '前往系统设置配置令牌',
+    try {
+      const res = await readRepoFile('memory/archive.json', accessToken, {
+        cacheKey: MEMORY_CACHE_KEY,
+        signal: ctx.signal,
       });
-      return;
-    }
-
-    const res = await readRepoFile('memory/archive.json', accessToken, { cacheKey: MEMORY_CACHE_KEY });
-    if (concealed) return;
-    if (res.status !== 'ready') {
-      if (res.status === 'auth-error') {
-        showError('GitHub 令牌无效、已过期或缺少 meta_private 读取权限。请前往系统设置更新令牌。', {
-          linkHref: '/settings/?tab=sync',
-          linkText: '前往系统设置更新令牌',
-        });
-      } else if (res.status === 'not-found') {
-        showError('尚未在 meta_private 中生成 memory/archive.json。请在 meta_private 的 Actions 运行一次 Sync Memory。', {
-          linkHref: '/',
-          linkText: '返回 Private Suite',
-        });
-      } else {
-        showError('暂时无法读取 Memory 归档，请检查网络后刷新重试。', {
+      if (ctx.isConcealed()) return;
+      if (res.status !== 'ready') {
+        if (res.status === 'auth-error') {
+          showError('GitHub 令牌无效、已过期或缺少 meta_private 读取权限。请前往系统设置更新令牌。', {
+            linkHref: '/settings/?tab=sync',
+            linkText: '前往系统设置更新令牌',
+          });
+        } else if (res.status === 'not-found') {
+          showError('尚未在 meta_private 中生成 memory/archive.json。请在 meta_private 的 Actions 运行一次 Sync Memory。', {
+            linkHref: '/',
+            linkText: '返回 Private Suite',
+          });
+        } else {
+          showError('暂时无法读取 Memory 归档，请检查网络后刷新重试。', {
+            linkHref: '/memory/',
+            linkText: '刷新重试',
+          });
+        }
+        return;
+      }
+      mountArchive(JSON.parse(res.text));
+      ctx.setRefreshState('ok', 'Memory 已同步 · 点击检查更新');
+    } catch {
+      if (!ctx.isConcealed()) {
+        showError('无法载入 Memory 归档，请刷新后重试。', {
           linkHref: '/memory/',
           linkText: '刷新重试',
         });
       }
-      return;
     }
-
-    const archive = JSON.parse(res.text);
-    if (session.expires <= Date.now()) {
-      standaloneLock();
-      return;
-    }
-    mountArchive(archive);
-    setRefreshState('ok', 'Memory 已同步 · 点击检查更新');
-    timer = setTimeout(standaloneLock, Math.max(0, session.expires - Date.now()));
-  } catch {
-    if (!concealed) {
-      showError('无法载入 Memory 归档，请刷新后重试。', {
-        linkHref: '/memory/',
-        linkText: '刷新重试',
-      });
-    }
-  } finally {
-    session?.rawKey.fill(0);
-  }
-}
-
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
-}
-
-startStandalone();
+  },
+});

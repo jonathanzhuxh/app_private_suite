@@ -1,12 +1,12 @@
-import { accessPath, continueTo, safeRoute } from './routes.js?v=7';
-import { readSession, saveSession } from './session.js?v=1';
+import { byId as el } from './dom.js?v=28';
+import { registerServiceWorker } from './module-boot.js?v=28';
+import { accessPath, continueTo, safeRoute } from './routes.js?v=28';
+import { readSession, saveSession } from './session.js?v=28';
 import {
-  createVault, decode, MAX_VAULT_LENGTH, parseVault, random,
-  unlockPasskey, unlockPassword, verifyContentKey,
-} from './vault.js?v=1';
-import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
+  createVault, decode, fingerprint, MAX_VAULT_LENGTH, parseVault, random,
+  readLocalVault, readPublishedVault, saveLocalVault, unlockPasskey, unlockPassword, verifyContentKey,
+} from './vault.js?v=28';
 
-const el = (id) => document.getElementById(id);
 const recovery = document.documentElement.dataset.access === 'recovery';
 const next = safeRoute(new URLSearchParams(location.search).get('next'));
 const canUsePasskey = Boolean(window.PublicKeyCredential && navigator.credentials);
@@ -131,9 +131,7 @@ el('import-file')?.addEventListener('change', (event) => {
 });
 
 async function init() {
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
-  }
+  registerServiceWorker();
   if (el('other-access')) el('other-access').href = accessPath(next, !recovery);
   const local = readLocalVault();
   let published;

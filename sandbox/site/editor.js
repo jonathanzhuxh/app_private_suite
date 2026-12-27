@@ -32,7 +32,6 @@ export function renderEditToolbarEl(el, {
 
   const sep = document.createElement('span');
   sep.className = 'sbx-ed-sep';
-  el.append(sep);
 
   const undoBtn = document.createElement('button');
   undoBtn.type = 'button';
@@ -49,129 +48,24 @@ export function renderEditToolbarEl(el, {
   saveBtn.textContent = isSaving ? '保存中…' : dirtyCount > 0 ? `保存 (${dirtyCount})` : '已同步';
   saveBtn.addEventListener('click', () => onSave?.());
 
-  el.append(undoBtn, saveBtn);
+  el.append(sep, undoBtn, saveBtn);
 }
 
-export function applyAssignUnit(world, unitId, targetRegionId) {
-  if (!world) return false;
-  const target = (world.regions || []).find((r) => r.id === targetRegionId);
-  if (!target || (target.unitIds || []).includes(unitId)) return false;
+function detachUnit(world, unitId) {
   for (const reg of world.regions || []) {
-    if (Array.isArray(reg.unitIds)) {
-      reg.unitIds = reg.unitIds.filter((id) => id !== unitId);
-    }
+    if (Array.isArray(reg.unitIds)) reg.unitIds = reg.unitIds.filter((id) => id !== unitId);
   }
-  if (!Array.isArray(target.unitIds)) target.unitIds = [];
-  target.unitIds.push(unitId);
-  return true;
-}
-
-export function applyCreateRegion(world, basemap, payload, attachUnitId = '') {
-  if (!world) return null;
-  const id = `custom-${Date.now().toString(36)}`;
-  const unit = attachUnitId ? basemap.units.find((u) => u.id === attachUnitId) : null;
-  const newReg = {
-    id,
-    name: payload.name,
-    polity: payload.polity,
-    capital: payload.capital || unit?.name || '',
-    lng: unit ? unit.lng : 114.0,
-    lat: unit ? unit.lat : 32.0,
-    color: payload.color || '#99f6e4',
-    unitIds: [],
-    notes: payload.notes || '',
-  };
-  if (attachUnitId) {
-    for (const reg of world.regions || []) {
-      if (Array.isArray(reg.unitIds)) {
-        reg.unitIds = reg.unitIds.filter((uid) => uid !== attachUnitId);
-      }
-    }
-    newReg.unitIds.push(attachUnitId);
-  }
-  world.regions.push(newReg);
-  return newReg;
-}
-
-export function applyCreateMarker(world, lng, lat) {
-  if (!world) return null;
-  const mk = {
-    id: `mk-${Date.now().toString(36)}`,
-    name: '新标注节点',
-    kind: 'strategic',
-    lng,
-    lat,
-    unit: '',
-    detail: '',
-  };
-  world.markers.push(mk);
-  return mk;
-}
-
-export function applyMoveMarker(world, markerId, lng, lat) {
-  const mk = world?.markers?.find((m) => m.id === markerId);
-  if (!mk) return false;
-  mk.lng = lng;
-  mk.lat = lat;
-  return true;
-}
-
-export function applyUpdateMarker(world, markerId, patch) {
-  const mk = world?.markers?.find((m) => m.id === markerId);
-  if (!mk) return false;
-  const { phaseMin: _p1, phaseMax: _p2, ...cleanPatch } = patch || {};
-  Object.assign(mk, cleanPatch);
-  delete mk.phaseMin;
-  delete mk.phaseMax;
-  return true;
-}
-
-export function applyDeleteMarker(world, markerId) {
-  if (!world) return false;
-  world.markers = (world.markers || []).filter((m) => m.id !== markerId);
-  return true;
-}
-
-export function applyCreateLine(world, pts) {
-  if (!world) return null;
-  const ln = {
-    id: `ln-${Date.now().toString(36)}`,
-    name: '新战略线',
-    kind: 'defense',
-    style: 'dashed',
-    smooth: true,
-    color: '#0f766e',
-    pts,
-    detail: '',
-  };
-  world.lines.push(ln);
-  return ln;
-}
-
-export function applyUpdateLine(world, lineId, patch) {
-  const ln = world?.lines?.find((l) => l.id === lineId);
-  if (!ln) return false;
-  const { phaseMin: _p1, phaseMax: _p2, ...cleanPatch } = patch || {};
-  Object.assign(ln, cleanPatch);
-  delete ln.phaseMin;
-  delete ln.phaseMax;
-  return true;
-}
-
-export function applyDeleteLine(world, lineId) {
-  if (!world) return false;
-  world.lines = (world.lines || []).filter((l) => l.id !== lineId);
-  return true;
 }
 
 export function createWorldMutations(ctx) {
   function assignUnitToRegion(unitId, targetRegionId, { selectUnit = true } = {}) {
     const w = ctx.getWorld();
-    if (!w) return;
-    const target = (w.regions || []).find((r) => r.id === targetRegionId);
+    const target = w?.regions?.find((r) => r.id === targetRegionId);
     if (!target || (target.unitIds || []).includes(unitId)) return;
     ctx.pushUndo();
-    applyAssignUnit(w, unitId, targetRegionId);
+    detachUnit(w, unitId);
+    if (!Array.isArray(target.unitIds)) target.unitIds = [];
+    target.unitIds.push(unitId);
     if (selectUnit) ctx.setSelected({ type: 'unit', id: unitId });
     ctx.syncMapPanels();
   }
@@ -180,10 +74,25 @@ export function createWorldMutations(ctx) {
     const w = ctx.getWorld();
     if (!w) return;
     ctx.pushUndo();
-    const newReg = applyCreateRegion(w, ctx.getBasemap(), payload, attachUnitId);
-    if (!newReg) return;
+    const unit = attachUnitId ? ctx.getBasemap().units.find((u) => u.id === attachUnitId) : null;
+    const newReg = {
+      id: `custom-${Date.now().toString(36)}`,
+      name: payload.name,
+      polity: payload.polity,
+      capital: payload.capital || unit?.name || '',
+      lng: unit ? unit.lng : 114.0,
+      lat: unit ? unit.lat : 32.0,
+      color: payload.color || '#99f6e4',
+      unitIds: [],
+      notes: payload.notes || '',
+    };
+    if (attachUnitId) {
+      detachUnit(w, attachUnitId);
+      newReg.unitIds.push(attachUnitId);
+      ctx.setSelected({ type: 'unit', id: attachUnitId });
+    }
+    w.regions.push(newReg);
     ctx.setPaintRegionId(newReg.id);
-    if (attachUnitId) ctx.setSelected({ type: 'unit', id: attachUnitId });
     ctx.syncMapPanels();
     ctx.showToast(`已创建政区「${newReg.name}」`);
   }
@@ -192,8 +101,8 @@ export function createWorldMutations(ctx) {
     const w = ctx.getWorld();
     if (!w) return;
     ctx.pushUndo();
-    const mk = applyCreateMarker(w, lng, lat);
-    if (!mk) return;
+    const mk = { id: `mk-${Date.now().toString(36)}`, name: '新标注节点', kind: 'strategic', lng, lat, unit: '', detail: '' };
+    w.markers.push(mk);
     ctx.setSelected({ type: 'marker', id: mk.id });
     ctx.setBrowseMode();
     ctx.syncUI();
@@ -201,19 +110,20 @@ export function createWorldMutations(ctx) {
   }
 
   function moveMarkerTo(markerId, lng, lat) {
-    const w = ctx.getWorld();
-    if (!w) return;
+    const mk = ctx.getWorld()?.markers?.find((m) => m.id === markerId);
+    if (!mk) return;
     ctx.pushUndo();
-    if (!applyMoveMarker(w, markerId, lng, lat)) return;
+    mk.lng = lng;
+    mk.lat = lat;
     ctx.setSelected({ type: 'marker', id: markerId });
     ctx.syncMapPanels();
   }
 
   function updateMarker(markerId, patch) {
-    const w = ctx.getWorld();
-    if (!w) return;
+    const mk = ctx.getWorld()?.markers?.find((m) => m.id === markerId);
+    if (!mk) return;
     ctx.pushUndo();
-    if (!applyUpdateMarker(w, markerId, patch)) return;
+    Object.assign(mk, patch);
     ctx.syncMapPanels();
     ctx.showToast('节点已更新');
   }
@@ -222,7 +132,7 @@ export function createWorldMutations(ctx) {
     const w = ctx.getWorld();
     if (!w) return;
     ctx.pushUndo();
-    applyDeleteMarker(w, markerId);
+    w.markers = (w.markers || []).filter((m) => m.id !== markerId);
     ctx.clearSelectedIf('marker', markerId);
     ctx.syncMapPanels();
     ctx.showToast('已删除节点');
@@ -232,8 +142,17 @@ export function createWorldMutations(ctx) {
     const w = ctx.getWorld();
     if (!w) return;
     ctx.pushUndo();
-    const ln = applyCreateLine(w, pts);
-    if (!ln) return;
+    const ln = {
+      id: `ln-${Date.now().toString(36)}`,
+      name: '新战略线',
+      kind: 'defense',
+      style: 'dashed',
+      smooth: true,
+      color: '#0f766e',
+      pts,
+      detail: '',
+    };
+    w.lines.push(ln);
     ctx.setSelected({ type: 'line', id: ln.id });
     ctx.setBrowseMode();
     ctx.syncUI();
@@ -241,10 +160,10 @@ export function createWorldMutations(ctx) {
   }
 
   function updateLine(lineId, patch) {
-    const w = ctx.getWorld();
-    if (!w) return;
+    const ln = ctx.getWorld()?.lines?.find((l) => l.id === lineId);
+    if (!ln) return;
     ctx.pushUndo();
-    if (!applyUpdateLine(w, lineId, patch)) return;
+    Object.assign(ln, patch);
     ctx.syncMapPanels();
     ctx.showToast('线路已更新');
   }
@@ -253,7 +172,7 @@ export function createWorldMutations(ctx) {
     const w = ctx.getWorld();
     if (!w) return;
     ctx.pushUndo();
-    applyDeleteLine(w, lineId);
+    w.lines = (w.lines || []).filter((l) => l.id !== lineId);
     ctx.clearSelectedIf('line', lineId);
     ctx.syncMapPanels();
     ctx.showToast('已删除线路');
@@ -271,4 +190,3 @@ export function createWorldMutations(ctx) {
     deleteLine,
   };
 }
-

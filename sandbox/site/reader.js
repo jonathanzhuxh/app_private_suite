@@ -1,11 +1,5 @@
-import { renderMarkdownToFragment } from './markdown.js?v=2';
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+import { el } from '/shared/dom.js?v=28';
+import { renderMarkdownToFragment } from './markdown.js?v=28';
 
 function formatCharCount(text) {
   const len = String(text || '').replace(/\s+/g, '').length;

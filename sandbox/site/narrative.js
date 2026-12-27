@@ -1,3 +1,5 @@
+import { el } from '/shared/dom.js?v=28';
+
 const MARKER_KINDS = [
   { id: 'capital', label: '首都 / 中枢' },
   { id: 'municipality', label: '直辖市 / 特别市' },
@@ -22,13 +24,6 @@ const SWATCH_COLORS = [
   '#2563eb', '#bfdbfe', '#6d28d9', '#ddd6fe',
   '#ca8a04', '#65a30d', '#e11d48', '#fecdd3', '#cbd5e1',
 ];
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function makeField(labelText, control) {
   const wrap = el('label', 'sbx-field');

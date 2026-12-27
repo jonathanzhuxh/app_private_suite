@@ -1,3 +1,5 @@
+import { createVaultStore } from '/shared/vault-store-core.js?v=28';
+
 const VERSION = 1;
 const PBKDF2_ITERATIONS = 600000;
 export const MIN_PASSWORD_LENGTH = 12;
@@ -147,4 +149,22 @@ export function removePasskey(vault) {
 
 export async function unlockPasskey(vault, output) {
   return unlockContent(vault, await open(await importKey(output), vault.passkey.box, 'passkey'));
+}
+
+export function fingerprint(vault) {
+  return vault ? [vault.password.box.iv, vault.content.iv, vault.passkey?.box.iv ?? ''].join('.') : null;
+}
+
+export const { saveLocalVault, readLocalVault, readPublishedVault } = createVaultStore({
+  localKey: 'jonathan-private-vault-v1',
+  publishedPath: '/vault.json',
+  parseVault,
+  errorLabel: 'Unable to read vault',
+});
+
+export async function verifySessionKey(rawKey) {
+  const local = readLocalVault();
+  if (local && await verifyContentKey(local.vault, rawKey)) return true;
+  const published = await readPublishedVault();
+  return Boolean(published && await verifyContentKey(published, rawKey));
 }

@@ -14,10 +14,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/home.css?v=1">
-  <link rel="stylesheet" href="/shared/style.css?v=5">
-  <link rel="stylesheet" href="/shared/private-shell.css?v=2">
-  <script type="module" src="/shared/settings.js?v=7"></script>
+  <link rel="stylesheet" href="/shared/private-shell.css?v=28">
+  <link rel="stylesheet" href="/assets/home.css?v=28">
+  <link rel="stylesheet" href="/shared/style.css?v=28">
+  <script type="module" src="/shared/settings.js?v=28"></script>
 </head>
 <body class="private-project private-theme">
   <p id="settings-loading" class="private-loading project-shell-loading" role="status">加载中</p>
@@ -33,6 +33,7 @@
     </div>
     <div class="project-shell-tools">
       <span id="member-badge" class="project-shell-member"></span>
+      <button id="lock-btn" class="project-shell-action" type="button">锁定</button>
     </div>
   </header>
 
@@ -112,8 +113,8 @@
           </section>
 
           <section id="gemini-panel" class="settings-panel">
-            <h3 class="proj-title">Gemini AI 引擎（全站共用）</h3>
-            <p class="muted">同一 <code>GEMINI_API_KEY</code> 在浏览器端驱动 <strong>Career</strong>（简历生成、面试问答与网页 JD 读取），经 AES-GCM 加密保存至 <code>app_private_suite/gemini-key.enc.json</code> 实现跨设备共享；<strong>Newspaper</strong> 每晚定时出报运行于 <code>meta_private</code> Actions，需在 <code>meta_private</code> Secrets 中同步设置一次 <code>GEMINI_API_KEY</code>。</p>
+            <h3 class="proj-title">Gemini AI 引擎（Career 专用）</h3>
+            <p class="muted"><code>GEMINI_API_KEY</code> 仅在浏览器端驱动 <strong>Career</strong>（简历生成、面试问答与网页 JD 读取），经 AES-GCM 加密保存至 <code>app_private_suite/gemini-key.enc.json</code> 实现跨设备共享；<strong>Newspaper</strong> 已采用定时智能体出报，无需配置 Gemini Key。</p>
             <p id="gemini-key-state" class="token-state">正在检查 Gemini API Key 状态…</p>
             <form id="gemini-form">
               <label for="gemini-model">默认模型

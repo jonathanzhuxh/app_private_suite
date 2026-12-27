@@ -1,9 +1,11 @@
-import { unlockWithContentKey } from './vault.js?v=1';
-import { accessPath, PRIVATE_MODULES, PRIVATE_SYSTEM_CARDS, PROJECTS, safeRoute } from './routes.js?v=7';
-import { clearSession, readSession } from './session.js?v=1';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
+import { byId as el, esc as escapeHtml } from './dom.js?v=28';
+import { bindBFCacheGuard, lockModule, registerServiceWorker } from './module-boot.js?v=28';
+import { accessPath, PRIVATE_MODULES, PRIVATE_SYSTEM_CARDS, PROJECTS, safeRoute } from './routes.js?v=28';
+import { clearSession, readSession } from './session.js?v=28';
+import {
+  fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault, unlockWithContentKey,
+} from './vault.js?v=28';
 
-const el = (id) => document.getElementById(id);
 let vault = null;
 let publishedVault = null;
 let vaultBase = null;
@@ -13,15 +15,6 @@ let sessionExpires = 0;
 let expiryTimer = null;
 let ready = false;
 let generation = 0;
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 const CARD_ICONS = Object.freeze({
   memory: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>',
@@ -95,9 +88,7 @@ function conceal() {
 }
 
 function lock() {
-  clearSession();
-  conceal();
-  location.replace(accessPath(''));
+  return lockModule('', { conceal });
 }
 
 async function checkPublication() {
@@ -122,9 +113,7 @@ async function checkPublication() {
 }
 
 async function init() {
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
-  }
+  registerServiceWorker();
   const route = legacyRoute();
   if (route === 'settings') {
     location.replace('/settings/');
@@ -178,10 +167,7 @@ window.addEventListener('hashchange', () => {
   if (route === 'settings') location.replace('/settings/');
   else if (PROJECTS.has(route)) location.replace(PROJECTS.get(route));
 });
-window.addEventListener('pagehide', conceal);
-window.addEventListener('pageshow', (event) => {
-  if (event.persisted && !session) location.reload();
-});
+bindBFCacheGuard(conceal, () => !session);
 window.addEventListener('focus', checkPublication);
 document.addEventListener('visibilitychange', checkPublication);
 

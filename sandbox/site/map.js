@@ -1,13 +1,8 @@
-import {
-  buildLinePath,
-  htmlEl,
-  markerShape,
-  projectLngLat,
-  svgEl,
-  unprojectXY,
-} from './map-geo.js?v=2';
-import { createMapHud, VIEW_PRESETS } from './map-hud.js?v=2';
-import { MAP_LAYER_PRESETS } from './routes.js?v=3';
+import { el as htmlEl, svgEl } from '/shared/dom.js?v=28';
+import { buildLinePath, markerShape, projectLngLat, unprojectXY } from './map-geo.js?v=28';
+import { createMapHud, VIEW_PRESETS } from './map-hud.js?v=28';
+import { attachMapInteractions } from './map-interact.js?v=28';
+import { MAP_LAYER_PRESETS } from './routes.js?v=28';
 
 const CORE_MARKER_KINDS = new Set(['capital', 'municipality', 'joint', 'fortress', 'city', 'event']);
 
@@ -15,14 +10,14 @@ export function createMapEngine(stageEl, callbacks) {
   let basemap = null;
   let world = null;
   let filterPolityId = '';
-  let mode = 'browse'; // 'browse' | 'paint' | 'place' | 'draw'
+  let mode = 'browse';
   let editEnabled = false;
   let softFill = false;
   let activePresetKey = 'regions';
-  let selected = null; // { type: 'unit'|'marker'|'line'|'region', id }
+  let selected = null;
   let paintRegionId = '';
 
-  let layers = {
+  const layers = {
     fill: MAP_LAYER_PRESETS.regions.fill,
     daoBorders: MAP_LAYER_PRESETS.regions.daoBorders,
     rivers: MAP_LAYER_PRESETS.regions.rivers,
@@ -60,63 +55,35 @@ export function createMapEngine(stageEl, callbacks) {
   const markerLayer = svgEl('g', { class: 'sbx-layer-markers' });
 
   svg.append(
-    bgRect,
-    graticuleLayer,
-    countryLayer,
-    unitLayer,
-    provLayer,
-    riverLayer,
-    mountainLayer,
-    lineLayer,
-    drawLayer,
-    labelLayer,
-    markerLayer,
+    bgRect, graticuleLayer, countryLayer, unitLayer, provLayer,
+    riverLayer, mountainLayer, lineLayer, drawLayer, labelLayer, markerLayer,
   );
 
   function detectMatchingPreset() {
     for (const [key, spec] of Object.entries(MAP_LAYER_PRESETS)) {
       if (Boolean(spec.softFill) !== softFill) continue;
-      const matches = Object.keys(layers).every((k) => Boolean(spec[k]) === Boolean(layers[k]));
-      if (matches) return key;
+      if (Object.keys(layers).every((k) => Boolean(spec[k]) === Boolean(layers[k]))) return key;
     }
     return '';
   }
 
-  function applyLayerPreset(presetOrKey) {
+  function applyLayerPreset(presetOrKey, { silent = false } = {}) {
     const key = typeof presetOrKey === 'string' ? presetOrKey : '';
     const preset = key ? MAP_LAYER_PRESETS[key] : presetOrKey;
     if (!preset) return;
     for (const k of Object.keys(layers)) {
-      if (Object.hasOwn(preset, k)) {
-        layers[k] = Boolean(preset[k]);
-      }
+      if (Object.hasOwn(preset, k)) layers[k] = Boolean(preset[k]);
     }
-    if (Object.hasOwn(preset, 'softFill')) {
-      softFill = Boolean(preset.softFill);
-    }
+    if (Object.hasOwn(preset, 'softFill')) softFill = Boolean(preset.softFill);
     activePresetKey = key || detectMatchingPreset();
     syncPresetState(activePresetKey);
-    renderAll();
+    if (!silent) renderAll();
   }
 
   const {
-    zoomDock,
-    zoomInBtn,
-    zoomOutBtn,
-    zoomResetBtn,
-    hudTl,
-    coordBadge,
-    layerWrap,
-    layerInputs,
-    closeLayerPopover,
-    syncPresetState,
-    setEditMode,
-    legendBox,
-    legendList,
-    drawHud,
-    drawUndoBtn,
-    drawFinishBtn,
-    drawCancelBtn,
+    zoomDock, zoomInBtn, zoomOutBtn, zoomResetBtn, hudTl, coordBadge,
+    layerWrap, layerInputs, closeLayerPopover, syncPresetState, setEditMode,
+    legendBox, legendList, drawHud, drawUndoBtn, drawFinishBtn, drawCancelBtn,
   } = createMapHud(layers, {
     onToggleLayer: (key, checked) => {
       layers[key] = checked;
@@ -133,44 +100,33 @@ export function createMapEngine(stageEl, callbacks) {
   const unitPathMap = new Map();
   let unitRegionIndex = new Map();
 
-  function project(lng, lat) {
-    return projectLngLat(basemap.projection, lng, lat);
-  }
-
-  function unproject(x, y) {
-    return unprojectXY(basemap.projection, x, y);
-  }
+  const project = (lng, lat) => projectLngLat(basemap.projection, lng, lat);
+  const unproject = (x, y) => unprojectXY(basemap.projection, x, y);
 
   function clientToSvg(clientX, clientY) {
     const rect = svg.getBoundingClientRect();
     if (!rect.width || !rect.height) return [vb.x + vb.w / 2, vb.y + vb.h / 2];
     const scale = Math.min(rect.width / vb.w, rect.height / vb.h);
-    const renderedW = vb.w * scale;
-    const renderedH = vb.h * scale;
-    const offsetX = rect.left + (rect.width - renderedW) / 2;
-    const offsetY = rect.top + (rect.height - renderedH) / 2;
-    return [
-      vb.x + (clientX - offsetX) / scale,
-      vb.y + (clientY - offsetY) / scale,
-    ];
+    const offsetX = rect.left + (rect.width - vb.w * scale) / 2;
+    const offsetY = rect.top + (rect.height - vb.h * scale) / 2;
+    return [vb.x + (clientX - offsetX) / scale, vb.y + (clientY - offsetY) / scale];
   }
 
   function clampViewBox(next) {
     const maxW = basemap ? basemap.projection.width : 1400;
     const maxH = basemap ? basemap.projection.height : 920;
-    const minW = 80;
-    const w = Math.max(minW, Math.min(maxW * 1.15, next.w));
+    const w = Math.max(80, Math.min(maxW * 1.15, next.w));
     const h = (w * maxH) / maxW;
-    const x = Math.max(-maxW * 0.2, Math.min(maxW * 1.2 - w, next.x));
-    const y = Math.max(-maxH * 0.2, Math.min(maxH * 1.2 - h, next.y));
-    return { x, y, w, h };
+    return {
+      x: Math.max(-maxW * 0.2, Math.min(maxW * 1.2 - w, next.x)),
+      y: Math.max(-maxH * 0.2, Math.min(maxH * 1.2 - h, next.y)),
+      w,
+      h,
+    };
   }
 
   function cancelAnim() {
-    if (animRaf) {
-      cancelAnimationFrame(animRaf);
-      animRaf = 0;
-    }
+    if (animRaf) { cancelAnimationFrame(animRaf); animRaf = 0; }
   }
 
   function applyViewBox() {
@@ -180,34 +136,26 @@ export function createMapEngine(stageEl, callbacks) {
 
     const markerScale = Math.max(0.28, Math.min(1.0, 1 / Math.pow(zoomFactor, 0.65)));
     for (const m of markerLayer.children) {
-      const mx = m.dataset.x;
-      const my = m.dataset.y;
-      if (mx && my) {
-        m.setAttribute('transform', `translate(${mx}, ${my}) scale(${markerScale.toFixed(3)})`);
+      if (m.dataset.x && m.dataset.y) {
+        m.setAttribute('transform', `translate(${m.dataset.x}, ${m.dataset.y}) scale(${markerScale.toFixed(3)})`);
       }
     }
 
     const labelScale = Math.max(0.32, Math.min(1.0, 1 / Math.pow(zoomFactor, 0.62)));
     for (const lb of labelLayer.children) {
-      const lx = lb.dataset.x;
-      const ly = lb.dataset.y;
-      if (lx && ly) {
-        lb.setAttribute('transform', `translate(${lx}, ${ly}) scale(${labelScale.toFixed(3)})`);
+      if (lb.dataset.x && lb.dataset.y) {
+        lb.setAttribute('transform', `translate(${lb.dataset.x}, ${lb.dataset.y}) scale(${labelScale.toFixed(3)})`);
       }
     }
 
-    const unitStroke = Math.max(0.18, 0.55 / Math.pow(zoomFactor, 0.55));
-    unitLayer.style.strokeWidth = `${unitStroke.toFixed(2)}px`;
-
-    const lineScale = Math.max(0.55, Math.min(1.05, 1 / Math.pow(zoomFactor, 0.45)));
-    lineLayer.style.setProperty('--sbx-line-scale', lineScale.toFixed(2));
+    unitLayer.style.strokeWidth = `${Math.max(0.18, 0.55 / Math.pow(zoomFactor, 0.55)).toFixed(2)}px`;
+    lineLayer.style.setProperty('--sbx-line-scale', Math.max(0.55, Math.min(1.05, 1 / Math.pow(zoomFactor, 0.45))).toFixed(2));
   }
 
   function animateToViewBox(targetVb, duration = 320) {
     cancelAnim();
     const clamped = clampViewBox(targetVb);
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || duration <= 0) {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || duration <= 0) {
       vb = clamped;
       applyViewBox();
       return;
@@ -224,11 +172,7 @@ export function createMapEngine(stageEl, callbacks) {
         h: start.h + (clamped.h - start.h) * ease,
       };
       applyViewBox();
-      if (p < 1) {
-        animRaf = requestAnimationFrame(step);
-      } else {
-        animRaf = 0;
-      }
+      animRaf = p < 1 ? requestAnimationFrame(step) : 0;
     };
     animRaf = requestAnimationFrame(step);
   }
@@ -239,12 +183,7 @@ export function createMapEngine(stageEl, callbacks) {
     const nextH = vb.h * factor;
     const rx = (centerX - vb.x) / vb.w;
     const ry = (centerY - vb.y) / vb.h;
-    vb = clampViewBox({
-      x: centerX - rx * nextW,
-      y: centerY - ry * nextH,
-      w: nextW,
-      h: nextH,
-    });
+    vb = clampViewBox({ x: centerX - rx * nextW, y: centerY - ry * nextH, w: nextW, h: nextH });
     applyViewBox();
   }
 
@@ -252,17 +191,11 @@ export function createMapEngine(stageEl, callbacks) {
     if (!basemap) return;
     const p = basemap.projection;
     const aspect = p.width / p.height;
-    const rw = Math.max(minSpan, (x1 - x0) * pad);
-    const rh = Math.max(minSpan / aspect, (y1 - y0) * pad);
-    let w = rw;
+    let w = Math.max(minSpan, (x1 - x0) * pad);
     let h = w / aspect;
-    if (h < rh) {
-      h = rh;
-      w = h * aspect;
-    }
-    const cx = (x0 + x1) / 2;
-    const cy = (y0 + y1) / 2;
-    animateToViewBox({ x: cx - w / 2, y: cy - h / 2, w, h });
+    const rh = Math.max(minSpan / aspect, (y1 - y0) * pad);
+    if (h < rh) { h = rh; w = h * aspect; }
+    animateToViewBox({ x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2, w, h });
   }
 
   function setPreset(presetKey) {
@@ -291,22 +224,14 @@ export function createMapEngine(stageEl, callbacks) {
   function focusRegion(region) {
     if (!basemap || !region) return;
     const unitMap = new Map((basemap.units || []).map((u) => [u.id, u]));
-    const pts = [];
-    for (const uid of region.unitIds || []) {
-      const u = unitMap.get(uid);
-      if (u && typeof u.cx === 'number' && typeof u.cy === 'number') {
-        pts.push([u.cx, u.cy]);
-      }
-    }
+    const pts = (region.unitIds || []).map((uid) => unitMap.get(uid)).filter((u) => u && typeof u.cx === 'number' && typeof u.cy === 'number').map((u) => [u.cx, u.cy]);
     if (pts.length > 0) {
       const xs = pts.map((p) => p[0]);
       const ys = pts.map((p) => p[1]);
       fitSvgRect(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), 260, 1.55);
       return;
     }
-    if (typeof region.lng === 'number' && typeof region.lat === 'number') {
-      focusLngLat(region.lng, region.lat, 380);
-    }
+    if (typeof region.lng === 'number' && typeof region.lat === 'number') focusLngLat(region.lng, region.lat, 380);
   }
 
   function focusLine(line) {
@@ -319,19 +244,14 @@ export function createMapEngine(stageEl, callbacks) {
 
   function focusPolity(polityId) {
     if (!basemap || !world) return;
-    if (!polityId) {
-      setPreset('global');
-      return;
-    }
+    if (!polityId) { setPreset('global'); return; }
     const unitMap = new Map((basemap.units || []).map((u) => [u.id, u]));
     const pts = [];
     for (const reg of world.regions || []) {
       if (reg.polity !== polityId) continue;
       for (const uid of reg.unitIds || []) {
         const u = unitMap.get(uid);
-        if (u && typeof u.cx === 'number' && typeof u.cy === 'number') {
-          pts.push([u.cx, u.cy]);
-        }
+        if (u && typeof u.cx === 'number' && typeof u.cy === 'number') pts.push([u.cx, u.cy]);
       }
     }
     if (pts.length > 0) {
@@ -365,20 +285,14 @@ export function createMapEngine(stageEl, callbacks) {
     unitLayer.replaceChildren();
     unitPathMap.clear();
     for (const u of basemap.units || []) {
-      const path = svgEl('path', {
-        class: 'sbx-unit',
-        d: u.d,
-        'data-unit-id': u.id,
-      });
+      const path = svgEl('path', { class: 'sbx-unit', d: u.d, 'data-unit-id': u.id });
       path.append(svgEl('title', {}, `${u.name}${u.parent && u.parent !== u.name ? ` · ${u.parent}` : ''}`));
       unitLayer.append(path);
       unitPathMap.set(u.id, path);
     }
 
     provLayer.replaceChildren();
-    for (const pv of basemap.provinceOutlines || []) {
-      provLayer.append(svgEl('path', { class: 'sbx-prov-outline', d: pv.d }));
-    }
+    for (const pv of basemap.provinceOutlines || []) provLayer.append(svgEl('path', { class: 'sbx-prov-outline', d: pv.d }));
 
     riverLayer.replaceChildren();
     for (const rv of basemap.rivers || []) {
@@ -387,7 +301,6 @@ export function createMapEngine(stageEl, callbacks) {
       riverLayer.append(path);
     }
 
-    // Subtle, translucent, slightly angled topographic labels ONLY (no stick polylines)
     mountainLayer.replaceChildren();
     for (const mt of basemap.mountains || []) {
       const pts = (mt.pts || []).map(([lng, lat]) => project(lng, lat));
@@ -395,9 +308,7 @@ export function createMapEngine(stageEl, callbacks) {
       const mid = pts[Math.floor(pts.length / 2)];
       let angle = 0;
       if (pts.length >= 2) {
-        const first = pts[0];
-        const last = pts[pts.length - 1];
-        angle = Math.atan2(last[1] - first[1], last[0] - first[0]) * (180 / Math.PI);
+        angle = Math.atan2(pts.at(-1)[1] - pts[0][1], pts.at(-1)[0] - pts[0][0]) * (180 / Math.PI);
         if (angle > 90) angle -= 180;
         if (angle < -90) angle += 180;
         angle = Math.max(-38, Math.min(38, angle));
@@ -412,19 +323,12 @@ export function createMapEngine(stageEl, callbacks) {
     }
   }
 
-  function buildUnitRegionIndex() {
-    unitRegionIndex = new Map();
-    if (!world) return;
-    for (const reg of world.regions || []) {
-      for (const uid of reg.unitIds || []) {
-        unitRegionIndex.set(uid, reg);
-      }
-    }
-  }
-
   function renderTerritoryColors() {
     if (!basemap || !world) return;
-    buildUnitRegionIndex();
+    unitRegionIndex = new Map();
+    for (const reg of world.regions || []) {
+      for (const uid of reg.unitIds || []) unitRegionIndex.set(uid, reg);
+    }
     const polMap = new Map((world.polities || []).map((p) => [p.id, p]));
     const selectedRegionId = selected?.type === 'region' ? selected.id : '';
 
@@ -432,8 +336,7 @@ export function createMapEngine(stageEl, callbacks) {
       const path = unitPathMap.get(u.id);
       if (!path) continue;
       const reg = unitRegionIndex.get(u.id);
-      const isSelected = (selected?.type === 'unit' && selected.id === u.id)
-        || (selectedRegionId && reg?.id === selectedRegionId);
+      const isSelected = (selected?.type === 'unit' && selected.id === u.id) || (selectedRegionId && reg?.id === selectedRegionId);
       path.classList.toggle('is-selected', Boolean(isSelected));
 
       if (!layers.fill) {
@@ -443,7 +346,6 @@ export function createMapEngine(stageEl, callbacks) {
         path.setAttribute('stroke-opacity', isSelected ? '1' : '0.6');
         continue;
       }
-
       if (!reg) {
         path.setAttribute('fill', '#f1f5f9');
         path.setAttribute('fill-opacity', filterPolityId ? '0.35' : '1');
@@ -451,15 +353,11 @@ export function createMapEngine(stageEl, callbacks) {
         path.setAttribute('stroke-opacity', isSelected ? '1' : '0.45');
         continue;
       }
-
       const pol = polMap.get(reg.polity);
       const fill = reg.color || pol?.color || '#cbd5e1';
       const isDimmed = Boolean(filterPolityId && reg.polity !== filterPolityId && !isSelected);
-      const activeOpacity = softFill ? '0.42' : '0.84';
-      const dimmedOpacity = softFill ? '0.14' : '0.22';
       path.setAttribute('fill', fill);
-      path.setAttribute('fill-opacity', isDimmed ? dimmedOpacity : activeOpacity);
-
+      path.setAttribute('fill-opacity', isDimmed ? (softFill ? '0.14' : '0.22') : (softFill ? '0.42' : '0.84'));
       if (isSelected) {
         path.setAttribute('stroke', '#0f172a');
         path.setAttribute('stroke-opacity', '1');
@@ -495,7 +393,6 @@ export function createMapEngine(stageEl, callbacks) {
     for (const reg of world.regions || []) {
       if (typeof reg.lng !== 'number' || typeof reg.lat !== 'number') continue;
       const [px, py] = project(reg.lng, reg.lat);
-      const activePol = polMap.get(reg.polity);
       const isDimmed = Boolean(filterPolityId && reg.polity !== filterPolityId);
       const g = svgEl('g', {
         class: `sbx-region-label${isDimmed ? ' is-dimmed' : ''}`,
@@ -503,7 +400,7 @@ export function createMapEngine(stageEl, callbacks) {
         'data-y': py.toFixed(1),
         'data-region-id': reg.id,
       });
-      g.append(svgEl('circle', { r: 2, cx: 0, cy: 0, fill: activePol?.color || '#0f172a', stroke: '#ffffff', 'stroke-width': 0.8 }));
+      g.append(svgEl('circle', { r: 2, cx: 0, cy: 0, fill: polMap.get(reg.polity)?.color || '#0f172a', stroke: '#ffffff', 'stroke-width': 0.8 }));
       g.append(svgEl('text', { x: 0, y: -5, class: 'sbx-region-label-text' }, reg.name));
       labelLayer.append(g);
     }
@@ -514,23 +411,17 @@ export function createMapEngine(stageEl, callbacks) {
     if (!basemap || !world) return;
     for (const ln of world.lines || []) {
       const isArc = ln.style === 'arc' || ln.kind === 'alliance';
-      if (isArc && !layers.alliances) continue;
-      if (!isArc && !layers.lines) continue;
-
+      if ((isArc && !layers.alliances) || (!isArc && !layers.lines)) continue;
       const d = buildLinePath(ln, basemap.projection);
       if (!d) continue;
       const isSelected = selected?.type === 'line' && selected.id === ln.id;
       const color = ln.color || (ln.kind === 'defense' ? '#b45309' : isArc ? '#2563eb' : '#0f766e');
       const g = svgEl('g', { class: `sbx-line-group${isSelected ? ' is-selected' : ''}`, 'data-line-id': ln.id });
-      g.append(svgEl('path', { class: 'sbx-line-hit', d }));
-      const stroke = svgEl('path', {
-        class: `sbx-line-stroke${isArc ? ' is-arc' : ''}`,
-        d,
-        stroke: color,
-        'stroke-dasharray': isArc || ln.style === 'dashed' ? '6 4' : 'none',
-      });
-      g.append(stroke);
-      g.append(svgEl('title', {}, ln.name));
+      g.append(
+        svgEl('path', { class: 'sbx-line-hit', d }),
+        svgEl('path', { class: `sbx-line-stroke${isArc ? ' is-arc' : ''}`, d, stroke: color, 'stroke-dasharray': isArc || ln.style === 'dashed' ? '6 4' : 'none' }),
+        svgEl('title', {}, ln.name),
+      );
       lineLayer.append(g);
     }
   }
@@ -538,13 +429,10 @@ export function createMapEngine(stageEl, callbacks) {
   function renderMarkers() {
     markerLayer.replaceChildren();
     if (!basemap || !world) return;
-
     for (const mk of world.markers || []) {
       const isSelected = selected?.type === 'marker' && selected.id === mk.id;
       const isCore = CORE_MARKER_KINDS.has(mk.kind);
-      if (isCore && !layers.capitals && !isSelected) continue;
-      if (!isCore && !layers.allBases && !isSelected) continue;
-
+      if ((isCore && !layers.capitals && !isSelected) || (!isCore && !layers.allBases && !isSelected)) continue;
       const [px, py] = project(mk.lng, mk.lat);
       const g = svgEl('g', {
         class: `sbx-marker${isSelected ? ' is-selected' : ''}`,
@@ -559,8 +447,7 @@ export function createMapEngine(stageEl, callbacks) {
       g.append(svgEl('circle', { r: 12, fill: 'transparent', class: 'sbx-mk-hit' }));
       for (const shape of markerShape(mk.kind)) g.append(shape);
       if (mk.kind === 'capital' || mk.kind === 'municipality' || isSelected) {
-        const shortName = String(mk.name || '').split('（')[0];
-        g.append(svgEl('text', { class: 'sbx-mk-label', x: 9, y: 3.5 }, shortName));
+        g.append(svgEl('text', { class: 'sbx-mk-label', x: 9, y: 3.5 }, String(mk.name || '').split('（')[0]));
       }
       g.append(svgEl('title', {}, `${mk.name}${mk.unit ? ` · ${mk.unit}` : ''}`));
       markerLayer.append(g);
@@ -571,7 +458,6 @@ export function createMapEngine(stageEl, callbacks) {
     drawLayer.replaceChildren();
     drawHud.hidden = mode !== 'draw';
     if (mode !== 'draw' || drawPts.length === 0) return;
-
     const projPts = drawPts.map(([lng, lat]) => project(lng, lat));
     if (projPts.length >= 2) {
       const d = `M${projPts[0][0].toFixed(1)},${projPts[0][1].toFixed(1)}` + projPts.slice(1).map(([x, y]) => `L${x.toFixed(1)},${y.toFixed(1)}`).join('');
@@ -587,9 +473,7 @@ export function createMapEngine(stageEl, callbacks) {
     riverLayer.style.display = layers.rivers ? '' : 'none';
     mountainLayer.style.display = layers.mountains ? '' : 'none';
     labelLayer.style.display = layers.daoBorders ? '' : 'none';
-    for (const [key, cb] of layerInputs) {
-      cb.checked = Boolean(layers[key]);
-    }
+    for (const [key, cb] of layerInputs) cb.checked = Boolean(layers[key]);
   }
 
   function renderAll() {
@@ -602,270 +486,51 @@ export function createMapEngine(stageEl, callbacks) {
     applyViewBox();
   }
 
-  // ---- Pointer Interaction ----
-  const activePointers = new Map();
-  let panOrigin = null;
-  let pinchStart = null;
-  let markerDrag = null;
-
-  function pointerDist(a, b) {
-    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  function applyEditState(nextEditEnabled, nextMode, { render = true } = {}) {
+    editEnabled = Boolean(nextEditEnabled);
+    stageEl.dataset.edit = editEnabled ? 'on' : 'off';
+    setEditMode(editEnabled);
+    mode = editEnabled ? nextMode : 'browse';
+    stageEl.dataset.mode = mode;
+    if (!editEnabled || mode !== 'draw') drawPts = [];
+    if (render) renderDrawPreview();
   }
 
-  svg.addEventListener('pointerdown', (event) => {
-    if (!basemap) return;
-    closeLayerPopover();
-    cancelAnim();
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-
-    activePointers.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY });
-
-    if (activePointers.size === 2) {
-      panOrigin = null;
-      markerDrag = null;
-      const [p1, p2] = Array.from(activePointers.values());
-      const [mx, my] = clientToSvg((p1.clientX + p2.clientX) / 2, (p1.clientY + p2.clientY) / 2);
-      pinchStart = { dist: Math.max(1, pointerDist(p1, p2)), midSvg: [mx, my], vbStart: { ...vb } };
-      return;
-    }
-
-    const mkGroup = event.target.closest?.('.sbx-marker');
-    if (mkGroup && editEnabled && (mode === 'browse' || mode === 'place')) {
-      const mkId = mkGroup.dataset.markerId;
-      const mk = world?.markers?.find((m) => m.id === mkId);
-      if (mk) {
-        svg.setPointerCapture(event.pointerId);
-        markerDrag = {
-          id: mkId,
-          startX: event.clientX,
-          startY: event.clientY,
-          moved: false,
-          el: mkGroup,
-        };
-        return;
-      }
-    }
-
-    svg.setPointerCapture(event.pointerId);
-    panOrigin = {
-      startX: event.clientX,
-      startY: event.clientY,
-      vbStart: { ...vb },
-      moved: false,
-    };
+  const { refreshLayout } = attachMapInteractions({
+    svg, stageEl, coordBadge, zoomInBtn, zoomOutBtn, zoomResetBtn,
+    drawUndoBtn, drawFinishBtn, drawCancelBtn, callbacks,
+    getBasemap: () => basemap,
+    getWorld: () => world,
+    getEditEnabled: () => editEnabled,
+    getMode: () => mode,
+    getPaintRegionId: () => paintRegionId,
+    getVb: () => vb,
+    setVb: (next) => { vb = next; },
+    getDrawPts: () => drawPts,
+    setDrawPts: (next) => { drawPts = next; },
+    clientToSvg, unproject, clampViewBox, cancelAnim, applyViewBox,
+    zoomAt, setPreset, closeLayerPopover, renderMarkers, renderDrawPreview,
   });
-
-  svg.addEventListener('pointermove', (event) => {
-    if (!basemap) return;
-    if (activePointers.has(event.pointerId)) {
-      activePointers.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY });
-    }
-
-    const [sx, sy] = clientToSvg(event.clientX, event.clientY);
-    const [lng, lat] = unproject(sx, sy);
-    coordBadge.textContent = `${lng.toFixed(2)}°E, ${lat.toFixed(2)}°N`;
-
-    if (activePointers.size === 2 && pinchStart) {
-      const [p1, p2] = Array.from(activePointers.values());
-      const ratio = pinchStart.dist / Math.max(1, pointerDist(p1, p2));
-      const newW = pinchStart.vbStart.w * ratio;
-      const newH = pinchStart.vbStart.h * ratio;
-      const rx = (pinchStart.midSvg[0] - pinchStart.vbStart.x) / pinchStart.vbStart.w;
-      const ry = (pinchStart.midSvg[1] - pinchStart.vbStart.y) / pinchStart.vbStart.h;
-      vb = clampViewBox({
-        x: pinchStart.midSvg[0] - rx * newW,
-        y: pinchStart.midSvg[1] - ry * newH,
-        w: newW,
-        h: newH,
-      });
-      applyViewBox();
-      return;
-    }
-
-    if (markerDrag) {
-      const dist = Math.hypot(event.clientX - markerDrag.startX, event.clientY - markerDrag.startY);
-      if (dist > 5) markerDrag.moved = true;
-      if (markerDrag.moved) {
-        markerDrag.el.dataset.x = sx.toFixed(1);
-        markerDrag.el.dataset.y = sy.toFixed(1);
-        applyViewBox();
-      }
-      return;
-    }
-
-    if (panOrigin) {
-      const dxPx = event.clientX - panOrigin.startX;
-      const dyPx = event.clientY - panOrigin.startY;
-      if (Math.hypot(dxPx, dyPx) > 4) panOrigin.moved = true;
-      if (panOrigin.moved) {
-        const rect = svg.getBoundingClientRect();
-        const scale = Math.min(rect.width / panOrigin.vbStart.w, rect.height / panOrigin.vbStart.h) || 1;
-        vb = clampViewBox({
-          x: panOrigin.vbStart.x - dxPx / scale,
-          y: panOrigin.vbStart.y - dyPx / scale,
-          w: panOrigin.vbStart.w,
-          h: panOrigin.vbStart.h,
-        });
-        applyViewBox();
-      }
-    }
-  });
-
-  function handlePointerRelease(event) {
-    activePointers.delete(event.pointerId);
-    if (activePointers.size < 2) pinchStart = null;
-
-    if (markerDrag) {
-      const drag = markerDrag;
-      markerDrag = null;
-      if (drag.moved) {
-        const [sx, sy] = clientToSvg(event.clientX, event.clientY);
-        const [nlng, nlat] = unproject(sx, sy);
-        callbacks.onMoveMarker?.(drag.id, Number(nlng.toFixed(3)), Number(nlat.toFixed(3)));
-      } else {
-        callbacks.onSelectMarker?.(drag.id);
-      }
-      return;
-    }
-
-    if (panOrigin) {
-      const pan = panOrigin;
-      panOrigin = null;
-      if (!pan.moved) {
-        handleMapClick(event);
-      }
-    }
-  }
-
-  svg.addEventListener('pointerup', handlePointerRelease);
-  svg.addEventListener('pointercancel', (event) => {
-    activePointers.delete(event.pointerId);
-    pinchStart = null;
-    panOrigin = null;
-    if (markerDrag) {
-      markerDrag = null;
-      renderMarkers();
-      applyViewBox();
-    }
-  });
-
-  svg.addEventListener('wheel', (event) => {
-    if (!basemap) return;
-    event.preventDefault();
-    const [cx, cy] = clientToSvg(event.clientX, event.clientY);
-    const factor = event.deltaY < 0 ? 0.84 : 1.19;
-    zoomAt(factor, cx, cy);
-  }, { passive: false });
-
-  function handleMapClick(event) {
-    if (!basemap || !world) return;
-    const [sx, sy] = clientToSvg(event.clientX, event.clientY);
-    const [lng, lat] = unproject(sx, sy);
-
-    if (editEnabled && mode === 'place') {
-      callbacks.onPlaceMarker?.(Number(lng.toFixed(3)), Number(lat.toFixed(3)));
-      return;
-    }
-
-    if (editEnabled && mode === 'draw') {
-      drawPts.push([Number(lng.toFixed(3)), Number(lat.toFixed(3))]);
-      renderDrawPreview();
-      return;
-    }
-
-    const unitPath = event.target.closest?.('.sbx-unit');
-    if (editEnabled && mode === 'paint') {
-      if (unitPath && paintRegionId) {
-        callbacks.onPaintUnit?.(unitPath.dataset.unitId, paintRegionId);
-      }
-      return;
-    }
-
-    const mkGroup = event.target.closest?.('.sbx-marker');
-    if (mkGroup) {
-      callbacks.onSelectMarker?.(mkGroup.dataset.markerId);
-      return;
-    }
-    const lnGroup = event.target.closest?.('.sbx-line-group');
-    if (lnGroup) {
-      callbacks.onSelectLine?.(lnGroup.dataset.lineId);
-      return;
-    }
-    if (unitPath) {
-      callbacks.onSelectUnit?.(unitPath.dataset.unitId);
-      return;
-    }
-    callbacks.onClearSelection?.();
-  }
-
-  svg.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    const mkGroup = event.target.closest?.('.sbx-marker');
-    if (mkGroup) {
-      event.preventDefault();
-      callbacks.onSelectMarker?.(mkGroup.dataset.markerId);
-    }
-  });
-
-  zoomInBtn.addEventListener('click', () => zoomAt(0.75, vb.x + vb.w / 2, vb.y + vb.h / 2));
-  zoomOutBtn.addEventListener('click', () => zoomAt(1.33, vb.x + vb.w / 2, vb.y + vb.h / 2));
-  zoomResetBtn.addEventListener('click', () => setPreset('global'));
-
-  drawUndoBtn.addEventListener('click', () => {
-    drawPts.pop();
-    renderDrawPreview();
-  });
-  drawFinishBtn.addEventListener('click', () => {
-    if (drawPts.length < 2) return;
-    const pts = drawPts.slice();
-    drawPts = [];
-    renderDrawPreview();
-    callbacks.onFinishDraw?.(pts);
-  });
-  drawCancelBtn.addEventListener('click', () => {
-    drawPts = [];
-    renderDrawPreview();
-    callbacks.onCancelDraw?.();
-  });
-
-  let resizeRaf = 0;
-  function refreshLayout({ immediate = false } = {}) {
-    const run = () => {
-      const rect = stageEl.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      applyViewBox();
-    };
-    if (immediate) {
-      if (resizeRaf) {
-        cancelAnimationFrame(resizeRaf);
-        resizeRaf = 0;
-      }
-      run();
-      return;
-    }
-    if (resizeRaf) cancelAnimationFrame(resizeRaf);
-    resizeRaf = requestAnimationFrame(() => {
-      resizeRaf = 0;
-      run();
-    });
-  }
-
-  if (typeof ResizeObserver !== 'undefined') {
-    const ro = new ResizeObserver(() => refreshLayout());
-    ro.observe(stageEl);
-  }
 
   return {
     presets: VIEW_PRESETS,
-    setBasemap(nextBasemap) {
+    setBasemap(nextBasemap, { render = true } = {}) {
       basemap = nextBasemap;
       vb = { x: 0, y: 0, w: basemap.projection.width, h: basemap.projection.height };
       buildStaticBasemap();
-      renderAll();
-      refreshLayout();
+      if (render) {
+        renderAll();
+        refreshLayout();
+      }
     },
-    setWorldState(nextWorld) {
-      world = nextWorld;
+    batchUpdate({ world: nextWorld, polityFilter, editEnabled: nextEdit, mode: nextMode, paintRegionId: nextPaint, selected: nextSel }) {
+      if (nextWorld !== undefined) world = nextWorld;
+      if (polityFilter !== undefined) filterPolityId = polityFilter || '';
+      if (nextPaint !== undefined) paintRegionId = nextPaint;
+      if (nextSel !== undefined) selected = nextSel;
+      if (nextEdit !== undefined || nextMode !== undefined) {
+        applyEditState(nextEdit ?? editEnabled, nextMode ?? mode, { render: false });
+      }
       renderAll();
     },
     applyLayerPreset,
@@ -876,44 +541,14 @@ export function createMapEngine(stageEl, callbacks) {
       renderLabels();
       applyViewBox();
     },
-    setEditEnabled(enabled) {
-      editEnabled = Boolean(enabled);
-      stageEl.dataset.edit = editEnabled ? 'on' : 'off';
-      setEditMode(editEnabled);
-      if (!editEnabled) {
-        mode = 'browse';
-        drawPts = [];
-        stageEl.dataset.mode = 'browse';
-        renderDrawPreview();
-      }
-    },
-    setMode(nextMode) {
-      mode = editEnabled ? nextMode : 'browse';
-      stageEl.dataset.mode = mode;
-      if (mode !== 'draw') {
-        drawPts = [];
-      }
-      renderDrawPreview();
-    },
-    setPaintRegion(regionId) {
-      paintRegionId = regionId;
-    },
-    setSelection(nextSelected) {
-      selected = nextSelected;
-      renderTerritoryColors();
-      renderLines();
-      renderMarkers();
-      applyViewBox();
-    },
+    setMode(nextMode) { applyEditState(editEnabled, nextMode); },
+    setPaintRegion(regionId) { paintRegionId = regionId; },
     setPreset,
     focusLngLat,
     focusRegion,
     focusLine,
     focusPolity,
-    cancelDraw() {
-      drawPts = [];
-      renderDrawPreview();
-    },
+    cancelDraw() { drawPts = []; renderDrawPreview(); },
     closePopovers: closeLayerPopover,
   };
 }

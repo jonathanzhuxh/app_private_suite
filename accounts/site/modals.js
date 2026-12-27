@@ -1,16 +1,10 @@
+import { el } from '/shared/dom.js?v=28';
 import {
   SUGGESTED_GROUPS,
   createItemId, isValidDomainInput, normalizeDomain, todayIsoDate,
-} from './model.js?v=6';
+} from './model.js?v=28';
 
 let modalController = null;
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 export function buildSelectOptions(options, selectedValue, includeAllLabel = '') {
   const frag = document.createDocumentFragment();
@@ -304,7 +298,7 @@ export function openItemModal({ existing = null, defaultDomain, existingGroups =
 
     // Preserve legacy fields on existing items without cluttering the form
     const nextItem = {
-      id: existing?.id || createItemId(service, ''),
+      id: existing?.id || createItemId(service),
       service,
       site: existing?.site || '',
       tier: existing?.tier || 'general',

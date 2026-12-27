@@ -1,11 +1,5 @@
-import { createDiagramWidget } from './diagram.js?v=2';
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+import { el } from '/shared/dom.js?v=28';
+import { createDiagramWidget } from './diagram.js?v=28';
 
 function makeDocButton(label, docId, onOpenDoc, primary = false) {
   const btn = el('button', `sbx-btn${primary ? ' sbx-btn-primary' : ''}`, label);

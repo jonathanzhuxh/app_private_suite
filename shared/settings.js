@@ -1,18 +1,21 @@
-import { addPasskey, changePassword, decode, random, removePasskey, unlockWithContentKey } from './vault.js?v=1';
-import { clearPrivateRepoCaches, downloadJson } from './private-repo.js?v=4';
-import { accessPath } from './routes.js?v=7';
-import { clearSession, readSession } from './session.js?v=1';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
+import { byId as el } from './dom.js?v=28';
+import { bindBFCacheGuard, lockModule, registerServiceWorker } from './module-boot.js?v=28';
+import { downloadJson } from './private-repo.js?v=28';
+import { accessPath } from './routes.js?v=28';
+import { clearSession, readSession } from './session.js?v=28';
+import {
+  addPasskey, changePassword, decode, fingerprint as archiveFingerprint, random,
+  readLocalVault, readPublishedVault, removePasskey, saveLocalVault, unlockWithContentKey,
+} from './vault.js?v=28';
 import {
   clearSharedWriteToken, deriveWriteTokenKey, loadSharedWriteToken,
   maskWriteToken, saveSharedWriteToken,
-} from './write-token.js?v=1';
+} from './write-token.js?v=28';
 import {
   clearSharedGeminiKey, deriveGeminiKey, loadSharedGeminiKey, maskGeminiKey,
   readGeminiModel, saveGeminiModel, saveSharedGeminiKey,
-} from './gemini-config.js?v=2';
+} from './gemini-config.js?v=28';
 
-const el = (id) => document.getElementById(id);
 const passwordForm = el('change-password');
 const writeTokenForm = el('write-token-form');
 const geminiForm = el('gemini-form');
@@ -490,17 +493,12 @@ passwordForm?.addEventListener('submit', (event) => {
 });
 
 function lock() {
-  clearSession();
-  clearPrivateRepoCaches();
-  conceal();
-  location.replace(accessPath('settings'));
+  return lockModule('settings', { conceal });
 }
 
+el('lock-btn')?.addEventListener('click', lock);
 el('security-lock-btn')?.addEventListener('click', lock);
-window.addEventListener('pagehide', conceal);
-window.addEventListener('pageshow', (event) => {
-  if (event.persisted && !session) location.reload();
-});
+bindBFCacheGuard(conceal, () => !session);
 
 async function checkPublication() {
   if (!ready || checkingPublication || document.hidden) return;
@@ -524,9 +522,7 @@ async function checkPublication() {
 }
 
 async function init() {
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
-  }
+  registerServiceWorker();
   const saved = await readSession();
   if (!saved) {
     location.replace(accessPath('settings'));

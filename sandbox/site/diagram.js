@@ -1,20 +1,4 @@
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-function svgEl(tag, attrs = {}, text) {
-  const node = document.createElementNS(SVG_NS, tag);
-  for (const [key, val] of Object.entries(attrs)) {
-    if (val !== undefined && val !== null) node.setAttribute(key, String(val));
-  }
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function createEl(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+import { el as createEl, svgEl } from '/shared/dom.js?v=28';
 
 function computeAnchorPair(a, b) {
   const ax = a.x + a.w / 2;

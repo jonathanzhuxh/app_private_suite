@@ -1,17 +1,13 @@
-import { githubRequest, listAndReadMarkdownDir, toBase64Utf8 } from '/shared/private-repo.js?v=4';
-import { loadSharedWriteToken } from '/shared/write-token.js?v=1';
+import { removeStore } from '/shared/dom.js?v=28';
+import {
+  META_BRANCH, META_OWNER, META_REPO,
+  deleteRepoFile as repoDeleteFile, encodeRepoPath, githubRequest,
+  listAndReadMarkdownDir, putRepoFile as repoPutFile,
+} from '/shared/private-repo.js?v=28';
+import { loadSharedWriteToken } from '/shared/write-token.js?v=28';
 
-const REPO_OWNER = 'jonathanzhuxh';
-const REPO_NAME = 'meta_private';
-const REPO_BRANCH = 'main';
 const CAREER_DIR = 'career';
 const CAREER_CACHE_KEY = 'jz:private:career-tree-v1';
-
-function removeStore(key) { try { localStorage.removeItem(key); } catch {} }
-
-function encodeRepoPath(relPath) {
-  return relPath.split('/').map(encodeURIComponent).join('/');
-}
 
 function escapeRegExp(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -143,7 +139,7 @@ export function createObsidianConnection(signal, sharedWriteTokenKey = null) {
     const dirPath = encodeRepoPath(`${CAREER_DIR}/${section}`);
     const listRes = await githubRequest(
       'GET',
-      `/repos/${REPO_OWNER}/${REPO_NAME}/contents/${dirPath}?ref=${encodeURIComponent(REPO_BRANCH)}`,
+      `/repos/${META_OWNER}/${META_REPO}/contents/${dirPath}?ref=${encodeURIComponent(META_BRANCH)}`,
       undefined,
       writeToken,
       requestSignal
@@ -160,7 +156,6 @@ export function createObsidianConnection(signal, sharedWriteTokenKey = null) {
       if (matched) return matched.name;
     }
     if (!createIfMissing) return '';
-    if (validSource) return record.sourceFile;
     let maxNum = 0;
     for (const item of entries) {
       const m = item.name.match(/^(\d+)-/);
@@ -172,51 +167,15 @@ export function createObsidianConnection(signal, sharedWriteTokenKey = null) {
   }
 
   async function putRepoFile(relPath, content, commitMessage, requestSignal) {
-    const apiPath = `/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeRepoPath(`${CAREER_DIR}/${relPath}`)}`;
-    const existing = await githubRequest('GET', `${apiPath}?ref=${encodeURIComponent(REPO_BRANCH)}`, undefined, writeToken, requestSignal);
-    const encodedContent = toBase64Utf8(content);
-    let sha;
-    if (existing.ok && existing.data?.sha) {
-      sha = existing.data.sha;
-      if (existing.data.encoding === 'base64' && typeof existing.data.content === 'string') {
-        const remoteBase64 = existing.data.content.replace(/\s+/g, '');
-        if (remoteBase64 === encodedContent) {
-          return { skipped: true, content: existing.data };
-        }
-      }
-    } else if (existing.status !== 404) {
-      throw new Error(existing.data?.message || `HTTP ${existing.status}`);
-    }
-    const putRes = await githubRequest('PUT', apiPath, {
-      message: commitMessage,
-      content: encodedContent,
-      branch: REPO_BRANCH,
-      ...(sha ? { sha } : {}),
-    }, writeToken, requestSignal);
-    if (!putRes.ok) {
-      throw new Error(putRes.data?.message || `HTTP ${putRes.status}`);
-    }
+    const res = await repoPutFile(`${CAREER_DIR}/${relPath}`, content, commitMessage, writeToken, { signal: requestSignal });
     removeStore(CAREER_CACHE_KEY);
-    return putRes.data;
+    return res;
   }
 
   async function deleteRepoFile(relPath, commitMessage, requestSignal) {
-    const apiPath = `/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeRepoPath(`${CAREER_DIR}/${relPath}`)}`;
-    const existing = await githubRequest('GET', `${apiPath}?ref=${encodeURIComponent(REPO_BRANCH)}`, undefined, writeToken, requestSignal);
-    if (existing.status === 404) return { skipped: true };
-    if (!existing.ok || !existing.data?.sha) {
-      throw new Error(existing.data?.message || `HTTP ${existing.status}`);
-    }
-    const delRes = await githubRequest('DELETE', apiPath, {
-      message: commitMessage,
-      sha: existing.data.sha,
-      branch: REPO_BRANCH,
-    }, writeToken, requestSignal);
-    if (!delRes.ok) {
-      throw new Error(delRes.data?.message || `HTTP ${delRes.status}`);
-    }
+    const res = await repoDeleteFile(`${CAREER_DIR}/${relPath}`, commitMessage, writeToken, { signal: requestSignal });
     removeStore(CAREER_CACHE_KEY);
-    return delRes.data;
+    return res;
   }
 
   async function runSyncOps(ops) {

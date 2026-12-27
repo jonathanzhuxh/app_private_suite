@@ -1,35 +1,7 @@
 :root {
-  --bg: #f8fafc;
-  --surface: #ffffff;
-  --surface-muted: #f1f5f9;
-  --header-bg: #f8fafce8;
   --sea-bg: #eef4f8;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --hairline: rgba(15, 23, 42, 0.06);
-  --heading: #0f172a;
-  --body: #334155;
-  --muted: #64748b;
-  --subtle: #94a3b8;
-  --accent: #0f766e;
-  --accent-hover: #115e59;
-  --accent-soft: #f0fdfa;
-  --accent-border: #99f6e4;
-  --danger: #b91c1c;
-  --danger-bg: #fef2f2;
-  --radius: 8px;
-  --radius-card: 12px;
-  --radius-inner: 6px;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
-  --shadow-md: 0 8px 28px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --font-display: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: 'Inter', 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-[hidden], #project-state:empty { display: none !important; }
-#project-bar[hidden] ~ #project-view { visibility: hidden; }
 html { color-scheme: light; scrollbar-gutter: auto; background: var(--bg); }
 
 body.sbx-body {
@@ -45,19 +17,6 @@ body.sbx-body {
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
 }
-
-#project-state {
-  max-width: 640px;
-  margin: 48px auto;
-  padding: 16px 20px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  color: var(--heading);
-  box-shadow: var(--shadow-sm);
-}
-#project-state a { color: var(--accent); font-weight: 600; }
-.noscript-note { margin: 48px auto; text-align: center; }
 
 /* Row 1: Clean 52px Top Bar (Zero Overflow) */
 .private-project .project-shell-bar.sbx-topbar {
@@ -762,8 +721,4 @@ body.sbx-body {
     max-height: 52dvh;
     z-index: 30;
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

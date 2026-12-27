@@ -1,21 +1,6 @@
-export const SVG_NS = 'http://www.w3.org/2000/svg';
+import { svgEl } from '/shared/dom.js?v=28';
+
 const RAD = Math.PI / 180;
-
-export function svgEl(tag, attrs = {}, text) {
-  const node = document.createElementNS(SVG_NS, tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v !== undefined && v !== null) node.setAttribute(k, String(v));
-  }
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-export function htmlEl(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 export function projectLngLat(projection, lng, lat) {
   const clampedLat = Math.max(-85, Math.min(85, lat));
@@ -31,9 +16,6 @@ export function unprojectXY(projection, x, y) {
   return [lng, lat];
 }
 
-/**
- * Catmull-Rom spline converted to smooth SVG Cubic Bézier curves.
- */
 export function buildSmoothPath(pts) {
   if (!pts || pts.length === 0) return '';
   if (pts.length === 1) return `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
@@ -58,9 +40,6 @@ export function buildSmoothPath(pts) {
   return d;
 }
 
-/**
- * Graceful Quadratic Bézier great-circle-like arcs for alliance/maritime routes.
- */
 export function buildArcPath(pts) {
   if (!pts || pts.length < 2) return buildSmoothPath(pts);
   let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
@@ -80,9 +59,7 @@ export function buildArcPath(pts) {
       ny = -ny;
     }
     const bow = Math.min(46, Math.max(10, dist * 0.2));
-    const cx = mx + nx * bow;
-    const cy = my + ny * bow;
-    d += `Q${cx.toFixed(1)},${cy.toFixed(1)},${x2.toFixed(1)},${y2.toFixed(1)}`;
+    d += `Q${(mx + nx * bow).toFixed(1)},${(my + ny * bow).toFixed(1)},${x2.toFixed(1)},${y2.toFixed(1)}`;
   }
   return d;
 }
@@ -104,32 +81,32 @@ export function markerShape(kind) {
       ];
     case 'municipality':
       return [
-        svgEl('rect', { x: -4.8, y: -4.8, width: 9.6, height: 9.6, rx: 2, fill: '#0f766e', stroke: '#ffffff', 'stroke-width': 1.5 }),
+        svgEl('rect', { class: 'sbx-mk-ring', x: -4.8, y: -4.8, width: 9.6, height: 9.6, rx: 2, fill: '#0f766e', stroke: '#ffffff', 'stroke-width': 1.5 }),
       ];
     case 'joint':
       return [
-        svgEl('polygon', { points: '0,-7 6.4,0 0,7 -6.4,0', fill: '#0f766e', stroke: '#ffffff', 'stroke-width': 1.5 }),
+        svgEl('polygon', { class: 'sbx-mk-ring', points: '0,-7 6.4,0 0,7 -6.4,0', fill: '#0f766e', stroke: '#ffffff', 'stroke-width': 1.5 }),
         svgEl('circle', { r: 1.8, fill: '#ffffff' }),
       ];
     case 'army':
       return [
-        svgEl('polygon', { points: '0,-5.8 5.4,4.4 -5.4,4.4', fill: '#b45309', stroke: '#ffffff', 'stroke-width': 1.4 }),
+        svgEl('polygon', { class: 'sbx-mk-ring', points: '0,-5.8 5.4,4.4 -5.4,4.4', fill: '#b45309', stroke: '#ffffff', 'stroke-width': 1.4 }),
       ];
     case 'navy':
       return [
-        svgEl('polygon', { points: '-5.4,-4.4 5.4,-4.4 0,6', fill: '#1d4ed8', stroke: '#ffffff', 'stroke-width': 1.4 }),
+        svgEl('polygon', { class: 'sbx-mk-ring', points: '-5.4,-4.4 5.4,-4.4 0,6', fill: '#1d4ed8', stroke: '#ffffff', 'stroke-width': 1.4 }),
       ];
     case 'fortress':
       return [
-        svgEl('polygon', { points: '-5,-5 5,-5 5,1.8 0,6 -5,1.8', fill: '#475569', stroke: '#ffffff', 'stroke-width': 1.4 }),
+        svgEl('polygon', { class: 'sbx-mk-ring', points: '-5,-5 5,-5 5,1.8 0,6 -5,1.8', fill: '#475569', stroke: '#ffffff', 'stroke-width': 1.4 }),
       ];
     case 'event':
       return [
-        svgEl('polygon', { points: '0,-6 6,0 0,6 -6,0', fill: '#b91c1c', stroke: '#ffffff', 'stroke-width': 1.4 }),
+        svgEl('polygon', { class: 'sbx-mk-ring', points: '0,-6 6,0 0,6 -6,0', fill: '#b91c1c', stroke: '#ffffff', 'stroke-width': 1.4 }),
       ];
     default:
       return [
-        svgEl('circle', { r: 4.4, fill: '#334155', stroke: '#ffffff', 'stroke-width': 1.4 }),
+        svgEl('circle', { class: 'sbx-mk-ring', r: 4.4, fill: '#334155', stroke: '#ffffff', 'stroke-width': 1.4 }),
       ];
   }
 }

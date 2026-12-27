@@ -1,12 +1,21 @@
 'use strict';
 
-const pages = ['Basic Info', 'Professional Profile', 'Experience', 'Projects', 'Philosophy', 'Archive Maintenance'];
+const PAGE_LABELS = {
+  'Basic Info': '基本信息',
+  'Professional Profile': '职业画像',
+  Experience: '任职经历',
+  Projects: '代表项目',
+  Philosophy: '方法论',
+  'Archive Maintenance': '档案维护',
+};
+
+const pages = Object.keys(PAGE_LABELS);
 const slug = p => p.toLowerCase().replace(/ /g, '-');
 const route = () => pages.find(p => slug(p) === location.hash.slice(1).toLowerCase()) || 'Basic Info';
 let page = route();
 
 const basicField = (label, key, value, area = false) => '<div class="basic-field">' + field(label, key, value, area) + '</div>';
-const basicSave = () => '<div class="basic-save">' + button('Save basic info', 'profile', true) + '</div>';
+const basicSave = () => '<div class="basic-save">' + button('保存基本信息', 'profile', true) + '</div>';
 
 function projectLinks(e) {
   const p = db.projects.find(item => e.projectIds.includes(item.id));
@@ -28,14 +37,14 @@ function render() {
 
   $('nav').innerHTML = pages.map((n, i) => (
     (i === 0 ? '<div class="eyebrow">职业档案</div>' : i === 5 ? '<div class="eyebrow">维护区</div>' : '') +
-    '<button type="button" class="nav ' + (page === n ? 'active' : '') + '" data-page="' + n + '">' + n + '</button>'
+    '<button type="button" class="nav ' + (page === n ? 'active' : '') + '" data-page="' + n + '">' + PAGE_LABELS[n] + '</button>'
   )).join('');
 
   let h = '';
   if (page === 'Basic Info') {
     const p = db.profile;
     h = '<div class="basic-info"><div class="card basic-card"><div class="basic-heading"><h2>身份与联系方式</h2></div><div class="basic-grid">' +
-      basicField('Full name', 'name', p.name) +
+      basicField('姓名', 'name', p.name) +
       basicField('所在地', 'location', p.location) +
       basicField('电子邮箱', 'email', p.email) +
       basicField('联系电话', 'phone', p.phone) +
@@ -55,47 +64,47 @@ function render() {
     h = '<div class="basic-info"><div class="card basic-card basic-summary"><div class="basic-heading"><h2>职业画像</h2></div>' +
       basicField('完整职业定位（生成简历时按 JD 精简）', 'extendedSummary', p.extendedSummary, true) +
       '</div><div class="card basic-card"><div class="basic-heading"><h2>专业能力</h2></div><div class="basic-grid"><div class="basic-wide">' +
-      basicField('Skills', 'skills', p.skills, true) +
+      basicField('技能', 'skills', p.skills, true) +
       '</div>' +
-      basicField('Certifications', 'certifications', p.certifications, true) +
-      basicField('Languages', 'languages', p.languages, true) +
+      basicField('专业认证', 'certifications', p.certifications, true) +
+      basicField('语言能力', 'languages', p.languages, true) +
       '</div></div><div class="card basic-card basic-summary"><div class="basic-heading"><h2>发展方向与边界</h2></div>' +
       basicField('目标方向、术语转译与红线', 'careerDirection', p.careerDirection, true) +
       '</div><div class="basic-save">' + button('保存职业画像', 'profile', true) + '</div></div>';
   }
   if (page === 'Experience') {
-    h = '<div class="card-head">' + button('Add experience', 'addexperience', true) + '</div>' +
+    h = '<div class="card-head">' + button('添加任职经历', 'addexperience', true) + '</div>' +
       db.experience.map(e =>
-        '<div class="card employment-card"><div class="employment-heading"><h2>' + esc(e.company || 'New experience') + '</h2><span class="muted">' + esc([e.location, e.dates].filter(Boolean).join(' · ')) + '</span></div>' +
-        '<div class="employment-grid"><div>' + field('Company', 'company' + e.id, e.company) + '</div><div>' + field('所在城市', 'location' + e.id, e.location || '') + '</div></div>' +
+        '<div class="card employment-card"><div class="employment-heading"><h2>' + esc(e.company || '新任职经历') + '</h2><span class="muted">' + esc([e.location, e.dates].filter(Boolean).join(' · ')) + '</span></div>' +
+        '<div class="employment-grid"><div>' + field('公司', 'company' + e.id, e.company) + '</div><div>' + field('所在城市', 'location' + e.id, e.location || '') + '</div></div>' +
         '<div class="employment-grid"><div>' + field('部门', 'department' + e.id, e.department) + '</div><div>' + field('职位', 'role' + e.id, e.role) + '</div></div>' +
-        field('Dates', 'dates' + e.id, e.dates) +
-        field('Facts (one per line)', 'facts' + e.id, e.facts, true) +
-        field('Tags', 'tags' + e.id, e.tags) +
+        field('任职时间', 'dates' + e.id, e.dates) +
+        field('职业事实（每行一条）', 'facts' + e.id, e.facts, true) +
+        field('标签', 'tags' + e.id, e.tags) +
         projectLinks(e) +
-        '<div class="employment-actions">' + button('Save', 'saveexperience:' + e.id) + ' ' + button('Delete', 'delexperience:' + e.id) + '</div></div>'
+        '<div class="employment-actions">' + button('保存', 'saveexperience:' + e.id) + ' ' + button('删除', 'delexperience:' + e.id) + '</div></div>'
       ).join('');
   }
   if (page === 'Projects') {
-    h = '<div class="card-head">' + button('Add project', 'addproject', true) + '</div>' +
+    h = '<div class="card-head">' + button('添加项目', 'addproject', true) + '</div>' +
       db.projects.map(p =>
-        '<div class="card" id="story-' + esc(p.id) + '"><h2>' + esc(p.name || 'New project') + '</h2>' +
-        field('Project name', 'name' + p.id, p.name) +
+        '<div class="card" id="story-' + esc(p.id) + '"><h2>' + esc(p.name || '新项目') + '</h2>' +
+        field('项目名称', 'name' + p.id, p.name) +
         projectEmployer(p) +
-        field('Facts and results (one per line)', 'facts' + p.id, p.facts, true) +
-        field('Tags', 'tags' + p.id, p.tags) +
-        field('Evidence URL or reference', 'source' + p.id, p.source) +
-        '<div class="employment-actions">' + button('Save', 'saveproject:' + p.id) + ' ' + button('Delete', 'delproject:' + p.id) + '</div></div>'
+        field('项目事实与成果（每行一条）', 'facts' + p.id, p.facts, true) +
+        field('标签', 'tags' + p.id, p.tags) +
+        field('证据网址或参考资料', 'source' + p.id, p.source) +
+        '<div class="employment-actions">' + button('保存', 'saveproject:' + p.id) + ' ' + button('删除', 'delproject:' + p.id) + '</div></div>'
       ).join('');
   }
   if (page === 'Philosophy') {
-    h = '<div class="notice">These records guide AI reasoning and interview narratives. They are not selectable CV achievement facts.</div>' +
-      '<div class="card-head section-gap-top">' + button('Add principle', 'addphilosophy', true) + '</div>' +
+    h = '<div class="notice">用于指导 AI 分析与面试叙事，不作为可选简历业绩事实。</div>' +
+      '<div class="card-head section-gap-top">' + button('添加方法论', 'addphilosophy', true) + '</div>' +
       db.philosophy.map(p =>
-        '<div class="card"><h2>' + esc(p.name || 'New principle') + '</h2>' +
-        field('Principle name', 'name' + p.id, p.name) +
-        field('Methodology / philosophy', 'principle' + p.id, p.principle, true) +
-        '<div class="employment-actions">' + button('Save', 'savephilosophy:' + p.id) + ' ' + button('Delete', 'delphilosophy:' + p.id) + '</div></div>'
+        '<div class="card"><h2>' + esc(p.name || '新方法论') + '</h2>' +
+        field('方法论名称', 'name' + p.id, p.name) +
+        field('核心思想', 'principle' + p.id, p.principle, true) +
+        '<div class="employment-actions">' + button('保存', 'savephilosophy:' + p.id) + ' ' + button('删除', 'delphilosophy:' + p.id) + '</div></div>'
       ).join('');
   }
   if (page === 'Archive Maintenance') {
@@ -104,7 +113,6 @@ function render() {
 
   $('main').innerHTML = h;
   if (page === 'Archive Maintenance' && panel) $('main').append(panel);
-  bilingualUI();
   if (window.innerWidth <= 820) {
     document.querySelector('#nav .nav.active')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
   }
@@ -146,7 +154,7 @@ document.addEventListener('click', async e => {
       obsidianOps.push({ op: 'put', section: 'philosophy', record: cloneData(p) });
     }
   } else if (a === 'delphilosophy') {
-    if (!confirm(tr('Delete this principle?'))) return;
+    if (!confirm('删除此方法论？')) return;
     const removed = db.philosophy.find(x => x.id === k);
     db.philosophy = db.philosophy.filter(x => x.id !== k);
     if (removed) obsidianOps.push({ op: 'delete', section: 'philosophy', record: cloneData(removed) });
@@ -178,7 +186,7 @@ document.addEventListener('click', async e => {
       for (const exp of touchedExp) obsidianOps.push({ op: 'put', section: 'experience', record: cloneData(exp) });
     }
   } else if (a === 'delexperience' || a === 'delproject') {
-    if (!confirm(tr('Delete this record?'))) return;
+    if (!confirm('删除此记录？')) return;
     const key = a === 'delexperience' ? 'experience' : 'projects';
     const removed = db[key].find(x => x.id === k);
     db[key] = db[key].filter(x => x.id !== k);
@@ -213,7 +221,7 @@ if ($('import-markdown') && markdownInput) {
     control.disabled = true;
     try {
       const bundle = await CareerMarkdown.importFolder(files);
-      if (!confirm(tr('Replace the career profile with these Markdown files? Applications and drafts will be kept.'))) return;
+      if (!confirm('用这批 Markdown 更新职业资料？申请记录和草稿会保留。')) return;
       applyCareerSource(bundle, true);
     } catch (error) {
       alert(error.message);

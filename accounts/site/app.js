@@ -1,34 +1,27 @@
-import { accessPath } from '/shared/routes.js?v=7';
-import {
-  clearPrivateRepoCaches, downloadJson, loadPrivateAccess, putRepoFile, readRepoFile,
-} from '/shared/private-repo.js?v=4';
-import { clearSession, readSession } from '/shared/session.js?v=1';
-import { verifyContentKey } from '/shared/vault.js?v=1';
-import { readLocalVault, readPublishedVault } from '/shared/vault-store.js?v=1';
+import { byId, el, svgEl, writeJsonStore } from '/shared/dom.js?v=28';
+import { bootModule } from '/shared/module-boot.js?v=28';
+import { downloadJson, putRepoFile, readRepoFile } from '/shared/private-repo.js?v=28';
 import {
   SORT_OPTIONS, UNGROUPED_VALUE, UPDATE_FILTER_OPTIONS,
   computeStats, createEmptyRegistry, filterItems, getGroupNames, normalizeRegistry,
   serializeRegistry, sortItems,
-} from './model.js?v=6';
-import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=9';
+} from './model.js?v=28';
+import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=28';
 
-const ROUTE_SLUG = 'accounts';
 const REGISTRY_PATH = 'accounts/registry.json';
 const CACHE_KEY = 'jz:private:accounts-registry-v1';
 
-const bar = document.getElementById('project-bar');
-const view = document.getElementById('project-view');
-const loading = document.getElementById('project-loading');
-const feedback = document.getElementById('project-state');
-const refreshBtn = document.getElementById('refresh-btn');
-const lockBtn = document.getElementById('lock-btn');
+const bar = byId('project-bar');
+const view = byId('project-view');
+const loading = byId('project-loading');
+const feedback = byId('project-state');
+const refreshBtn = byId('refresh-btn');
+const lockBtn = byId('lock-btn');
 
 let authorized = false;
 let concealed = false;
 let accessToken = '';
-let controller = null;
-let expiryTimer = null;
-let sessionExpiry = 0;
+let bootCtx = null;
 
 let registry = createEmptyRegistry();
 let registrySha = '';
@@ -42,49 +35,7 @@ let updatedFilter = 'all';
 let groupFilter = 'all';
 let sortBy = 'updated-asc';
 
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
-}
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-async function verify(key) {
-  const local = readLocalVault();
-  if (local && await verifyContentKey(local.vault, key)) return true;
-  const published = await readPublishedVault();
-  return Boolean(published && await verifyContentKey(published, key));
-}
-
-function setRefreshState(state, title) {
-  if (!refreshBtn) return;
-  refreshBtn.dataset.state = state;
-  if (state === 'syncing') refreshBtn.setAttribute('aria-busy', 'true');
-  else refreshBtn.removeAttribute('aria-busy');
-  refreshBtn.title = title;
-  refreshBtn.setAttribute('aria-label', title);
-}
-
-function fail(message, { linkHref = '', linkText = '' } = {}) {
-  loading.hidden = true;
-  bar.hidden = true;
-  view.hidden = true;
-  feedback.replaceChildren(document.createTextNode(message));
-  if (linkHref && linkText) {
-    const link = document.createElement('a');
-    link.href = linkHref;
-    link.textContent = linkText;
-    feedback.append(document.createTextNode(' '), link);
-  }
-}
-
 function conceal() {
-  clearTimeout(expiryTimer);
-  controller?.abort();
   closeModal();
   authorized = false;
   concealed = true;
@@ -100,13 +51,6 @@ function conceal() {
   loading.hidden = false;
   feedback.replaceChildren();
   view.replaceChildren();
-}
-
-function lock() {
-  clearSession();
-  clearPrivateRepoCaches();
-  conceal();
-  location.replace(accessPath(ROUTE_SLUG));
 }
 
 function setStatus(message = '', tone = '', action = null) {
@@ -132,19 +76,6 @@ function setStatus(message = '', tone = '', action = null) {
       btn.addEventListener('click', action.onClick);
       statusEl.append(btn);
     }
-  }
-}
-
-function updateCacheStore(sha, text) {
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({
-      sha: sha || '',
-      etag: '',
-      text,
-      updatedAt: Date.now(),
-    }));
-  } catch {
-    // Ignore storage quota errors.
   }
 }
 
@@ -213,27 +144,25 @@ async function saveRegistryToRemote(nextData, commitMessage, signal) {
   registry = payloadObj;
   registrySha = nextSha;
   registryExists = true;
-  updateCacheStore(nextSha, payloadText);
+  writeJsonStore(CACHE_KEY, { sha: nextSha || '', etag: '', text: payloadText, updatedAt: Date.now() });
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
 function makeEditIcon() {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '16');
-  svg.setAttribute('height', '16');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '1.8');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  const path1 = document.createElementNS(SVG_NS, 'path');
-  path1.setAttribute('d', 'M12 20h9');
-  const path2 = document.createElementNS(SVG_NS, 'path');
-  path2.setAttribute('d', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z');
-  svg.append(path1, path2);
+  const svg = svgEl('svg', {
+    viewBox: '0 0 24 24',
+    width: '16',
+    height: '16',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '1.8',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true',
+  });
+  svg.append(
+    svgEl('path', { d: 'M12 20h9' }),
+    svgEl('path', { d: 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z' }),
+  );
   return svg;
 }
 
@@ -543,12 +472,13 @@ async function refreshFromRemote(rerender = true) {
     location.reload();
     return;
   }
-  setRefreshState('syncing', '正在同步 meta_private/accounts/registry.json…');
+  const setRefreshState = bootCtx?.setRefreshState;
+  setRefreshState?.('syncing', '正在同步 meta_private/accounts/registry.json…');
   try {
-    const res = await fetchRegistryFromRemote(true, controller?.signal);
+    const res = await fetchRegistryFromRemote(true, bootCtx?.getSignal());
     if (concealed || !authorized) return;
     if (res.status === 'ready') {
-      setRefreshState('ok', 'Accounts 已同步 · 点击刷新');
+      setRefreshState?.('ok', 'Accounts 已同步 · 点击刷新');
       if (rerender) {
         setStatus('✓ 已同步云端最新台账数据。', 'ok');
         renderApp();
@@ -556,14 +486,14 @@ async function refreshFromRemote(rerender = true) {
       return;
     }
     if (res.status === 'not-found') {
-      setRefreshState('idle', 'meta_private/accounts/registry.json 尚未创建');
+      setRefreshState?.('idle', 'meta_private/accounts/registry.json 尚未创建');
       if (rerender) {
         setStatus('meta_private 中尚未创建 accounts/registry.json，新增账号并保存后将自动创建。', '');
         renderApp();
       }
       return;
     }
-    setRefreshState('error', '同步失败（点击重试）');
+    setRefreshState?.('error', '同步失败（点击重试）');
     if (rerender) {
       if (res.status === 'auth-error') {
         setStatus('GitHub 令牌无效、已过期或缺少 meta_private 权限。', 'error', {
@@ -576,83 +506,46 @@ async function refreshFromRemote(rerender = true) {
     }
   } catch (err) {
     if (concealed || err?.name === 'AbortError') return;
-    setRefreshState('error', '同步失败（点击重试）');
+    setRefreshState?.('error', '同步失败（点击重试）');
     if (rerender) setStatus('同步失败，请稍后重试。', 'error');
   }
 }
 
 refreshBtn?.addEventListener('click', () => refreshFromRemote(true));
-lockBtn?.addEventListener('click', lock);
 
-window.addEventListener('pagehide', conceal);
-window.addEventListener('pageshow', (event) => {
-  if (event.persisted) location.reload();
+bootModule({
+  route: 'accounts',
+  els: { bar, view, loading, feedback, refreshBtn, lockBtn },
+  onConceal: conceal,
+  async onReady(ctx) {
+    bootCtx = ctx;
+    accessToken = ctx.accessToken;
+    try {
+      const res = await fetchRegistryFromRemote(false, ctx.signal);
+      if (ctx.isConcealed()) return;
+      if (res.status === 'auth-error') {
+        ctx.fail('GitHub 令牌无效、已过期或缺少 meta_private 读取权限。请前往系统设置更新令牌。', {
+          linkHref: '/settings/?tab=sync',
+          linkText: '前往系统设置更新令牌',
+        });
+        return;
+      }
+      if (res.status === 'network-error') {
+        ctx.fail('暂时无法读取 Accounts 台账数据，请检查网络后刷新重试。');
+        return;
+      }
+      if (res.status === 'not-found') {
+        statusMessage = 'meta_private 中尚未创建 accounts/registry.json，新增记录并保存后将自动生成。';
+        statusTone = '';
+      }
+    } catch (err) {
+      if (!ctx.isConcealed() && err?.name !== 'AbortError') {
+        ctx.fail('暂时无法读取 Accounts 台账数据，请刷新后重试。');
+      }
+      return;
+    }
+    authorized = true;
+    ctx.setRefreshState('ok', registryExists ? 'Accounts 已同步 · 点击刷新' : '尚未初始化 · 点击检查');
+    renderApp();
+  },
 });
-
-async function start() {
-  let session = null;
-  try {
-    session = await readSession();
-    if (concealed) return;
-    if (!session || !await verify(session.rawKey) || session.expires <= Date.now()) {
-      if (!concealed) lock();
-      return;
-    }
-    if (concealed) return;
-
-    controller?.abort();
-    controller = new AbortController();
-
-    const access = await loadPrivateAccess(session.rawKey, { signal: controller.signal });
-    session.rawKey.fill(0);
-    if (concealed) return;
-
-    accessToken = access.token || '';
-    if (!accessToken) {
-      fail('尚未配置数据访问令牌。请前往「系统设置 → 数据同步」保存具备 meta_private 读写权限的 GitHub PAT。', {
-        linkHref: '/settings/?tab=sync',
-        linkText: '前往系统设置配置令牌',
-      });
-      return;
-    }
-
-    const res = await fetchRegistryFromRemote(false, controller.signal);
-    if (concealed) return;
-    if (res.status === 'auth-error') {
-      fail('GitHub 令牌无效、已过期或缺少 meta_private 读取权限。请前往系统设置更新令牌。', {
-        linkHref: '/settings/?tab=sync',
-        linkText: '前往系统设置更新令牌',
-      });
-      return;
-    }
-    if (res.status === 'network-error') {
-      fail('暂时无法读取 Accounts 台账数据，请检查网络后刷新重试。');
-      return;
-    }
-    if (res.status === 'not-found') {
-      statusMessage = 'meta_private 中尚未创建 accounts/registry.json，新增记录并保存后将自动生成。';
-      statusTone = '';
-    }
-  } catch (err) {
-    if (!concealed && err?.name !== 'AbortError') {
-      fail('暂时无法验证私人档案，请刷新后重试。');
-    }
-    return;
-  } finally {
-    session?.rawKey.fill(0);
-  }
-
-  if (concealed) return;
-  if (session.expires <= Date.now()) {
-    lock();
-    return;
-  }
-
-  authorized = true;
-  sessionExpiry = session.expires;
-  expiryTimer = setTimeout(lock, Math.max(0, sessionExpiry - Date.now()));
-  setRefreshState('ok', registryExists ? 'Accounts 已同步 · 点击刷新' : '尚未初始化 · 点击检查');
-  renderApp();
-}
-
-start();

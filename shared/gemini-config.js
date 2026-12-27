@@ -3,8 +3,9 @@
 // The API key is encrypted under an AES-256-GCM key derived (HKDF) from the vault content key
 // using the exact legacy career-studio derivation so existing /gemini-key.enc.json decrypts
 // identically without re-entry.
-import { githubRequest, toBase64Utf8 } from './private-repo.js?v=4';
-import { decode, encode } from './vault.js?v=1';
+import { readStore, removeStore, writeStore } from './dom.js?v=28';
+import { githubRequest, toBase64Utf8 } from './private-repo.js?v=28';
+import { decode, encode } from './vault.js?v=28';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -26,26 +27,6 @@ const SITE_REPO = 'app_private_suite';
 const KEY_SALT = encoder.encode('career-studio');
 const KEY_INFO = encoder.encode('career-studio/obsidian/key-v1');
 const GEMINI_PURPOSE = encoder.encode('career-studio/gemini/api-key-v1');
-
-function readStore(key) {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeStore(key, value) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {}
-}
-
-function removeStore(key) {
-  try {
-    localStorage.removeItem(key);
-  } catch {}
-}
 
 export function maskGeminiKey(apiKey) {
   if (!apiKey) return '';

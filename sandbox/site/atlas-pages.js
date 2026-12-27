@@ -1,4 +1,5 @@
-import { lineKindLabel, markerKindLabel } from './narrative.js?v=4';
+import { el } from '/shared/dom.js?v=28';
+import { lineKindLabel, markerKindLabel } from './narrative.js?v=28';
 
 const MANCHURIA_MARKER_IDS = new Set([
   'm25-sanjiang', 'm25-dalian', 'm25-vladivostok', 'm25-shenyang',
@@ -16,13 +17,6 @@ const POLITY_MARKER_RULES = [
 ];
 
 const HUAXIA_MILITARY_KINDS = new Set(['joint', 'army', 'navy', 'fortress', 'strategic']);
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function makeActionButton(label, onClick, className = 'sbx-btn sbx-btn-inline') {
   const btn = el('button', className, label);

@@ -4,7 +4,8 @@
 // ciphertext in the public app_private_suite repo; instead, authenticated browser
 // sessions read & write plaintext files directly in jonathanzhuxh/meta_private
 // using the single unified Fine-Grained PAT from /write-token.enc.json.
-import { deriveWriteTokenKey, loadSharedWriteToken } from './write-token.js?v=1';
+import { deleteIdb, readJsonStore, removeStore, writeJsonStore } from './dom.js?v=28';
+import { deriveWriteTokenKey, loadSharedWriteToken } from './write-token.js?v=28';
 
 export const META_OWNER = 'jonathanzhuxh';
 export const META_REPO = 'meta_private';
@@ -18,6 +19,14 @@ export const CACHE_KEYS = Object.freeze([
   'jz:private:accounts-registry-v1',
   'jz:sandbox:state-v3',
   'jz:sandbox:data-v3',
+]);
+
+const EXTRA_LOCK_CLEAR_KEYS = Object.freeze([
+  'newspaper_sources_draft_v1',
+  'career-studio-v02',
+  'career-studio-master-docx',
+  'career-studio-obsidian-write-v1',
+  'career-studio-obsidian-v1',
 ]);
 
 const encoder = new TextEncoder();
@@ -49,31 +58,14 @@ export function fromBase64Utf8(b64) {
   return decoder.decode(bytes);
 }
 
-function readJsonStore(key) {
-  if (!key) return null;
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeJsonStore(key, value) {
-  if (!key) return;
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Ignore storage quota errors.
-  }
-}
-
 export function clearPrivateRepoCaches() {
-  for (const key of CACHE_KEYS) {
-    try {
-      localStorage.removeItem(key);
-    } catch {}
-  }
+  for (const key of CACHE_KEYS) removeStore(key);
+  for (const key of EXTRA_LOCK_CLEAR_KEYS) removeStore(key);
+}
+
+export async function clearAllPrivateCaches() {
+  clearPrivateRepoCaches();
+  await deleteIdb('jz-sandbox-idb');
 }
 
 export async function loadPrivateAccess(rawKey, { signal } = {}) {
@@ -135,9 +127,13 @@ async function readBlobText(sha, token, signal) {
   return typeof res.data?.content === 'string' ? res.data.content : '';
 }
 
-export async function readRepoFile(path, token, { signal, cacheKey = '', force = false } = {}) {
+export async function readRepoFile(path, token, { signal, cacheKey = '', force = false, cache = null } = {}) {
   if (!token) return { status: 'missing-token' };
-  const cached = cacheKey ? readJsonStore(cacheKey) : null;
+  const store = cache || (cacheKey ? {
+    get: () => readJsonStore(cacheKey),
+    set: (val) => writeJsonStore(cacheKey, val),
+  } : null);
+  const cached = store ? await store.get() : null;
   const apiPath = `/repos/${META_OWNER}/${META_REPO}/contents/${encodeRepoPath(path)}?ref=${encodeURIComponent(META_BRANCH)}`;
   const extraHeaders = !force && cached?.etag ? { 'If-None-Match': cached.etag } : {};
 
@@ -170,8 +166,8 @@ export async function readRepoFile(path, token, { signal, cacheKey = '', force =
 
   const sha = res.data?.sha || '';
   if (cached && sha && cached.sha === sha && typeof cached.text === 'string') {
-    if (res.etag && res.etag !== cached.etag) {
-      writeJsonStore(cacheKey, { ...cached, etag: res.etag, updatedAt: Date.now() });
+    if (res.etag && res.etag !== cached.etag && store) {
+      await store.set({ ...cached, etag: res.etag, updatedAt: Date.now() });
     }
     return { status: 'ready', text: cached.text, sha, fromCache: true };
   }
@@ -185,8 +181,8 @@ export async function readRepoFile(path, token, { signal, cacheKey = '', force =
     text = '';
   }
 
-  if (cacheKey) {
-    writeJsonStore(cacheKey, { sha, etag: res.etag || '', text, updatedAt: Date.now() });
+  if (store) {
+    await store.set({ sha, etag: res.etag || '', text, updatedAt: Date.now() });
   }
   return { status: 'ready', text, sha, fromCache: false };
 }
