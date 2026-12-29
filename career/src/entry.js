@@ -1,7 +1,7 @@
-import { byId, removeStore } from '/shared/dom.js?v=36';
-import { bootModule } from '/shared/module-boot.js?v=36';
-import { deriveWriteTokenKey } from '/shared/write-token.js?v=36';
-import { createObsidianConnection } from './obsidian.js?v=36';
+import { byId, removeStore } from '/shared/dom.js?v=37';
+import { bootModule } from '/shared/module-boot.js?v=37';
+import { deriveWriteTokenKey } from '/shared/write-token.js?v=37';
+import { createObsidianConnection } from './obsidian.js?v=37';
 
 const MODULE_KEY = document.documentElement.dataset.module === 'resume' ? 'resume' : 'career';
 const IS_RESUME = MODULE_KEY === 'resume';
@@ -12,18 +12,18 @@ const error = byId('entry-error');
 
 const scripts = IS_RESUME
   ? [
-      '/career/src/markdown.js?v=36',
-      '/career/src/compatibility.js?v=36',
-      '/career/src/ui-shared.js?v=36',
-      '/resume/src/app.js?v=36',
+      '/career/src/markdown.js?v=37',
+      '/career/src/compatibility.js?v=37',
+      '/career/src/ui-shared.js?v=37',
+      '/resume/src/app.js?v=37',
     ]
   : [
-      '/career/src/markdown.js?v=36',
-      '/career/templates/cv.js?v=36',
-      '/career/src/compatibility.js?v=36',
-      '/career/src/docx.js?v=36',
-      '/career/src/ui-shared.js?v=36',
-      '/career/src/app.js?v=36',
+      '/career/src/markdown.js?v=37',
+      '/career/templates/cv.js?v=37',
+      '/career/src/compatibility.js?v=37',
+      '/career/src/docx.js?v=37',
+      '/career/src/ui-shared.js?v=37',
+      '/career/src/app.js?v=37',
     ];
 
 const lifecycle = new AbortController();

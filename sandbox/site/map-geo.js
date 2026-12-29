@@ -1,4 +1,4 @@
-import { svgEl } from '/shared/dom.js?v=36';
+import { svgEl } from '/shared/dom.js?v=37';
 
 const RAD = Math.PI / 180;
 

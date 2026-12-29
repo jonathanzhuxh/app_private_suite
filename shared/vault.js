@@ -1,4 +1,4 @@
-import { createVaultStore } from '/shared/vault-store-core.js?v=36';
+import { createVaultStore } from '/shared/vault-store-core.js?v=37';
 
 const VERSION = 1;
 const PBKDF2_ITERATIONS = 600000;

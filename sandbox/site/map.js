@@ -1,8 +1,8 @@
-import { el as htmlEl, svgEl } from '/shared/dom.js?v=36';
-import { buildLinePath, markerShape, projectLngLat, unprojectXY } from './map-geo.js?v=36';
-import { createMapHud, VIEW_PRESETS } from './map-hud.js?v=36';
-import { attachMapInteractions } from './map-interact.js?v=36';
-import { MAP_LAYER_PRESETS } from './routes.js?v=36';
+import { el as htmlEl, svgEl } from '/shared/dom.js?v=37';
+import { buildLinePath, markerShape, projectLngLat, unprojectXY } from './map-geo.js?v=37';
+import { createMapHud, VIEW_PRESETS } from './map-hud.js?v=37';
+import { attachMapInteractions } from './map-interact.js?v=37';
+import { MAP_LAYER_PRESETS } from './routes.js?v=37';
 
 const CORE_MARKER_KINDS = new Set(['capital', 'municipality', 'joint', 'fortress', 'city', 'event']);
 

@@ -1,6 +1,6 @@
-import { byId, esc as escapeHtml, readStore, removeStore, writeStore } from '/shared/dom.js?v=36';
-import { bootModule } from '/shared/module-boot.js?v=36';
-import { readRepoFile } from '/shared/private-repo.js?v=36';
+import { byId, esc as escapeHtml, readStore, removeStore, writeStore } from '/shared/dom.js?v=37';
+import { bootModule } from '/shared/module-boot.js?v=37';
+import { readRepoFile } from '/shared/private-repo.js?v=37';
 
 const MEMORY_CACHE_KEY = 'jz:private:memory-archive-v1';
 const returnKey = 'private-memory:return';
@@ -74,7 +74,7 @@ function extractPlainParagraphs(entry) {
   }
   const out = [];
   for (const b of entry.blocks || []) {
-    if (b.type === 'p' || b.type === 'quote') {
+    if (b.type === 'p' || b.type === 'quote' || b.type === 'li') {
       if (b.text) out.push(stripWikilinks(b.text));
     } else if (b.type === 'ul' && Array.isArray(b.items)) {
       for (const it of b.items) {

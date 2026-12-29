@@ -1,16 +1,16 @@
-import { byId as el } from './dom.js?v=36';
-import { bindBFCacheGuard, lockModule, registerServiceWorker } from './module-boot.js?v=36';
-import { downloadJson } from './private-repo.js?v=36';
-import { accessPath } from './routes.js?v=36';
-import { clearSession, readSession } from './session.js?v=36';
+import { byId as el } from './dom.js?v=37';
+import { bindBFCacheGuard, lockModule, registerServiceWorker } from './module-boot.js?v=37';
+import { downloadJson } from './private-repo.js?v=37';
+import { accessPath } from './routes.js?v=37';
+import { clearSession, readSession } from './session.js?v=37';
 import {
   addPasskey, changePassword, decode, fingerprint as archiveFingerprint, random,
   readLocalVault, readPublishedVault, removePasskey, saveLocalVault, unlockWithContentKey,
-} from './vault.js?v=36';
+} from './vault.js?v=37';
 import {
   clearSharedWriteToken, deriveWriteTokenKey, loadSharedWriteToken,
   maskWriteToken, saveSharedWriteToken,
-} from './write-token.js?v=36';
+} from './write-token.js?v=37';
 
 const passwordForm = el('change-password');
 const writeTokenForm = el('write-token-form');
