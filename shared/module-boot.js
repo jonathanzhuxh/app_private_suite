@@ -96,7 +96,7 @@ export async function bootModule({
   try {
     session = await readSession();
     if (concealed) return;
-    if (!session || !await verifySessionKey(session.rawKey) || session.expires <= Date.now()) {
+    if (!session || !await verifySessionKey(session.rawKey, { onInvalid: () => (!concealed ? lock() : undefined) }) || session.expires <= Date.now()) {
       if (!concealed) await lock();
       return;
     }

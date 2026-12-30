@@ -88,33 +88,45 @@ export async function decryptSharedWriteToken(tokenKey, box) {
   }
 }
 
-// Network-first on /write-token.enc.json so token rotations in settings propagate immediately
-// to all signed-in devices; falls back to localStorage when offline or when only saved locally.
+async function fetchAndStoreRemoteWriteToken(tokenKey, previousRaw = '', signal = undefined) {
+  const url = new URL(SHARED_TOKEN_URL, location.origin);
+  url.searchParams.set('refresh', String(Date.now()));
+  const res = await fetch(url, { cache: 'no-store', credentials: 'omit', signal });
+  if (!res.ok) return '';
+  const box = await res.json();
+  const token = await decryptSharedWriteToken(tokenKey, box);
+  if (!token) return '';
+  const serialized = JSON.stringify(box);
+  if (serialized !== previousRaw) {
+    writeStore(serialized);
+  }
+  return token;
+}
+
+// Local-cache-first on /write-token.enc.json for instant module boot/switching,
+// with a silent background refresh to pick up token rotations across devices.
 export async function loadSharedWriteToken(tokenKey, { signal } = {}) {
   if (!tokenKey) return { token: '', source: '' };
-
-  try {
-    const res = await fetch(SHARED_TOKEN_URL, { cache: 'no-cache', credentials: 'omit', signal });
-    if (res.ok) {
-      const box = await res.json();
-      const token = await decryptSharedWriteToken(tokenKey, box);
-      if (token) {
-        writeStore(JSON.stringify(box));
-        return { token, source: 'remote' };
-      }
-    }
-  } catch {
-    // Offline or not yet published; fall back to local cache.
-  }
 
   const raw = readStore();
   if (raw) {
     try {
       const token = await decryptSharedWriteToken(tokenKey, JSON.parse(raw));
-      if (token) return { token, source: 'local' };
+      if (token) {
+        fetchAndStoreRemoteWriteToken(tokenKey, raw, signal).catch(() => {});
+        return { token, source: 'local' };
+      }
+      removeStore();
     } catch {
       removeStore();
     }
+  }
+
+  try {
+    const token = await fetchAndStoreRemoteWriteToken(tokenKey, '', signal);
+    if (token) return { token, source: 'remote' };
+  } catch {
+    // Offline or not yet published.
   }
 
   return { token: '', source: '' };

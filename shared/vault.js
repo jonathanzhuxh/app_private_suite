@@ -162,9 +162,37 @@ export const { saveLocalVault, readLocalVault, readPublishedVault } = createVaul
   errorLabel: 'Unable to read vault',
 });
 
-export async function verifySessionKey(rawKey) {
+export async function verifySessionKey(rawKey, { onInvalid } = {}) {
   const local = readLocalVault();
-  if (local && await verifyContentKey(local.vault, rawKey)) return true;
+  if (local && await verifyContentKey(local.vault, rawKey)) {
+    const bgKey = rawKey.slice();
+    const localFp = fingerprint(local.vault);
+    (async () => {
+      try {
+        let published = null;
+        try {
+          published = await readPublishedVault();
+        } catch {
+          return;
+        }
+        if (!published) return;
+        const valid = await verifyContentKey(published, bgKey);
+        if (!valid) {
+          await onInvalid?.();
+          return;
+        }
+        const nextFp = fingerprint(published);
+        if (nextFp !== localFp) {
+          saveLocalVault(published, nextFp);
+        }
+      } finally {
+        bgKey.fill(0);
+      }
+    })();
+    return true;
+  }
   const published = await readPublishedVault();
-  return Boolean(published && await verifyContentKey(published, rawKey));
+  if (!published || !await verifyContentKey(published, rawKey)) return false;
+  saveLocalVault(published, fingerprint(published));
+  return true;
 }
