@@ -278,6 +278,17 @@ html[data-project="accounts"] {
   .acc-field input, .acc-field select, .acc-field textarea { font-size: 16px; }
 }
 
+@media (max-width: 767px) {
+  .accounts-main .priv-filter-group {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr) minmax(0, 1.18fr);
+    gap: 6px;
+  }
+  .accounts-main .priv-filter-group > .priv-select {
+    padding-left: 8px;
+    padding-right: 24px;
+  }
+}
+
 @media (max-width: 540px) {
   .acc-form-row { grid-template-columns: 1fr; }
 }

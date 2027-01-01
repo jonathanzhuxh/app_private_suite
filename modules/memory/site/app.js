@@ -1,9 +1,9 @@
 import {
   byId, esc as escapeHtml, openPrivateHeaderSearch, readStore, removeStore,
   setPrivateHeaderSearch, syncPrivateHeaderSearch, writeStore,
-} from '/frame/dom.js?v=41';
-import { bootModule } from '/frame/module-boot.js?v=41';
-import { readRepoFile } from '/frame/private-repo.js?v=41';
+} from '/frame/dom.js?v=42';
+import { bootModule } from '/frame/module-boot.js?v=42';
+import { readRepoFile } from '/frame/private-repo.js?v=42';
 
 const MEMORY_CACHE_KEY = 'jz:private:memory-archive-v1';
 const returnKey = 'private-memory:return';

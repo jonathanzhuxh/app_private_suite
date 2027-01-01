@@ -1,6 +1,6 @@
-import { byId, el } from '/frame/dom.js?v=41';
-import { bootModule } from '/frame/module-boot.js?v=41';
-import { deriveWriteTokenKey, loadSharedWriteToken } from '/frame/write-token.js?v=41';
+import { byId, el } from '/frame/dom.js?v=42';
+import { bootModule } from '/frame/module-boot.js?v=42';
+import { deriveWriteTokenKey, loadSharedWriteToken } from '/frame/write-token.js?v=42';
 import {
   ATLAS_TABS,
   INST_TABS,
@@ -9,7 +9,7 @@ import {
   normalizeTab,
   parseRouteFromLocation,
   tabUrl,
-} from './routes.js?v=41';
+} from './routes.js?v=42';
 import {
   fetchAllData,
   loadBasemap,
@@ -18,13 +18,13 @@ import {
   readCachedAll,
   reloadTokenFromSession,
   saveEditableState,
-} from './store.js?v=41';
-import { createMapEngine } from './map.js?v=41';
-import { createWorldMutations, renderEditToolbarEl } from './editor.js?v=41';
-import { renderMapFloatingSheet } from './narrative.js?v=41';
-import { renderAtlasPageView } from './atlas-pages.js?v=41';
-import { renderInstitutionsView } from './institutions.js?v=41';
-import { renderReaderView } from './reader.js?v=41';
+} from './store.js?v=42';
+import { createMapEngine } from './map.js?v=42';
+import { createWorldMutations, renderEditToolbarEl } from './editor.js?v=42';
+import { renderMapFloatingSheet } from './narrative.js?v=42';
+import { renderAtlasPageView } from './atlas-pages.js?v=42';
+import { renderInstitutionsView } from './institutions.js?v=42';
+import { renderReaderView } from './reader.js?v=42';
 
 const MAX_UNDO = 30;
 
