@@ -1,12 +1,45 @@
-import { clearAllPrivateCaches, loadPrivateAccess } from './private-repo.js?v=42';
-import { accessPath } from './routes.js?v=42';
-import { clearSession, readSession } from './session.js?v=42';
-import { verifySessionKey } from './vault.js?v=42';
+import { clearAllPrivateCaches, loadPrivateAccess } from './private-repo.js?v=43';
+import { accessPath } from './routes.js?v=43';
+import { clearSession, readSession } from './session.js?v=43';
+import { verifySessionKey } from './vault.js?v=43';
+
+let swUpdateBound = false;
+
+function showSwUpdateToast() {
+  if (document.getElementById('sw-update-toast') || !document.body) return;
+  const bar = document.createElement('div');
+  bar.id = 'sw-update-toast';
+  bar.className = 'sw-update-toast';
+  bar.setAttribute('role', 'status');
+  bar.setAttribute('aria-live', 'polite');
+  const label = document.createElement('span');
+  label.textContent = '已更新到新版';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'sw-update-btn';
+  btn.textContent = '立即刷新';
+  btn.addEventListener('click', () => location.reload());
+  bar.append(label, btn);
+  document.body.appendChild(bar);
+}
 
 export function registerServiceWorker() {
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  if (!('serviceWorker' in navigator)) return;
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  if (!swUpdateBound) {
+    swUpdateBound = true;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController) showSwUpdateToast();
+    });
   }
+  navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
+    .then((reg) => {
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) reg.update().catch(() => {});
+      });
+    })
+    .catch(() => {});
 }
 
 export function bindBFCacheGuard(onConceal, shouldReload = () => true) {
