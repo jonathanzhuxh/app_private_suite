@@ -1,5 +1,5 @@
-import { el } from '/frame/dom.js?v=40';
-import { createDiagramWidget } from './diagram.js?v=40';
+import { el } from '/frame/dom.js?v=41';
+import { createDiagramWidget } from './diagram.js?v=41';
 
 function makeDocButton(label, docId, onOpenDoc, primary = false) {
   const btn = el('button', `sbx-btn${primary ? ' sbx-btn-primary' : ''}`, label);

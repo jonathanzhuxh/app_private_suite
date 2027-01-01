@@ -1,5 +1,5 @@
-import { byId, esc, readStore, removeStore, setPrivateHeaderSearch, writeStore } from '/frame/dom.js?v=40';
-import { putRepoFile, readRepoFile } from '/frame/private-repo.js?v=40';
+import { byId, esc, readStore, removeStore, setPrivateHeaderSearch, writeStore } from '/frame/dom.js?v=41';
+import { putRepoFile, readRepoFile } from '/frame/private-repo.js?v=41';
 
 const SOURCES_CACHE_KEY = 'jz:private:newspaper-sources-v1';
 const SOURCES_STORAGE_KEY = 'newspaper_sources_draft_v1';

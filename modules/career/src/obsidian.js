@@ -1,10 +1,10 @@
-import { removeStore } from '/frame/dom.js?v=40';
+import { removeStore } from '/frame/dom.js?v=41';
 import {
   META_BRANCH, META_OWNER, META_REPO,
   deleteRepoFile as repoDeleteFile, encodeRepoPath, githubRequest,
   listAndReadMarkdownDir, putRepoFile as repoPutFile,
-} from '/frame/private-repo.js?v=40';
-import { loadSharedWriteToken } from '/frame/write-token.js?v=40';
+} from '/frame/private-repo.js?v=41';
+import { loadSharedWriteToken } from '/frame/write-token.js?v=41';
 
 const CAREER_DIR = 'modules/career';
 const CAREER_CACHE_KEY = 'jz:private:career-tree-v1';

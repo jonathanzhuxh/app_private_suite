@@ -1,11 +1,11 @@
-import { byId as el } from './dom.js?v=40';
-import { registerServiceWorker } from './module-boot.js?v=40';
-import { accessPath, continueTo, safeRoute } from './routes.js?v=40';
-import { readSession, saveSession } from './session.js?v=40';
+import { byId as el } from './dom.js?v=41';
+import { registerServiceWorker } from './module-boot.js?v=41';
+import { accessPath, continueTo, safeRoute } from './routes.js?v=41';
+import { readSession, saveSession } from './session.js?v=41';
 import {
   createVault, decode, fingerprint, MAX_VAULT_LENGTH, parseVault, random,
   readLocalVault, readPublishedVault, saveLocalVault, unlockPasskey, unlockPassword, verifyContentKey,
-} from './vault.js?v=40';
+} from './vault.js?v=41';
 
 const recovery = document.documentElement.dataset.access === 'recovery';
 const next = safeRoute(new URLSearchParams(location.search).get('next'));

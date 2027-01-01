@@ -1,6 +1,6 @@
-import { byId } from '/frame/dom.js?v=40';
-import { bootModule } from '/frame/module-boot.js?v=40';
-import { readRepoFile } from '/frame/private-repo.js?v=40';
+import { byId, setPrivateHeaderSearch } from '/frame/dom.js?v=41';
+import { bootModule } from '/frame/module-boot.js?v=41';
+import { readRepoFile } from '/frame/private-repo.js?v=41';
 
 const EDITION_CACHE_KEY = 'jz:private:newspaper-edition-v1';
 const editions = new Map([['newspaper', 'index']]);
@@ -137,7 +137,7 @@ function renderEdition(route, partView) {
 }
 
 async function getSourcesMod() {
-  if (!sourcesMod) sourcesMod = await import('./sources-manager.js?v=40');
+  if (!sourcesMod) sourcesMod = await import('./sources-manager.js?v=41');
   return sourcesMod;
 }
 
