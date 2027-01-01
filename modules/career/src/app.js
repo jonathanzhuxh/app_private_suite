@@ -113,7 +113,7 @@ function renderSnippetsView() {
       (db.snippets.length ? '当前分类下暂无常用文本。' : '还没有常用文本。可以把自我介绍、离职原因、薪资期望口径或通用面试回答保存在这里，方便投递与面试时一键复制。') +
       '</p></div>';
 
-  return '<div class="card-head"><span class="muted">共 <strong class="tab-num">' + visible.length + '</strong> 条</span>' + button('新增文本', 'addsnippet', true) + '</div>' +
+  return '<div class="card-head"><span class="muted">共 <strong class="tab-num">' + visible.length + '</strong> 条</span></div>' +
     filterBar + cards;
 }
 
@@ -123,14 +123,16 @@ function render() {
   )).join('') + '</div>';
 
   let h = '';
+  let fabHtml = '';
   const j = job();
   if (page === 'Workplace') {
     h =
       '<div class="card"><div class="card-head"><h2>求职申请</h2><div class="row">' +
-      button('新建申请', 'newjob') + (j ? button('删除申请', 'deljob') : '') +
+      (j ? button('删除申请', 'deljob') : '') +
       '</div></div><select id="jobs"><option value="">选择申请</option>' +
       db.jobs.map(x => '<option value="' + esc(x.id) + '" ' + (x.id === db.active ? 'selected' : '') + '>' + esc(x.title || '未命名') + '</option>').join('') +
       '</select>';
+    fabHtml = '<button type="button" class="priv-fab" data-action="newjob" aria-label="新建申请">+ 新增</button>';
     if (j) {
       h += field('岗位名称 / 公司', 'jobtitle', j.title) +
         field('JD 来源网址', 'joburl', j.url) +
@@ -152,7 +154,7 @@ function render() {
   if (page === 'Interview') {
     h = j
       ? '<div class="card"><h2>' + esc(j.title) + '</h2><div class="row">' +
-        button('复制 Antigravity 面试问答指令', 'agqa', true) + button('创建基础问题', 'starter') + button('添加问题', 'addquestion') +
+        button('复制 Antigravity 面试问答指令', 'agqa', true) + button('创建基础问题', 'starter') +
         '</div></div>' +
         (j.qa || []).map((q, i) =>
           '<div class="card">' +
@@ -164,9 +166,11 @@ function render() {
           '<div class="employment-actions">' + button('保存答案', 'saveqa:' + i) + ' ' + button('删除', 'delqa:' + i) + '</div></div>'
         ).join('')
       : '<div class="card">请先在求职工作台选择或创建申请。</div>';
+    if (j) fabHtml = '<button type="button" class="priv-fab" data-action="addquestion" aria-label="添加问题">+ 新增</button>';
   }
   if (page === 'Snippets') {
     h = renderSnippetsView();
+    fabHtml = '<button type="button" class="priv-fab" data-action="addsnippet" aria-label="新增文本">+ 新增</button>';
   }
   if (page === 'Templates') {
     const t = db.templates[0] || master();
@@ -174,7 +178,8 @@ function render() {
       '<div class="card"><h2>一页 A4 生成规则</h2>' + field('生成规则', 'rules' + t.id, t.rules, true) + button('保存', 'savetemplate:' + t.id, true) + '</div>';
   }
 
-  $('main').innerHTML = h;
+  $('main').classList.toggle('has-priv-fab', Boolean(fabHtml));
+  $('main').innerHTML = h + fabHtml;
   if ($('masterfile')) $('masterfile').onchange = attachMaster;
   if ($('jobs')) $('jobs').onchange = e => { persistJob(); db.active = e.target.value; save(); render(); };
   if ($('jdfile')) $('jdfile').onchange = async e => { const f = e.target.files[0]; if (f) $('jd').value = await f.text(); };

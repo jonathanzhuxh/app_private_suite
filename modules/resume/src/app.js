@@ -71,9 +71,9 @@ function render() {
       basicField('目标方向、术语转译与红线', 'careerDirection', p.careerDirection, true) +
       '</div><div class="basic-save">' + button('保存职业画像', 'profile', true) + '</div></div>';
   }
+  let fabHtml = '';
   if (page === 'Experience') {
-    h = '<div class="card-head">' + button('添加任职经历', 'addexperience', true) + '</div>' +
-      db.experience.map(e =>
+    h = db.experience.map(e =>
         '<div class="card employment-card"><div class="employment-heading"><h2>' + esc(e.company || '新任职经历') + '</h2><span class="muted">' + esc([e.location, e.dates].filter(Boolean).join(' · ')) + '</span></div>' +
         '<div class="employment-grid"><div>' + field('公司', 'company' + e.id, e.company) + '</div><div>' + field('所在城市', 'location' + e.id, e.location || '') + '</div></div>' +
         '<div class="employment-grid"><div>' + field('部门', 'department' + e.id, e.department) + '</div><div>' + field('职位', 'role' + e.id, e.role) + '</div></div>' +
@@ -83,10 +83,10 @@ function render() {
         projectLinks(e) +
         '<div class="employment-actions">' + button('保存', 'saveexperience:' + e.id) + ' ' + button('删除', 'delexperience:' + e.id) + '</div></div>'
       ).join('');
+    fabHtml = '<button type="button" class="priv-fab" data-action="addexperience" aria-label="添加任职经历">+ 新增</button>';
   }
   if (page === 'Projects') {
-    h = '<div class="card-head">' + button('添加项目', 'addproject', true) + '</div>' +
-      db.projects.map(p =>
+    h = db.projects.map(p =>
         '<div class="card" id="story-' + esc(p.id) + '"><h2>' + esc(p.name || '新项目') + '</h2>' +
         field('项目名称', 'name' + p.id, p.name) +
         projectEmployer(p) +
@@ -95,21 +95,23 @@ function render() {
         field('证据网址或参考资料', 'source' + p.id, p.source) +
         '<div class="employment-actions">' + button('保存', 'saveproject:' + p.id) + ' ' + button('删除', 'delproject:' + p.id) + '</div></div>'
       ).join('');
+    fabHtml = '<button type="button" class="priv-fab" data-action="addproject" aria-label="添加项目">+ 新增</button>';
   }
   if (page === 'Philosophy') {
-    h = '<div class="card-head">' + button('添加方法论', 'addphilosophy', true) + '</div>' +
-      db.philosophy.map(p =>
+    h = db.philosophy.map(p =>
         '<div class="card"><h2>' + esc(p.name || '新方法论') + '</h2>' +
         field('方法论名称', 'name' + p.id, p.name) +
         field('核心思想', 'principle' + p.id, p.principle, true) +
         '<div class="employment-actions">' + button('保存', 'savephilosophy:' + p.id) + ' ' + button('删除', 'delphilosophy:' + p.id) + '</div></div>'
       ).join('');
+    fabHtml = '<button type="button" class="priv-fab" data-action="addphilosophy" aria-label="添加方法论">+ 新增</button>';
   }
   if (page === 'Archive Maintenance') {
     h = '';
   }
 
-  $('main').innerHTML = h;
+  $('main').classList.toggle('has-priv-fab', Boolean(fabHtml));
+  $('main').innerHTML = h + fabHtml;
   if (page === 'Archive Maintenance' && panel) $('main').append(panel);
   if (window.innerWidth <= 820) {
     document.querySelector('#nav .nav.active')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });

@@ -1,6 +1,6 @@
-import { byId } from '/frame/dom.js?v=39';
-import { bootModule } from '/frame/module-boot.js?v=39';
-import { readRepoFile } from '/frame/private-repo.js?v=39';
+import { byId } from '/frame/dom.js?v=40';
+import { bootModule } from '/frame/module-boot.js?v=40';
+import { readRepoFile } from '/frame/private-repo.js?v=40';
 
 const EDITION_CACHE_KEY = 'jz:private:newspaper-edition-v1';
 const editions = new Map([['newspaper', 'index']]);
@@ -47,6 +47,7 @@ function conceal() {
 }
 
 function markView(v) {
+  if (v !== 'sources') setPrivateHeaderSearch(bar, null);
   if (!viewMenu) return;
   for (const btn of viewMenu.querySelectorAll('[data-view]')) {
     if (btn.dataset.view === v) btn.setAttribute('aria-current', 'page');
@@ -136,7 +137,7 @@ function renderEdition(route, partView) {
 }
 
 async function getSourcesMod() {
-  if (!sourcesMod) sourcesMod = await import('./sources-manager.js?v=39');
+  if (!sourcesMod) sourcesMod = await import('./sources-manager.js?v=40');
   return sourcesMod;
 }
 

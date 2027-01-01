@@ -1,5 +1,5 @@
-import { byId, esc, readStore, removeStore, writeStore } from '/frame/dom.js?v=39';
-import { putRepoFile, readRepoFile } from '/frame/private-repo.js?v=39';
+import { byId, esc, readStore, removeStore, setPrivateHeaderSearch, writeStore } from '/frame/dom.js?v=40';
+import { putRepoFile, readRepoFile } from '/frame/private-repo.js?v=40';
 
 const SOURCES_CACHE_KEY = 'jz:private:newspaper-sources-v1';
 const SOURCES_STORAGE_KEY = 'newspaper_sources_draft_v1';
@@ -73,6 +73,7 @@ export function closeSourceModal() {
 export function resetSourcesState() {
   fabController?.abort();
   fabController = null;
+  setPrivateHeaderSearch(byId('project-bar'), null);
   closeSourceModal();
   hideToast();
   sourcesState = null;
@@ -485,15 +486,6 @@ export async function renderSourcesManager(ctx) {
         <span class="sm-count">共 ${sections.length} 个板块 · ${allSources.length} 个消息源（已启用 ${enabledCount} 个）</span>
       </div>
       <p id="sm-status" class="sm-status" role="status"></p>
-      <div class="sm-search-row">
-        <label class="priv-search-box" for="sm-filter-q">
-          <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7"/>
-            <path d="m20 20-3.5-3.5"/>
-          </svg>
-          <input id="sm-filter-q" type="search" placeholder="搜索名称、URL 或备注…" aria-label="搜索消息源" value="${esc(filterQuery)}">
-        </label>
-      </div>
       <div class="priv-filter-bar">
         <div class="priv-filter-group">
           <select id="sm-filter-sec" class="priv-select" aria-label="按板块筛选">${secOptions}</select>
@@ -643,7 +635,15 @@ export async function renderSourcesManager(ctx) {
 
   wrapper.querySelector('#sm-filter-sec').addEventListener('change', (e) => { filterSection = e.target.value; renderSourceGroups(); });
   wrapper.querySelector('#sm-filter-kind').addEventListener('change', (e) => { filterKind = e.target.value; renderSourceGroups(); });
-  wrapper.querySelector('#sm-filter-q').addEventListener('input', (e) => { filterQuery = e.target.value; renderSourceGroups(); });
+  setPrivateHeaderSearch(byId('project-bar'), {
+    ariaLabel: '搜索消息源',
+    placeholder: '搜索名称、URL 或备注…',
+    value: filterQuery,
+    onInput: (val) => {
+      filterQuery = val;
+      renderSourceGroups();
+    },
+  });
 
   groupsEl.addEventListener('click', async (e) => {
     const moveBtn = e.target.closest('[data-sec-move]');

@@ -1,4 +1,4 @@
-import { createRouter } from '/frame/routes-core.js?v=39';
+import { createRouter } from '/frame/routes-core.js?v=40';
 
 export const PRIVATE_MODULES = Object.freeze([
   { slug: 'accounts', title: 'Accounts', subtitle: '账号与域名邮箱台账', path: '/modules/accounts/' },
@@ -7,11 +7,6 @@ export const PRIVATE_MODULES = Object.freeze([
   { slug: 'career', title: 'Career', subtitle: '求职工作台、简历与文本库', path: '/modules/career/' },
   { slug: 'newspaper', title: 'Newspaper', subtitle: '每日精选简报与专题', path: '/modules/newspaper/' },
   { slug: 'sandbox', title: 'Sandbox', subtitle: '架空东亚版图与制度推演', path: '/modules/sandbox/' },
-]);
-
-export const PRIVATE_SYSTEM_CARDS = Object.freeze([
-  { slug: 'security', title: '安全设置', subtitle: '改密码、通行密钥与存档', path: '/modules/settings/?tab=security' },
-  { slug: 'sync', title: '数据同步', subtitle: '回写令牌统一配置管理', path: '/modules/settings/?tab=sync' },
 ]);
 
 export const PROJECTS = new Map(PRIVATE_MODULES.map((m) => [m.slug, m.path]));

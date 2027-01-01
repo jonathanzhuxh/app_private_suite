@@ -1,12 +1,12 @@
-import { byId, el, svgEl, writeJsonStore } from '/frame/dom.js?v=39';
-import { bootModule } from '/frame/module-boot.js?v=39';
-import { downloadJson, putRepoFile, readRepoFile } from '/frame/private-repo.js?v=39';
+import { byId, el, setPrivateHeaderSearch, svgEl, writeJsonStore } from '/frame/dom.js?v=40';
+import { bootModule } from '/frame/module-boot.js?v=40';
+import { downloadJson, putRepoFile, readRepoFile } from '/frame/private-repo.js?v=40';
 import {
   SORT_OPTIONS, UNGROUPED_VALUE, UPDATE_FILTER_OPTIONS,
   computeStats, createEmptyRegistry, filterItems, getGroupNames, normalizeRegistry,
   serializeRegistry, sortItems,
-} from './model.js?v=39';
-import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=39';
+} from './model.js?v=40';
+import { buildSelectOptions, closeModal, openDomainModal, openItemModal } from './modals.js?v=40';
 
 const REGISTRY_PATH = 'modules/accounts/registry.json';
 const CACHE_KEY = 'jz:private:accounts-registry-v1';
@@ -169,26 +169,6 @@ function makeEditIcon() {
   return svg;
 }
 
-function makeSearchIcon() {
-  const svg = svgEl('svg', {
-    class: 'search-icon',
-    viewBox: '0 0 24 24',
-    width: '15',
-    height: '15',
-    fill: 'none',
-    stroke: 'currentColor',
-    'stroke-width': '2',
-    'stroke-linecap': 'round',
-    'stroke-linejoin': 'round',
-    'aria-hidden': 'true',
-  });
-  svg.append(
-    svgEl('circle', { cx: '11', cy: '11', r: '7' }),
-    svgEl('path', { d: 'm20 20-3.5-3.5' }),
-  );
-  return svg;
-}
-
 function renderItemRow(item, { showGroup = true } = {}) {
   const row = el('article', 'acc-row');
 
@@ -256,7 +236,7 @@ function renderListContent(listHost, countEl) {
   if (filtered.length === 0) {
     const empty = el('div', 'acc-empty');
     if (registry.items.length === 0) {
-      empty.append(el('p', '', '台账中暂无账号记录。点击上方「+ 新增」开始梳理。'));
+      empty.append(el('p', '', '台账中暂无账号记录。点击右下角「+ 新增」开始梳理。'));
       const addBtn = el('button', 'priv-btn', '+ 新增首个账号');
       addBtn.type = 'button';
       addBtn.addEventListener('click', () => launchItemModal(null));
@@ -380,24 +360,13 @@ function renderApp() {
   frag.append(statusEl);
 
   if (activeTab === 'settings') {
+    setPrivateHeaderSearch(bar, null);
+    view.classList.remove('has-priv-fab');
     renderSettingsTab(frag, stats);
     view.replaceChildren(frag);
     setStatus(statusMessage, statusTone, statusAction);
     return;
   }
-
-  /* Bar 3: Search */
-  const searchBar = el('section', 'priv-filter-bar');
-  searchBar.setAttribute('aria-label', '搜索台账');
-  const searchBox = el('label', 'priv-search-box');
-  const searchInput = document.createElement('input');
-  searchInput.type = 'search';
-  searchInput.placeholder = '搜索服务、用户名、邮箱或分组…';
-  searchInput.setAttribute('aria-label', '搜索账号台账');
-  searchInput.value = filterQuery;
-  searchBox.append(makeSearchIcon(), searchInput);
-  searchBar.append(searchBox);
-  frag.append(searchBar);
 
   /* Bar 4: 3 Compact KPI Cards */
   const kpiGrid = el('section', 'priv-kpi-grid priv-kpi-grid-compact');
@@ -437,14 +406,10 @@ function renderApp() {
   filters.append(filterGroup);
   frag.append(filters);
 
-  /* List Section Toolbar (+ 新增) & List Card */
+  /* List Section Count & List Card */
   const listHead = el('div', 'acc-list-head');
   const countEl = el('span', 'acc-list-count');
-
-  const addBtn = el('button', 'priv-btn priv-btn-primary', '+ 新增');
-  addBtn.type = 'button';
-  addBtn.addEventListener('click', () => launchItemModal(null));
-  listHead.append(countEl, addBtn);
+  listHead.append(countEl);
   frag.append(listHead);
 
   const listCard = el('section', 'acc-list-card');
@@ -461,13 +426,25 @@ function renderApp() {
   listCard.append(tableHead, listHost);
   frag.append(listCard);
 
+  const fabBtn = el('button', 'priv-fab', '+ 新增');
+  fabBtn.type = 'button';
+  fabBtn.setAttribute('aria-label', '新增账号');
+  fabBtn.addEventListener('click', () => launchItemModal(null));
+  frag.append(fabBtn);
+
+  view.classList.add('has-priv-fab');
   view.replaceChildren(frag);
   setStatus(statusMessage, statusTone, statusAction);
   renderListContent(listHost, countEl);
 
-  searchInput.addEventListener('input', (e) => {
-    filterQuery = e.target.value;
-    renderListContent(listHost, countEl);
+  setPrivateHeaderSearch(bar, {
+    ariaLabel: '搜索账号台账',
+    placeholder: '搜索服务、用户名、邮箱或分组…',
+    value: filterQuery,
+    onInput: (val) => {
+      filterQuery = val;
+      renderListContent(listHost, countEl);
+    },
   });
   groupSelect.addEventListener('change', (e) => {
     groupFilter = e.target.value;

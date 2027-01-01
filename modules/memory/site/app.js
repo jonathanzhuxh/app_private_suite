@@ -1,6 +1,9 @@
-import { byId, esc as escapeHtml, readStore, removeStore, writeStore } from '/frame/dom.js?v=39';
-import { bootModule } from '/frame/module-boot.js?v=39';
-import { readRepoFile } from '/frame/private-repo.js?v=39';
+import {
+  byId, esc as escapeHtml, openPrivateHeaderSearch, readStore, removeStore,
+  setPrivateHeaderSearch, syncPrivateHeaderSearch, writeStore,
+} from '/frame/dom.js?v=40';
+import { bootModule } from '/frame/module-boot.js?v=40';
+import { readRepoFile } from '/frame/private-repo.js?v=40';
 
 const MEMORY_CACHE_KEY = 'jz:private:memory-archive-v1';
 const returnKey = 'private-memory:return';
@@ -22,7 +25,6 @@ const authGate = byId('authGate');
 const archiveApp = byId('archiveApp');
 const refreshBtn = byId('refreshBtn');
 const wikiSubnav = byId('wikiSubnav');
-const searchInput = byId('searchInput');
 const clearSearchBtn = byId('clearSearchBtn');
 const entryBackBtn = byId('entryBackBtn');
 const prevEntryBtn = byId('prevEntryBtn');
@@ -440,7 +442,7 @@ function applyRouteFromHash({ scroll = true } = {}) {
 
   const raw = hash.slice(1).toLowerCase();
   if (LIST_VIEWS.has(raw)) {
-    if (searchInput) searchInput.value = '';
+    syncPrivateHeaderSearch('');
     switchView(raw, { scroll });
   } else {
     switchView('chronicle', { scroll });
@@ -499,19 +501,24 @@ async function refreshFromRemote() {
 
 function bindAppEvents() {
   let searchTimer = null;
-  searchInput?.addEventListener('input', (e) => {
-    if (e.isComposing) return;
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => runSearch(e.target.value), 150);
-  });
-  searchInput?.addEventListener('compositionend', (e) => {
-    clearTimeout(searchTimer);
-    runSearch(e.target.value);
+  setPrivateHeaderSearch(archiveApp.querySelector('.project-shell-bar'), {
+    ariaLabel: '全文检索个人编年与专题日志',
+    placeholder: '全文检索个人编年与专题日志… (/)',
+    value: '',
+    onInput: (val, { isComposing } = {}) => {
+      if (isComposing) return;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => runSearch(val), 150);
+    },
+    onCompositionEnd: (val) => {
+      clearTimeout(searchTimer);
+      runSearch(val);
+    },
   });
   clearSearchBtn?.addEventListener('click', () => {
-    searchInput.value = '';
+    syncPrivateHeaderSearch('');
     switchView(lastListView);
-    searchInput.focus();
+    openPrivateHeaderSearch(archiveApp.querySelector('.project-shell-bar'));
   });
 
   wikiSubnav?.addEventListener('click', (e) => {
@@ -519,7 +526,7 @@ function bindAppEvents() {
     if (!tab) return;
     const nav = tab.dataset.nav;
     if (activeView === 'search' && LIST_VIEWS.has(nav)) {
-      if (searchInput) searchInput.value = '';
+      syncPrivateHeaderSearch('');
       switchView(nav);
     }
   });
@@ -540,7 +547,7 @@ function bindAppEvents() {
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
       e.preventDefault();
-      searchInput?.focus();
+      openPrivateHeaderSearch(archiveApp.querySelector('.project-shell-bar'));
     }
   });
 
@@ -569,7 +576,7 @@ function showError(message, { linkHref = '/auth/login/?next=memory', linkText = 
 function conceal() {
   DATA = null;
   accessToken = '';
-  if (searchInput) searchInput.value = '';
+  syncPrivateHeaderSearch('');
   archiveApp.classList.add('hidden');
   archiveApp.replaceChildren();
   authGate.classList.remove('hidden');
