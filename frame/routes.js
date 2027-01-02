@@ -1,4 +1,4 @@
-import { createRouter } from '/frame/routes-core.js?v=44';
+import { createRouter } from '/frame/routes-core.js?v=45';
 
 export const PRIVATE_MODULES = Object.freeze([
   { slug: 'accounts', title: 'Accounts', subtitle: '账号与域名邮箱台账', path: '/modules/accounts/' },

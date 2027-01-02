@@ -1,4 +1,4 @@
-import { el as createEl } from '/frame/dom.js?v=44';
+import { el as createEl } from '/frame/dom.js?v=45';
 
 function stripFrontmatter(md) {
   return String(md || '').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');

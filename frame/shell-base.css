@@ -26,12 +26,16 @@ html {
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  padding: 12px 32px;
+  padding: 12px max(32px, env(safe-area-inset-right)) 12px max(32px, env(safe-area-inset-left));
   border-block-end: 1px solid var(--project-chrome-border);
   background: var(--project-chrome-bg);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   font: 500 14px/1.5 var(--project-font-ui);
+}
+:is(.private-project, .family-project) .project-shell-bar :is(a, button) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 :is(.private-project, .family-project) .project-shell-bar .project-shell-identity,
 :is(.private-project, .family-project) .project-shell-bar .project-shell-tools {

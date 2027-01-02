@@ -33,10 +33,16 @@ self.initShellServiceWorker = function initShellServiceWorker({
   self.addEventListener('install', (event) => {
     event.waitUntil(
       caches.open(cacheName)
-        .then((cache) => cache.addAll(shellUrls))
+        .then((cache) => Promise.allSettled(shellUrls.map((u) => cache.add(u))))
         .catch(() => {})
-        .then(() => self.skipWaiting()),
+        .then(() => (!self.registration?.active ? self.skipWaiting() : undefined)),
     );
+  });
+
+  self.addEventListener('message', (event) => {
+    if (event.data?.type === 'SKIP_WAITING') {
+      self.skipWaiting();
+    }
   });
 
   self.addEventListener('activate', (event) => {
@@ -77,7 +83,10 @@ self.initShellServiceWorker = function initShellServiceWorker({
           }
           return res;
         })
-        .catch(() => caches.match(request).then((hit) => hit || (fallbackToRoot ? caches.match('./') : undefined))),
+        .catch(() => caches.match(request).then((hit) => {
+          if (hit || !fallbackToRoot) return hit;
+          return caches.match('/').then((rootHit) => rootHit || caches.match('./'));
+        })),
     );
   });
 };

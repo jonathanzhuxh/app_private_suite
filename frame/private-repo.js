@@ -4,8 +4,8 @@
 // ciphertext in the public app_private_suite repo; instead, authenticated browser
 // sessions read & write plaintext files directly in jonathanzhuxh/meta_private
 // using the single unified Fine-Grained PAT from /auth/write-token.enc.json.
-import { deleteIdb, readJsonStore, removeStore, writeJsonStore } from './dom.js?v=44';
-import { deriveWriteTokenKey, loadSharedWriteToken } from './write-token.js?v=44';
+import { deleteIdb, readJsonStore, removeStore, writeJsonStore } from './dom.js?v=45';
+import { deriveWriteTokenKey, loadSharedWriteToken } from './write-token.js?v=45';
 
 export const META_OWNER = 'jonathanzhuxh';
 export const META_REPO = 'meta_private';
