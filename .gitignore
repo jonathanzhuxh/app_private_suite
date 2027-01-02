@@ -1,6 +1,8 @@
-/newspaper/memory/
-/newspaper/.editions.plain.json
-/newspaper/.notify.json
 .DS_Store
 __pycache__/
 *.pyc
+*.swp
+*.swo
+*~
+.env
+.env.*
