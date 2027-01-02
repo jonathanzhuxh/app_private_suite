@@ -20,3 +20,10 @@
 ## 访问入口
 
 - 统一入口：<https://private.jonathanzhuxh.com/>（需通过个人保险库解锁）
+
+## 版权声明
+
+© 2027 Jonathan Zhu. All rights reserved. 详见 [LICENSE](./LICENSE)。
+
+本仓库代码仅公开用于展示，未经作者书面授权，禁止任何形式的复制、修改、分发或使用（包括商用与非商用）。
+
