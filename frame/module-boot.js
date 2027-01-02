@@ -96,8 +96,12 @@ export async function bootModule({
 }) {
   registerServiceWorker();
 
+  const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+  const IDLE_EVENTS = ['pointerdown', 'keydown', 'touchstart', 'scroll'];
   let concealed = false;
   let expiryTimer = null;
+  let idleTimer = null;
+  let lastActivityAt = Date.now();
   let controller = null;
 
   const setRefreshState = createRefreshControl(els.refreshBtn);
@@ -106,15 +110,41 @@ export async function bootModule({
     else renderFailure(els, message, linkOpts);
   };
 
+  let lock = null;
+
+  const scheduleIdleLock = () => {
+    if (concealed) return;
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      if (concealed) return;
+      if (Date.now() - lastActivityAt >= IDLE_TIMEOUT_MS) lock?.();
+      else scheduleIdleLock();
+    }, IDLE_TIMEOUT_MS);
+  };
+
+  const onUserActivity = () => {
+    if (concealed) return;
+    lastActivityAt = Date.now();
+    scheduleIdleLock();
+  };
+
+  const onVisibilityCheck = () => {
+    if (concealed || document.hidden) return;
+    if (Date.now() - lastActivityAt >= IDLE_TIMEOUT_MS) lock?.();
+  };
+
   const conceal = () => {
     if (concealed) return;
     concealed = true;
     clearTimeout(expiryTimer);
+    if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+    for (const evt of IDLE_EVENTS) window.removeEventListener(evt, onUserActivity);
+    document.removeEventListener('visibilitychange', onVisibilityCheck);
     controller?.abort();
     onConceal?.();
   };
 
-  const lock = () => lockModule(route, {
+  lock = () => lockModule(route, {
     conceal,
     beforeRedirect: onBeforeLock,
   });
@@ -172,6 +202,11 @@ export async function bootModule({
   if (remaining < 2147483647) {
     expiryTimer = setTimeout(lock, remaining);
   }
+  for (const evt of IDLE_EVENTS) {
+    window.addEventListener(evt, onUserActivity, { passive: true });
+  }
+  document.addEventListener('visibilitychange', onVisibilityCheck);
+  scheduleIdleLock();
 
   const resetController = () => {
     controller?.abort();
