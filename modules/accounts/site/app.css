@@ -162,7 +162,7 @@ html[data-project="accounts"] {
   border-bottom: 1px solid var(--hairline);
   transition: background-color 0.12s ease-out;
 }
-.acc-row:hover { background: #f8fafc; }
+.acc-row:hover { background: var(--bg); }
 .acc-row:last-child { border-bottom: 0; }
 
 .acc-cell-service { grid-area: service; min-width: 0; }
@@ -291,4 +291,10 @@ html[data-project="accounts"] {
 
 @media (max-width: 540px) {
   .acc-form-row { grid-template-columns: 1fr; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .acc-row:hover { background: var(--surface-muted); }
+  .acc-alert-banner,
+  .acc-alert-banner a { color: #fca5a5; }
 }

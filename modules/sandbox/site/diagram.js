@@ -1,4 +1,4 @@
-import { el as createEl, svgEl } from '/frame/dom.js?v=43';
+import { el as createEl, svgEl } from '/frame/dom.js?v=44';
 
 function computeAnchorPair(a, b) {
   const ax = a.x + a.w / 2;
@@ -76,8 +76,8 @@ export function createDiagramWidget(diagram) {
     marker.append(svgEl('path', { d: 'M 0 1.5 L 8.5 5 L 0 8.5 z', fill: color }));
     defs.append(marker);
   };
-  addMarker('sbx-arrow-muted', '#cbd5e1');
-  addMarker('sbx-arrow-active', '#0f766e');
+  addMarker('sbx-arrow-muted', 'var(--border-strong)');
+  addMarker('sbx-arrow-active', 'var(--accent)');
   svg.append(defs);
 
   const groupLayer = svgEl('g');

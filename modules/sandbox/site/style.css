@@ -2,7 +2,13 @@
   --sea-bg: #eef4f8;
 }
 
-html { color-scheme: light; scrollbar-gutter: auto; background: var(--bg); }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sea-bg: #0c1929;
+  }
+}
+
+html { color-scheme: light dark; scrollbar-gutter: auto; background: var(--bg); }
 
 body.sbx-body {
   margin: 0;
@@ -84,11 +90,11 @@ body.sbx-body {
 
 .sbx-map-svg { display: block; width: 100%; height: 100%; touch-action: none; }
 .sbx-map-sea { fill: var(--sea-bg); }
-.sbx-grat { stroke: #cbd5e1; stroke-width: 0.45; stroke-opacity: 0.32; }
-.sbx-country { fill: #f1f5f9; stroke: #cbd5e1; stroke-width: 0.7; }
+.sbx-grat { stroke: var(--border-strong); stroke-width: 0.45; stroke-opacity: 0.32; }
+.sbx-country { fill: var(--surface-muted); stroke: var(--border-strong); stroke-width: 0.7; }
 .sbx-unit { cursor: pointer; transition: fill-opacity 150ms ease-out; }
-.sbx-unit:hover { fill-opacity: 0.96; stroke: #0f172a; }
-.sbx-unit.is-selected { stroke: #0f172a; stroke-width: 1.5; fill-opacity: 1; }
+.sbx-unit:hover { fill-opacity: 0.96; stroke: var(--heading); }
+.sbx-unit.is-selected { stroke: var(--heading); stroke-width: 1.5; fill-opacity: 1; }
 .sbx-prov-outline { fill: none; stroke: #475569; stroke-width: 0.8; stroke-dasharray: 4 3; pointer-events: none; }
 .sbx-river { fill: none; stroke: #60a5fa; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; opacity: 0.72; pointer-events: none; }
 .sbx-mountain-label {
@@ -129,12 +135,12 @@ body.sbx-body {
   stroke-width: calc(3.4px * var(--sbx-line-scale, 1));
   opacity: 1;
 }
-.sbx-draw-preview { fill: none; stroke: #0f766e; stroke-width: 2.2; stroke-dasharray: 5 4; pointer-events: none; }
+.sbx-draw-preview { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-dasharray: 5 4; pointer-events: none; }
 
 .sbx-marker { cursor: pointer; }
 .sbx-marker:focus-visible { outline: none; }
 .sbx-marker:focus-visible .sbx-mk-ring,
-.sbx-marker.is-selected .sbx-mk-ring { stroke: #0f172a; stroke-width: 2.5; }
+.sbx-marker.is-selected .sbx-mk-ring { stroke: var(--heading); stroke-width: 2.5; }
 .sbx-mk-label {
   fill: #0f172a;
   font-size: 12px;
@@ -272,12 +278,12 @@ body.sbx-body {
 .sbx-edit-toggle.active {
   background: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 .sbx-edit-toggle.active:hover {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 .sbx-layer-popover {
   width: 276px;
@@ -468,8 +474,8 @@ body.sbx-body {
 .sbx-ed-btn:disabled { opacity: 0.45; cursor: default; }
 .sbx-ed-sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
 .sbx-ed-save { font-variant-numeric: tabular-nums; }
-.sbx-ed-save.is-dirty { background: var(--accent); color: #ffffff; }
-.sbx-ed-save.is-dirty:hover { background: var(--accent-hover); }
+.sbx-ed-save.is-dirty { background: var(--accent); color: var(--on-accent); }
+.sbx-ed-save.is-dirty:hover { background: var(--accent-hover); color: var(--on-accent); }
 
 .sbx-draw-hud {
   position: absolute;
@@ -503,8 +509,8 @@ body.sbx-body {
   transition: border-color 150ms ease-out, color 150ms ease-out, background-color 150ms ease-out;
 }
 .sbx-hud-btn:hover { border-color: var(--accent); color: var(--accent); }
-.sbx-hud-btn-primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
-.sbx-hud-btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #ffffff; }
+.sbx-hud-btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.sbx-hud-btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 
 /* Shared Titles / Notes / Interactive Polity Pills */
 .sbx-panel-eyebrow { display: block; font-size: 12px; font-weight: 600; color: var(--accent); }
@@ -564,7 +570,7 @@ body.sbx-body {
 }
 .sbx-polity-pill.active .sbx-polity-cnt {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 /* Floating Sheet in Full-screen Map View */
@@ -607,6 +613,15 @@ body.sbx-body {
 @keyframes sbx-surface-enter {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-color-scheme: dark) {
+  .sbx-country { fill: #1a2436; stroke: #334155; }
+  .sbx-prov-outline { stroke: var(--muted); }
+  .sbx-mountain-label { fill: var(--muted); }
+  .sbx-region-label-text,
+  .sbx-mk-label { fill: #f8fafc; stroke: #0f172a; }
+  .sbx-legend-swatch, .sbx-swatch { border-color: rgba(248, 250, 252, 0.24); }
 }
 
 /* Responsive Breakpoints */

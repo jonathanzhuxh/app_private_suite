@@ -1,8 +1,8 @@
-import { el as htmlEl, svgEl } from '/frame/dom.js?v=43';
-import { buildLinePath, markerShape, projectLngLat, unprojectXY } from './map-geo.js?v=43';
-import { createMapHud, VIEW_PRESETS } from './map-hud.js?v=43';
-import { attachMapInteractions } from './map-interact.js?v=43';
-import { MAP_LAYER_PRESETS } from './routes.js?v=43';
+import { el as htmlEl, svgEl } from '/frame/dom.js?v=44';
+import { buildLinePath, markerShape, projectLngLat, unprojectXY } from './map-geo.js?v=44';
+import { createMapHud, VIEW_PRESETS } from './map-hud.js?v=44';
+import { attachMapInteractions } from './map-interact.js?v=44';
+import { MAP_LAYER_PRESETS } from './routes.js?v=44';
 
 const CORE_MARKER_KINDS = new Set(['capital', 'municipality', 'joint', 'fortress', 'city', 'event']);
 
@@ -341,16 +341,16 @@ export function createMapEngine(stageEl, callbacks) {
       path.classList.toggle('is-selected', Boolean(isSelected));
 
       if (!layers.fill) {
-        path.setAttribute('fill', '#ffffff');
+        path.setAttribute('fill', 'var(--surface)');
         path.setAttribute('fill-opacity', '1');
-        path.setAttribute('stroke', isSelected ? '#0f172a' : (layers.daoBorders ? '#cbd5e1' : '#e2e8f0'));
+        path.setAttribute('stroke', isSelected ? 'var(--heading)' : (layers.daoBorders ? 'var(--border-strong)' : 'var(--border)'));
         path.setAttribute('stroke-opacity', isSelected ? '1' : '0.6');
         continue;
       }
       if (!reg) {
-        path.setAttribute('fill', '#f1f5f9');
+        path.setAttribute('fill', 'var(--surface-muted)');
         path.setAttribute('fill-opacity', filterPolityId ? '0.35' : '1');
-        path.setAttribute('stroke', isSelected ? '#0f172a' : '#cbd5e1');
+        path.setAttribute('stroke', isSelected ? 'var(--heading)' : 'var(--border-strong)');
         path.setAttribute('stroke-opacity', isSelected ? '1' : '0.45');
         continue;
       }
@@ -360,7 +360,7 @@ export function createMapEngine(stageEl, callbacks) {
       path.setAttribute('fill', fill);
       path.setAttribute('fill-opacity', isDimmed ? (softFill ? '0.14' : '0.22') : (softFill ? '0.42' : '0.84'));
       if (isSelected) {
-        path.setAttribute('stroke', '#0f172a');
+        path.setAttribute('stroke', 'var(--heading)');
         path.setAttribute('stroke-opacity', '1');
       } else if (layers.daoBorders) {
         path.setAttribute('stroke', pol?.color || '#475569');
@@ -401,7 +401,7 @@ export function createMapEngine(stageEl, callbacks) {
         'data-y': py.toFixed(1),
         'data-region-id': reg.id,
       });
-      g.append(svgEl('circle', { r: 2, cx: 0, cy: 0, fill: polMap.get(reg.polity)?.color || '#0f172a', stroke: '#ffffff', 'stroke-width': 0.8 }));
+      g.append(svgEl('circle', { r: 2, cx: 0, cy: 0, fill: polMap.get(reg.polity)?.color || 'var(--heading)', stroke: 'var(--surface)', 'stroke-width': 0.8 }));
       g.append(svgEl('text', { x: 0, y: -5, class: 'sbx-region-label-text' }, reg.name));
       labelLayer.append(g);
     }
@@ -465,7 +465,7 @@ export function createMapEngine(stageEl, callbacks) {
       drawLayer.append(svgEl('path', { class: 'sbx-draw-preview', d }));
     }
     for (const [px, py] of projPts) {
-      drawLayer.append(svgEl('circle', { cx: px.toFixed(1), cy: py.toFixed(1), r: 4, fill: '#0f766e', stroke: '#ffffff', 'stroke-width': 1.5 }));
+      drawLayer.append(svgEl('circle', { cx: px.toFixed(1), cy: py.toFixed(1), r: 4, fill: 'var(--accent)', stroke: 'var(--surface)', 'stroke-width': 1.5 }));
     }
   }
 

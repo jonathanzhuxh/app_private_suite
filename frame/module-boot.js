@@ -1,7 +1,7 @@
-import { clearAllPrivateCaches, loadPrivateAccess } from './private-repo.js?v=43';
-import { accessPath } from './routes.js?v=43';
-import { clearSession, readSession } from './session.js?v=43';
-import { verifySessionKey } from './vault.js?v=43';
+import { clearAllPrivateCaches, loadPrivateAccess } from './private-repo.js?v=44';
+import { accessPath } from './routes.js?v=44';
+import { clearSession, readSession } from './session.js?v=44';
+import { verifySessionKey } from './vault.js?v=44';
 
 let swUpdateBound = false;
 

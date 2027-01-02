@@ -6,12 +6,12 @@ html {
 :is(.private-project, .family-project) {
   --project-font-ui: var(--font-sans, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif);
   --project-font-title: var(--font-display, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif);
-  --project-chrome-bg: #f8fafce8;
-  --project-chrome-surface: #fff;
-  --project-chrome-border: #e2e8f0;
-  --project-chrome-ink: #0f172a;
-  --project-chrome-text: #334155;
-  --project-chrome-muted: #64748b;
+  --project-chrome-bg: var(--header-bg, #f8fafce8);
+  --project-chrome-surface: var(--surface, #fff);
+  --project-chrome-border: var(--border, #e2e8f0);
+  --project-chrome-ink: var(--heading, #0f172a);
+  --project-chrome-text: var(--body, #334155);
+  --project-chrome-muted: var(--muted, #64748b);
   --project-radius: 8px;
   --project-touch: 44px;
   --project-shell-height: 69px;

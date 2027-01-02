@@ -1,4 +1,4 @@
-import { decode, encode, random } from './vault.js?v=43';
+import { decode, encode, random } from './vault.js?v=44';
 
 const STORAGE = 'jonathan-private-session-v1';
 const DURATION = 8 * 60 * 60 * 1000;

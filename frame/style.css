@@ -1,4 +1,4 @@
-/* Private Suite portal, auth, and settings styles (light-only, Teal #0f766e). */
+/* Private Suite portal, auth, and settings styles (Light #0f766e / Dark #5eead4). */
 [hidden] { display: none !important; }
 .private-loading { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
 @media (scripting: none) { .private-loading { display: none; } }
@@ -26,6 +26,7 @@
   border-radius: 16px;
   border: 1px solid var(--accent-border);
   background: var(--accent-soft);
+  color: var(--accent);
   display: grid;
   place-items: center;
   flex: 0 0 64px;
@@ -185,8 +186,8 @@ select {
   transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out;
 }
 .private-button:hover { background: var(--surface-muted); border-color: var(--accent); color: var(--accent-hover); }
-.private-button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.private-button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #fff; }
+.private-button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.private-button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 .private-button.danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
 .private-button.danger:hover { background: #fee2e2; border-color: #fca5a5; color: var(--danger); }
 .private-button:disabled { opacity: .6; cursor: wait; }
@@ -267,3 +268,15 @@ select {
 .session-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .session-meta-row span { color: var(--muted); }
 .session-meta-row strong { color: var(--heading); font-variant-numeric: tabular-nums; text-align: right; }
+
+@media (prefers-color-scheme: dark) {
+  .priv-icon-memory,
+  .priv-icon-security       { background: #134e4a; border-color: #115e59; color: #5eead4; }
+  .priv-icon-resume         { background: #1e1b4b; border-color: #312e81; color: #a5b4fc; }
+  .priv-icon-career         { background: #172554; border-color: #1e3a8a; color: #60a5fa; }
+  .priv-icon-newspaper      { background: #064e3b; border-color: #065f46; color: #34d399; }
+  .priv-icon-accounts       { background: #451a03; border-color: #78350f; color: #fbbf24; }
+  .priv-icon-sandbox        { background: #4c0519; border-color: #881337; color: #fda4af; }
+  .priv-icon-sync           { background: #273549; border-color: #475569; color: #cbd5e1; }
+  .private-button.danger:hover { background: #7f1d1d; border-color: #991b1b; color: #fecaca; }
+}
